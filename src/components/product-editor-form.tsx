@@ -245,36 +245,21 @@ export function ProductEditorForm({
   return (
     <div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="grid grid-cols-[1fr_auto] items-center gap-2 lg:col-span-2 lg:row-start-1 lg:grid-cols-2 lg:grid-rows-[auto_auto]">
-          <div className="col-start-2 row-start-1 inline-flex min-h-8 shrink-0 items-center gap-2 lg:col-start-1">
-            {storeSlug ? (
-              <Link
-                href={`/cat/${storeSlug}/${product.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Abrir ${product.name} en el catálogo público`}
-                title="Abrir producto público en una pestaña nueva"
-                className="inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-md px-2 text-xs text-primary-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <ExternalLink className="size-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Ver en catálogo</span>
-              </Link>
-            ) : null}
-            <Link
-              href="/products"
-              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-xs text-primary-foreground hover:underline"
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              Regresar
-            </Link>
-          </div>
-          <h2 className="col-start-1 row-start-1 min-w-0 text-base font-semibold leading-tight lg:row-start-2">
+        <div className="flex min-w-0 items-center gap-3 lg:col-span-2 lg:row-start-1">
+          <Link
+            href="/products"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-xs text-primary-foreground hover:underline"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Regresar
+          </Link>
+          <h2 className="min-w-0 text-base font-semibold leading-tight">
             Editar producto
           </h2>
           <Button
             onClick={save}
             disabled={saving}
-            className="hidden w-auto lg:col-start-2 lg:row-start-2 lg:inline-flex lg:justify-self-end"
+            className="ml-auto hidden w-auto lg:inline-flex"
           >
             {saving ? "Guardando…" : "Guardar"}
           </Button>
@@ -282,50 +267,70 @@ export function ProductEditorForm({
 
         <div className="space-y-4 lg:col-start-1 lg:row-start-2">
           <Card>
-            <CardHeader className="gap-2">
+            <CardHeader className="items-center gap-2">
               <CardTitle className="min-w-0 wrap-break-word">{name}</CardTitle>
-              <div className="w-36 max-w-full">
-                <Label htmlFor="product-status-desktop" className="sr-only">
-                  Estado del producto
-                </Label>
-                <select
-                  id="product-status-mobile"
-                  value={productStatus}
-                  onChange={(event) =>
-                    setProductStatus(event.target.value as ProductStatus)
-                  }
-                  aria-label="Estado del producto"
-                  className="h-10 w-36 max-w-full rounded-md border border-input bg-background px-2 text-sm sm:hidden"
-                >
-                  <option value="available">🟢 Disponible</option>
-                  <option value="unavailable">🔴 No disponible</option>
-                  <option value="hidden">⚪ Oculto</option>
-                </select>
-                <div className="hidden sm:block">
-                  <Select
-                    items={PRODUCT_STATUS_ITEMS}
+              <CardAction className="flex flex-wrap items-center justify-end gap-2 self-center">
+                <div className="w-36 max-w-full">
+                  <Label htmlFor="product-status-desktop" className="sr-only">
+                    Estado del producto
+                  </Label>
+                  <select
+                    id="product-status-mobile"
                     value={productStatus}
-                    onValueChange={(value) => {
-                      if (value) setProductStatus(value as ProductStatus);
-                    }}
+                    onChange={(event) =>
+                      setProductStatus(event.target.value as ProductStatus)
+                    }
+                    aria-label="Estado del producto"
+                    className="h-10 w-36 max-w-full rounded-md border border-input bg-background px-2 text-sm sm:hidden"
                   >
-                    <SelectTrigger
-                      id="product-status-desktop"
-                      aria-label="Estado del producto"
-                      className="h-10 w-36 max-w-full"
+                    <option value="available">🟢 Disponible</option>
+                    <option value="unavailable">🔴 No disponible</option>
+                    <option value="hidden">⚪ Oculto</option>
+                  </select>
+                  <div className="hidden sm:block">
+                    <Select
+                      items={PRODUCT_STATUS_ITEMS}
+                      value={productStatus}
+                      onValueChange={(value) => {
+                        if (value) setProductStatus(value as ProductStatus);
+                      }}
                     >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PRODUCT_STATUS_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {productStatusOptionContent(option)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                      <SelectTrigger
+                        id="product-status-desktop"
+                        aria-label="Estado del producto"
+                        className="h-10 w-36 max-w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PRODUCT_STATUS_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {productStatusOptionContent(option)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              </div>
+                {storeSlug ? (
+                  <Button
+                    render={
+                      <Link
+                        href={`/cat/${storeSlug}/${product.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                    variant="outline"
+                    className="h-10 gap-1.5 px-2 text-xs"
+                    aria-label={`Abrir ${product.name} en el catálogo público`}
+                    title="Abrir producto público en una pestaña nueva"
+                  >
+                    <ExternalLink className="size-4" aria-hidden="true" />
+                    <span>Ver en catálogo</span>
+                  </Button>
+                ) : null}
+              </CardAction>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
