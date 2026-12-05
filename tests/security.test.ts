@@ -169,7 +169,7 @@ describe("URL pública de la tienda", () => {
       storeSlug: "tienda",
       path: "/producto",
     });
-    expect(url).toBe("https://catalogo.com/s/tienda/producto");
+    expect(url).toBe("https://catalogo.com/cat/tienda/producto");
   });
 
   it("con subdominio la URL canónica conserva el host", () => {

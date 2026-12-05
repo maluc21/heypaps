@@ -139,7 +139,7 @@ export default async function PanelPage() {
             </CardHeader>
             <CardContent>
               <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">
-                /s/{store.slug}
+                /cat/{store.slug}
               </p>
               <Button render={<Link href="/ajustes" />} variant="outline" className="mt-3 w-full">
                 Compartir

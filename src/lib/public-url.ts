@@ -1,7 +1,7 @@
 /**
  * URL pública de una tienda y sus productos (plan §4.5: canonical por subdominio).
  *
- * El proxy reescribe `{tienda}.dominio.com` a la ruta interna `/s/{slug}`,
+ * El proxy reescribe `{tienda}.dominio.com` a la ruta interna `/cat/{slug}`,
  * pero la URL del navegador no cambia. La URL canonica debe ser la que el
  * comprador ve y comparte: con subdominio si lo hay, con la ruta si no.
  */
@@ -32,13 +32,13 @@ export function isStoreSubdomain(host: string | null | undefined): boolean {
  * URL canonica de una pagina del catalogo.
  *
  * - Con subdominio: https://{tienda}.dominio.com/{ruta}
- * - Sin subdominio: {APP_URL}/s/{slug}/{ruta}
+ * - Sin subdominio: {APP_URL}/cat/{slug}/{ruta}
  */
 export function publicUrl(params: {
   host: string | null | undefined;
   appUrl: string;
   storeSlug: string;
-  /** Ruta dentro de la tienda, sin el prefijo /s/{slug}. */
+  /** Ruta dentro de la tienda, sin el prefijo /cat/{slug}. */
   path?: string;
 }): string {
   const { host, appUrl, storeSlug, path = "" } = params;
@@ -50,5 +50,5 @@ export function publicUrl(params: {
   }
 
   const base = appUrl.replace(/\/+$/, "");
-  return `${base}/s/${storeSlug}${suffix}`;
+  return `${base}/cat/${storeSlug}${suffix}`;
 }

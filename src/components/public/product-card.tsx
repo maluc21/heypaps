@@ -47,7 +47,7 @@ type Props = {
 };
 
 export function ProductCard({ storeSlug, product, currency, pricingMode = "SHOW_ALL", priority = false }: Props) {
-  const href = `/s/${storeSlug}/${product.slug}`;
+  const href = `/cat/${storeSlug}/${product.slug}`;
   const image = product.images[0];
   const canShowPrice =
     pricingMode === "SHOW_ALL" ||

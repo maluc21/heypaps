@@ -5,7 +5,7 @@
  *   para scripts: solo ejecutan scripts con el nonce correcto. Requiere render dinámico
  *   (ver layout raíz con connection()).
  * - Lee el Host. Si es un subdominio de tienda (no reservado) reescribe
- *   internamente a /s/{storeSlug}{path}; la URL del navegador no cambia.
+ *   internamente a /cat/{storeSlug}{path}; la URL del navegador no cambia.
  * - Refresca la sesión de Supabase Auth y conserva las cookies refrescadas también
  *   cuando la respuesta es una reescritura.
  */
@@ -213,6 +213,13 @@ export async function proxy(request: NextRequest) {
   let storeSlug: string | null = null
   let effectivePath = request.nextUrl.pathname
 
+  // Compatibilidad: las URL antiguas /s/{tienda} pasan a /cat/{tienda}.
+  if (request.nextUrl.pathname.match(/^\/s(?:\/|$)/)) {
+    const url = request.nextUrl.clone()
+    url.pathname = `/cat${request.nextUrl.pathname.slice(2)}`
+    return NextResponse.redirect(url, 308)
+  }
+
   // Subdominio de tienda: sub.dominio.tld (al menos 3 partes)
   if (parts.length >= 3) {
     const subdomain = parts[0]
@@ -224,7 +231,7 @@ export async function proxy(request: NextRequest) {
       response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
     } else if (!RESERVED_SUBDOMAINS.has(subdomain)) {
       const url = request.nextUrl.clone()
-      url.pathname = `/s/${subdomain}${url.pathname}`
+      url.pathname = `/cat/${subdomain}${url.pathname}`
       storeSlug = subdomain
       effectivePath = url.pathname
       response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
@@ -249,9 +256,9 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Catálogo público por ruta interna: /s/{slug} (útil en desarrollo y pruebas)
+  // Catálogo público por ruta interna: /cat/{slug} (útil en desarrollo y pruebas)
   if (!storeSlug) {
-    const match = request.nextUrl.pathname.match(/^\/s\/([^/]+)/)
+    const match = request.nextUrl.pathname.match(/^\/cat\/([^/]+)/)
     if (match) storeSlug = decodeURIComponent(match[1])
   }
 
@@ -264,11 +271,11 @@ export async function proxy(request: NextRequest) {
     )
   }
 
-  // Ficha de producto: /s/{tienda}/{producto}. Un producto que no existe o
+  // Ficha de producto: /cat/{tienda}/{producto}. Un producto que no existe o
   // esta oculto devuelve 404 real, no un 200 con la pagina vacia.
   // Las rutas de metadatos de Next (opengraph-image, twitter-image) no son
   // productos: el proxy no debe interceptarlas.
-  const productMatch = effectivePath.match(/^\/s\/([^/]+)\/([^/]+)/)
+  const productMatch = effectivePath.match(/^\/cat\/([^/]+)\/([^/]+)/)
   const productSlug = productMatch?.[2]
   if (productMatch && productSlug && !/^(opengraph|twitter)-image/.test(productSlug)) {
     const [, productStore, product] = productMatch

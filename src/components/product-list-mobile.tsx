@@ -235,7 +235,7 @@ export function ProductListMobile({
                       variant="outline"
                       render={
                         <Link
-                          href={`/s/${storeSlug}/${product.slug}`}
+                          href={`/cat/${storeSlug}/${product.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
                         />

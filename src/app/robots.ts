@@ -15,7 +15,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/s/",
+        allow: "/cat/",
         disallow: [
           "/panel",
           "/products",

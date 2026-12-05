@@ -360,7 +360,7 @@ export function ProductsTable({
                               <Button
                                 render={
                                   <Link
-                                    href={`/s/${storeSlug}/${p.slug}`}
+                                    href={`/cat/${storeSlug}/${p.slug}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                   />

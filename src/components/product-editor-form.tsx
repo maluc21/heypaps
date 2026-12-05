@@ -249,7 +249,7 @@ export function ProductEditorForm({
           <div className="col-start-2 row-start-1 inline-flex min-h-8 shrink-0 items-center gap-2 lg:col-start-1">
             {storeSlug ? (
               <Link
-                href={`/s/${storeSlug}/${product.slug}`}
+                href={`/cat/${storeSlug}/${product.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Abrir ${product.name} en el catálogo público`}

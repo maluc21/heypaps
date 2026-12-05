@@ -53,13 +53,13 @@ export default async function PublicProductPage({ params }: PageProps) {
 
   if (!data?.product || !data.store || !catalog?.store) notFound();
 
-  const productUrl = `/s/${storeSlug}/${productSlug}`;
+  const productUrl = `/cat/${storeSlug}/${productSlug}`;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 pb-10">
       <header className="sticky top-0 z-10 -mx-4 flex items-center gap-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
         <Link
-          href={`/s/${storeSlug}`}
+          href={`/cat/${storeSlug}`}
           className="rounded-lg border border-border px-2.5 py-1.5 text-sm"
         >
           ← Catálogo

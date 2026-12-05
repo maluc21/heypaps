@@ -250,7 +250,7 @@ export function StoreSettingsForm({ store, role, plan, usage }: Props) {
     () => window.location.origin,
     () => "",
   );
-  const publicUrl = origin ? `${origin}/s/${slug}` : `/s/${slug}`;
+  const publicUrl = origin ? `${origin}/cat/${slug}` : `/cat/${slug}`;
 
   const persist = async (overrides: Partial<{
     name: string;

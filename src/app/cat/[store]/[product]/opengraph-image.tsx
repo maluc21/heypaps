@@ -7,7 +7,7 @@ import { getOgProduct } from "@/lib/catalog";
  * Imagen OG de la ficha de producto (plan §4.4, §6.2).
  *
  * 1200x630 con foto, nombre, precio y nombre de la tienda: es lo que se ve
- * en el preview de WhatsApp. Los datos vienen cacheados por tag del
+ * en la vista previa de WhatsApp. Los datos vienen cacheados por tag del
  * producto, asi que la imagen no se regenera en cada preview.
  */
 

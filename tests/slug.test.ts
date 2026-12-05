@@ -78,7 +78,7 @@ describe("mensaje de WhatsApp", () => {
       variant: null,
       priceCents: 45000,
       currency: "HNL",
-      url: "https://tienda.midominio.com/s/tienda-a/producto/camiseta",
+      url: "https://tienda.midominio.com/cat/tienda-a/producto/camiseta",
     });
     expect(m).not.toContain("Variante:");
     expect(m).toContain("450.00");
@@ -92,7 +92,7 @@ describe("mensaje de WhatsApp", () => {
       variant: "Talle M / Negro",
       priceCents: 45000,
       currency: "HNL",
-      url: "https://tienda.midominio.com/s/tienda-a/producto/camiseta",
+      url: "https://tienda.midominio.com/cat/tienda-a/producto/camiseta",
     });
     expect(m).toContain("Variante: Talle M / Negro");
     expect(m).toContain("450.00");

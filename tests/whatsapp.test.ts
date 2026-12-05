@@ -42,14 +42,14 @@ describe("buildProductMessage", () => {
       productName: "Camisa",
       variantAttributes: { Talle: "M" },
       price: "L 450.00",
-      productUrl: "/s/tienda-a/camisa",
+      productUrl: "/cat/tienda-a/camisa",
     });
 
     expect(message).toContain("Hola Tienda A");
     expect(message).toContain("Me interesa *Camisa*");
     expect(message).toContain("Variante: Talle M");
     expect(message).toContain("Precio: L 450.00");
-    expect(message).toContain("/s/tienda-a/camisa");
+    expect(message).toContain("/cat/tienda-a/camisa");
   });
 
   it("omite la línea de variante si el producto no tiene", () => {
@@ -66,7 +66,7 @@ describe("buildProductMessage", () => {
 
 describe("buildCatalogMessage", () => {
   it("arma el mensaje del botón de catálogo", () => {
-    const message = buildCatalogMessage({ storeName: "Tienda A", catalogUrl: "/s/tienda-a" });
+    const message = buildCatalogMessage({ storeName: "Tienda A", catalogUrl: "/cat/tienda-a" });
     expect(message).toContain("Hola Tienda A");
     expect(message).toContain("Vi su catálogo y quiero información.");
   });

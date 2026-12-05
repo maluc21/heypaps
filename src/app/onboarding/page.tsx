@@ -115,7 +115,7 @@ export default function OnboardingPage() {
     toast.success("¡Catálogo publicado!");
   };
 
-  const catalogUrl = origin ? `${origin}/s/${storeSlug}` : `/s/${storeSlug}`;
+  const catalogUrl = origin ? `${origin}/cat/${storeSlug}` : `/cat/${storeSlug}`;
 
   const handleCopyLink = async () => {
     try {
@@ -289,7 +289,7 @@ export default function OnboardingPage() {
                   </Button>
                   <Button
                     type="button"
-                    onClick={() => router.push(`/s/${storeSlug}`)}
+                    onClick={() => router.push(`/cat/${storeSlug}`)}
                     className="w-full"
                   >
                     Ver mi catálogo

@@ -6,7 +6,7 @@ import { getOgStore } from "@/lib/catalog";
 /**
  * Imagen OG del catalogo de una tienda (plan §4.4, §7).
  *
- * Es la vista previa que se ve al compartir el link del catalogo.
+ * Es la vista previa que se ve al compartir el enlace del catalogo.
  */
 
 export const size = { width: 1200, height: 630 };

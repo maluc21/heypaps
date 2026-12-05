@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!data?.store) return { title: "Catálogo no disponible" };
 
   // Canonical por subdominio: si la tienda se sirve desde {tienda}.dominio.com
-  // esa es la URL canonica; si no, la ruta /s/{slug} (plan §4.5).
+  // esa es la URL canonica; si no, la ruta /cat/{slug} (plan §4.5).
   const host = (await headers()).get("host");
   const canonical = publicUrl({
     host,
@@ -80,7 +80,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
   const { store, categories, tags, products, pagination } = data;
   const totalPages = Math.max(1, Math.ceil(pagination.total / PAGE_SIZE));
 
-  const catalogUrl = `/s/${storeSlug}`;
+  const catalogUrl = `/cat/${storeSlug}`;
   const whatsappMessage = buildCatalogMessage({
     storeName: store.name,
     catalogUrl,
@@ -138,7 +138,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                 <ul className="flex w-max gap-2 pb-1">
                   <li>
                     <Link
-                      href={`/s/${storeSlug}${e ? `?e=${e}` : ""}`}
+                      href={`/cat/${storeSlug}${e ? `?e=${e}` : ""}`}
                       className={`block rounded-full border px-3 py-1.5 text-sm ${
                         !c
                           ? "border-foreground bg-foreground text-background"
@@ -151,7 +151,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                   {categories.map((category) => (
                     <li key={category.slug}>
                       <Link
-                        href={`/s/${storeSlug}?c=${category.slug}${e ? `&e=${e}` : ""}`}
+                        href={`/cat/${storeSlug}?c=${category.slug}${e ? `&e=${e}` : ""}`}
                         className={`block rounded-full border px-3 py-1.5 text-sm ${
                           c === category.slug
                             ? "border-foreground bg-foreground text-background"
@@ -172,7 +172,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                   {tags.map((tag) => (
                     <li key={tag.id}>
                       <Link
-                        href={`/s/${storeSlug}?e=${tag.slug}${c ? `&c=${c}` : ""}`}
+                        href={`/cat/${storeSlug}?e=${tag.slug}${c ? `&c=${c}` : ""}`}
                         className={`block rounded-full border px-3 py-1.5 text-sm ${
                           e === tag.slug
                             ? "border-foreground bg-foreground text-background"
@@ -205,7 +205,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
           <nav aria-label="Paginación" className="flex items-center justify-center gap-3 pt-2">
             {page > 1 ? (
               <Link
-                href={`/s/${storeSlug}?pagina=${page - 1}${c ? `&c=${c}` : ""}${e ? `&e=${e}` : ""}`}
+                href={`/cat/${storeSlug}?pagina=${page - 1}${c ? `&c=${c}` : ""}${e ? `&e=${e}` : ""}`}
                 className="rounded-lg border border-border px-3 py-2 text-sm"
               >
                 Anterior
@@ -216,7 +216,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             </span>
             {pagination.has_more ? (
               <Link
-                href={`/s/${storeSlug}?pagina=${page + 1}${c ? `&c=${c}` : ""}${e ? `&e=${e}` : ""}`}
+                href={`/cat/${storeSlug}?pagina=${page + 1}${c ? `&c=${c}` : ""}${e ? `&e=${e}` : ""}`}
                 className="rounded-lg border border-border px-3 py-2 text-sm"
               >
                 Siguiente
