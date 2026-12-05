@@ -97,18 +97,18 @@ export default async function PanelPage() {
               ) : null}
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-[auto_minmax(2rem,1fr)_auto] items-center gap-3 text-sm">
-                <span className="text-muted-foreground">Productos</span>
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-3 text-sm">
+                <span className="truncate text-muted-foreground">Productos</span>
                 <UsageProgress value={productUsage} label="Uso de productos" />
-                <span>
-                  {productCount ?? 0} de {plan.max_products}
+                <span className="text-right tabular-nums">
+                  {productUsage}%
                 </span>
               </div>
-              <div className="grid grid-cols-[auto_minmax(2rem,1fr)_auto] items-center gap-3 text-sm">
-                <span className="text-muted-foreground">Almacenamiento</span>
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-3 text-sm">
+                <span className="truncate text-muted-foreground">Uso</span>
                 <UsageProgress value={storageUsage} label="Uso de almacenamiento" />
-                <span className="text-right text-xs">
-                  {formatBytes(used)} / {formatBytes(plan.max_storage_bytes)}
+                <span className="text-right tabular-nums">
+                  {storageUsage}%
                 </span>
               </div>
 
@@ -192,8 +192,3 @@ function UsageProgress({ value, label }: { value: number; label: string }) {
   );
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
