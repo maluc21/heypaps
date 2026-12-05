@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { PackagePlus } from "lucide-react";
+import { ExternalLink, List, Share2 } from "lucide-react";
 import { createServerClient } from "@/lib/supabase/server";
 import { getCurrentStore } from "@/lib/store-context";
 import { getPlanLimits } from "@/lib/cache";
@@ -113,21 +113,32 @@ export default async function PanelPage() {
               </div>
 
               <Button
-                render={<Link href="/products/nuevo" />}
+                render={
+                  <Link
+                    href={`/cat/${store.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
                 size="lg"
                 className="w-full justify-center gap-2 font-semibold"
               >
-                <PackagePlus className="size-5" aria-hidden="true" />
-                Nuevo producto
+                <ExternalLink className="size-5" aria-hidden="true" />
+                Ver catálogo
               </Button>
 
               {productCount === 0 ? (
                 <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-                  Tu catálogo está vacío. Crea tu primer producto para compartir tu link.
+                  Tu catálogo está vacío. Agrega productos para empezar a compartir tu link.
                 </p>
               ) : (
-                <Button render={<Link href="/products" />} variant="outline" className="w-full">
-                  Ver productos
+                <Button
+                  render={<Link href="/products" />}
+                  variant="outline"
+                  className="w-full gap-2"
+                >
+                  <List className="size-4" aria-hidden="true" />
+                  Productos
                 </Button>
               )}
             </CardContent>
@@ -136,14 +147,18 @@ export default async function PanelPage() {
           <Card>
             <CardHeader>
               <CardTitle>Link</CardTitle>
-              <CardDescription>Enlace directo al catálogo</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">
                 /cat/{store.slug}
               </p>
               <CopyPublicLinkButton path={`/cat/${store.slug}`} />
-              <Button render={<Link href="/ajustes" />} variant="outline" className="w-full">
+              <Button
+                render={<Link href="/ajustes" />}
+                variant="outline"
+                className="w-full gap-2"
+              >
+                <Share2 className="size-4" aria-hidden="true" />
                 Compartir
               </Button>
             </CardContent>
