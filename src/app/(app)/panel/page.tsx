@@ -6,6 +6,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getCurrentStore } from "@/lib/store-context";
 import { getPlanLimits } from "@/lib/cache";
 import { Button } from "@/components/ui/button";
+import { CopyPublicLinkButton } from "@/components/copy-public-link-button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -134,14 +135,15 @@ export default async function PanelPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Link público</CardTitle>
+              <CardTitle>Link</CardTitle>
               <CardDescription>Enlace directo al catálogo</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-3">
               <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">
                 /cat/{store.slug}
               </p>
-              <Button render={<Link href="/ajustes" />} variant="outline" className="mt-3 w-full">
+              <CopyPublicLinkButton path={`/cat/${store.slug}`} />
+              <Button render={<Link href="/ajustes" />} variant="outline" className="w-full">
                 Compartir
               </Button>
             </CardContent>

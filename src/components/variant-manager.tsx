@@ -79,7 +79,7 @@ function toFormState(variant: EditableVariant | null): VariantInput {
   if (!variant) {
     return {
       variantId: null,
-      attributes: [{ name: "Color", value: "", type: "color" }],
+      attributes: [{ name: "", value: "", type: undefined }],
       sku: "",
       price: "",
       discountType: "none",
@@ -96,7 +96,7 @@ function toFormState(variant: EditableVariant | null): VariantInput {
     attributes:
       pairs.length > 0
         ? pairs
-        : [{ name: "Color", value: "", type: "color" }],
+        : [{ name: "", value: "", type: undefined }],
     sku: variant.sku ?? "",
     price: (variant.price_cents / 100).toFixed(2),
     discountType: variant.discount_type,
@@ -334,7 +334,7 @@ function VariantForm({
   const pair: AttributePair = form.attributes[0] ?? {
     name: "",
     value: "",
-    type: "color",
+    type: undefined,
   };
   const customAttributes = pair.type === "libre";
 
@@ -365,7 +365,7 @@ function VariantForm({
   }
 
   const labelForType = (key: AttributeTypeKey): string =>
-    ATTRIBUTE_TYPES.find((attributeType) => attributeType.key === key)?.label ?? "Color";
+    ATTRIBUTE_TYPES.find((attributeType) => attributeType.key === key)?.label ?? "";
 
   const setType = (value: AttributeTypeKey) => {
     const nextAttribute: AttributePair = {
@@ -419,7 +419,7 @@ function VariantForm({
     });
   };
 
-  const getValueOptions = (type: AttributeTypeKey): readonly string[] => {
+  const getValueOptions = (type: AttributeTypeKey | undefined): readonly string[] => {
     switch (type) {
       case "color":
         return COLOR_OPTIONS;
@@ -430,7 +430,7 @@ function VariantForm({
     }
   };
 
-  const options = getValueOptions(pair.type ?? "color");
+  const options = getValueOptions(pair.type);
 
   return (
     <form
@@ -485,14 +485,18 @@ function VariantForm({
             <Label htmlFor="variant-type">Tipo</Label>
             <select
               id="variant-type"
-              value={pair.type ?? "color"}
+              value={pair.type ?? ""}
               onChange={(event) => {
+                if (!event.target.value) return;
                 if (event.target.value !== pair.type) {
                   setType(event.target.value as AttributeTypeKey);
                 }
               }}
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
+              <option value="" disabled>
+                Seleccionar Tipo
+              </option>
               {ATTRIBUTE_TYPES.map((t) => (
                 <option key={t.key} value={t.key}>
                   {t.label}
@@ -524,6 +528,20 @@ function VariantForm({
                 />
               </div>
             </>
+          ) : pair.type === undefined ? (
+            <div className="space-y-2">
+              <Label htmlFor="variant-value">Valor</Label>
+              <select
+                id="variant-value"
+                value=""
+                disabled
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-muted-foreground"
+              >
+                <option value="">
+                  Seleccionar Valor
+                </option>
+              </select>
+            </div>
           ) : pair.type === "color" ? (
             <div className="space-y-2">
               <Label htmlFor="variant-value">Valor</Label>

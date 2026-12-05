@@ -14,6 +14,13 @@ export const TAG_COLORS = [
   "#2563eb",
   "#7c3aed",
   "#db2777",
+  "#0284c7",
+  "#4338ca",
+  "#65a30d",
+  "#f59e0b",
+  "#be185d",
+  "#475569",
+  "#0891b2",
 ] as const;
 
 export type TagColor = (typeof TAG_COLORS)[number];
