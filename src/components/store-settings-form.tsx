@@ -38,7 +38,6 @@ export type StoreSettingsData = {
   logo_file_id: string | null;
   slug: string;
   status: "draft" | "published" | "suspended";
-  plan_code: string;
   appearance: Record<string, unknown> | null;
   pricing_mode: string;
   address: string | null;
@@ -47,25 +46,9 @@ export type StoreSettingsData = {
   email: string | null;
 };
 
-export type PlanSummary = {
-  max_products: number;
-  max_images_per_product: number;
-  max_storage_bytes: number;
-  remove_brand: boolean;
-  custom_domain: boolean;
-};
-
-export type UsageSummary = {
-  products: number;
-  maxImagesUsed: number;
-  bytesUsed: number;
-};
-
 type Props = {
   store: StoreSettingsData;
   role: string;
-  plan: PlanSummary;
-  usage: UsageSummary;
 };
 
 function subscribeToNothing(): () => void {
@@ -214,7 +197,7 @@ function splitPhoneNumber(phone: string) {
     : { dialCode: "+504", number: digits };
 }
 
-export function StoreSettingsForm({ store, role, plan, usage }: Props) {
+export function StoreSettingsForm({ store, role }: Props) {
   const router = useRouter();
   const isOwner = role === "owner";
 
@@ -410,19 +393,6 @@ export function StoreSettingsForm({ store, role, plan, usage }: Props) {
       toast.error("No se pudo copiar el link.");
     }
   };
-
-  const storagePercent = Math.min(
-    100,
-    Math.round((usage.bytesUsed / Math.max(1, plan.max_storage_bytes)) * 100),
-  );
-  const productsPercent = Math.min(
-    100,
-    Math.round((usage.products / Math.max(1, plan.max_products)) * 100),
-  );
-  const imagesPercent = Math.min(
-    100,
-    Math.round((usage.maxImagesUsed / Math.max(1, plan.max_images_per_product)) * 100),
-  );
 
   return (
     <div className="space-y-4 px-2 py-3 pb-24 sm:p-4 sm:pb-24">
@@ -777,65 +747,8 @@ export function StoreSettingsForm({ store, role, plan, usage }: Props) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tu plan</CardTitle>
-          <CardDescription>
-            Plan {store.plan_code === "pro" ? "Pro" : "Gratis"} · uso actual
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Productos</span>
-              <span>
-                {usage.products} de {plan.max_products} ({productsPercent}%)
-              </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${productsPercent}%` }} />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Imágenes por producto</span>
-              <span>
-                {usage.maxImagesUsed} de {plan.max_images_per_product} ({imagesPercent}%)
-              </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${imagesPercent}%` }} />
-            </div>
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Almacenamiento</span>
-              <span>
-                {formatBytes(usage.bytesUsed)} de {formatBytes(plan.max_storage_bytes)} ({storagePercent}%)
-              </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{ width: `${storagePercent}%` }}
-              />
-            </div>
-            {storagePercent >= 80 ? (
-              <p className="text-xs text-destructive">
-                Vas al {storagePercent}% de tu cuota. Considera el plan Pro.
-              </p>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 

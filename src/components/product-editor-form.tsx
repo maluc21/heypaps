@@ -256,13 +256,33 @@ export function ProductEditorForm({
           <h2 className="min-w-0 text-base font-semibold leading-tight">
             Editar producto
           </h2>
-          <Button
-            onClick={save}
-            disabled={saving}
-            className="ml-auto hidden w-auto lg:inline-flex"
-          >
-            {saving ? "Guardando…" : "Guardar"}
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {storeSlug ? (
+              <Button
+                render={
+                  <Link
+                    href={`/cat/${storeSlug}/${product.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
+                variant="outline"
+                className="h-9 gap-1.5 px-2 text-xs"
+                aria-label={`Abrir ${product.name} en el catálogo público`}
+                title="Abrir producto público en una pestaña nueva"
+              >
+                <ExternalLink className="size-4" aria-hidden="true" />
+                <span>Ver catálogo</span>
+              </Button>
+            ) : null}
+            <Button
+              onClick={save}
+              disabled={saving}
+              className="hidden w-auto lg:inline-flex"
+            >
+              {saving ? "Guardando…" : "Guardar"}
+            </Button>
+          </div>
         </div>
 
         <div className="space-y-4 lg:col-start-1 lg:row-start-2">

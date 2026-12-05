@@ -9,6 +9,7 @@ import {
   Settings,
   Store,
   Tag,
+  UserRound,
 } from "lucide-react";
 
 const navItems = [
@@ -66,6 +67,18 @@ export function TopBar({ storeName }: { storeName: string }) {
         >
           <NavigationItems pathname={pathname} />
         </nav>
+        <Link
+          href="/mi-cuenta"
+          aria-current={pathname === "/mi-cuenta" ? "page" : undefined}
+          className={`col-start-2 flex items-center justify-self-end gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors sm:col-start-3 sm:gap-2 sm:px-3 ${
+            pathname === "/mi-cuenta"
+              ? "bg-muted text-foreground"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+          }`}
+        >
+          <UserRound className="size-4 shrink-0" aria-hidden="true" />
+          <span className="whitespace-nowrap">Mi cuenta</span>
+        </Link>
       </div>
     </header>
   );

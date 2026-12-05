@@ -4,16 +4,13 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getCurrentStore } from "@/lib/store-context";
 import {
   StoreSettingsForm,
-  type PlanSummary,
   type StoreSettingsData,
-  type UsageSummary,
 } from "@/components/store-settings-form";
-import { getPlanLimits } from "@/lib/cache";
 import { PanelShell } from "@/components/panel-shell";
 
 export const metadata = {
   title: "Ajustes · Panel",
-  description: "Datos de tu tienda, link público y uso del plan",
+  description: "Datos y link público de tu tienda",
 };
 
 export const instant = false;
@@ -45,47 +42,11 @@ export default async function SettingsPage() {
     );
   }
 
-  const storeId = store.id;
-
-  const [{ data: storage }, { count: productCount }, { data: productImages }] = await Promise.all([
-    supabase.from("store_storage").select("bytes_used").eq("store_id", storeId).maybeSingle(),
-    supabase
-      .from("products")
-      .select("id", { count: "exact", head: true })
-      .eq("store_id", storeId)
-      .is("deleted_at", null),
-    supabase
-      .from("products")
-      .select("images")
-      .eq("store_id", storeId)
-      .is("deleted_at", null),
-  ]);
-
-  const plan = await getPlanLimits(store.plan_code ?? "free");
-  const planSummary: PlanSummary = {
-    max_products: plan.max_products,
-    max_images_per_product: plan.max_images_per_product,
-    max_storage_bytes: plan.max_storage_bytes,
-    remove_brand: plan.remove_brand,
-    custom_domain: plan.custom_domain,
-  };
-
-  const usage: UsageSummary = {
-    products: productCount ?? 0,
-    maxImagesUsed: Math.max(
-      0,
-      ...(productImages ?? []).map((product) => product.images?.length ?? 0),
-    ),
-    bytesUsed: Number(storage?.bytes_used ?? 0),
-  };
-
   return (
     <PanelShell>
       <StoreSettingsForm
         store={store as unknown as StoreSettingsData}
         role={store.role}
-        plan={planSummary}
-        usage={usage}
       />
     </PanelShell>
   );
