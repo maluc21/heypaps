@@ -108,13 +108,14 @@ async function getAccountPlanCard(
   });
 
   const productsUsed = productCount ?? 0;
-  const imagesUsed = Math.max(
+  const imagesUsed = (productImages ?? []).reduce(
+    (total, product) => total + (product.images?.length ?? 0),
     0,
-    ...(productImages ?? []).map((product) => product.images?.length ?? 0),
   );
+  const imagesAllowed = plan.max_images_per_product * plan.max_products;
   const bytesUsed = Number(storage?.bytes_used ?? 0);
   const productsPercent = getUsagePercent(productsUsed, plan.max_products);
-  const imagesPercent = getUsagePercent(imagesUsed, plan.max_images_per_product);
+  const imagesPercent = getUsagePercent(imagesUsed, imagesAllowed);
   const storagePercent = getUsagePercent(bytesUsed, plan.max_storage_bytes);
 
   return (
@@ -132,8 +133,8 @@ async function getAccountPlanCard(
           percent={productsPercent}
         />
         <UsageMeter
-          label="Imágenes por producto"
-          value={`${imagesUsed} de ${plan.max_images_per_product}`}
+          label={`Imágenes (máx. ${plan.max_images_per_product} por producto)`}
+          value={`${imagesUsed} de ${imagesAllowed}`}
           percent={imagesPercent}
         />
         <UsageMeter

@@ -100,8 +100,8 @@ export default async function PanelPage() {
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-3 text-sm">
                 <span className="truncate text-muted-foreground">Productos</span>
                 <UsageProgress value={productUsage} label="Uso de productos" />
-                <span className="text-right tabular-nums">
-                  {productUsage}%
+                <span className="whitespace-nowrap text-right text-xs tabular-nums">
+                  {productCount ?? 0} de {plan.max_products}
                 </span>
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-3 text-sm">
