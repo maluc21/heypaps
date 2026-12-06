@@ -160,15 +160,17 @@ export default async function PanelPage() {
                 <ExternalLink className="size-5" aria-hidden="true" />
                 Ver catálogo
               </Button>
-              <CopyPublicLinkButton path={`/cat/${store.slug}`} />
-              <Button
-                render={<Link href="/ajustes" />}
-                variant="outline"
-                className="w-full gap-2"
-              >
-                <Share2 className="size-4" aria-hidden="true" />
-                Compartir
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <CopyPublicLinkButton path={`/cat/${store.slug}`} />
+                <Button
+                  render={<Link href="/ajustes" />}
+                  variant="outline"
+                  className="w-full gap-2"
+                >
+                  <Share2 className="size-4" aria-hidden="true" />
+                  Compartir
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>

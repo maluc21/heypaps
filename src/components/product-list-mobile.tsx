@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/utils";
-import { Boxes, Edit, ExternalLink, Plus, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { variantLabel } from "@/lib/variants";
+import { Edit, ExternalLink, Plus, Search } from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
 
 type FilterOption = {
@@ -22,6 +24,7 @@ type Variant = {
   stock_unit: string | null;
   active: boolean;
   final_price_cents: number;
+  attributes: Record<string, unknown>;
 };
 
 type Product = {
@@ -209,24 +212,34 @@ export function ProductListMobile({
       ) : (
         <div className="space-y-3">
           {filteredProducts.map((product) => {
+            const labels = variantLabels(product);
+
             return (
               <Card key={product.id}>
                 <CardContent className="space-y-2 px-3">
-                  <h3 className="break-words text-base font-semibold leading-tight">
+                  <h3 className="wrap-break-word text-base font-semibold leading-tight">
                     {product.name}
                   </h3>
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <p className="font-medium">
                       {formatMoney(getPrice(product), currency)}
                     </p>
-                    <p className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                      <Boxes className="size-3.5 shrink-0" aria-hidden="true" />
-                      {variantsLabel(product)}
-                    </p>
-                  </div>
-                  <div>
                     <ProductStatusBadge product={product} />
                   </div>
+                  {labels.length > 0 ? (
+                    <ul
+                      className="flex flex-wrap gap-1.5"
+                      aria-label="Variantes del producto"
+                    >
+                      {labels.map((label, index) => (
+                        <li key={`${label}-${index}`}>
+                          <Badge variant="secondary" className="font-normal">
+                            {label}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <Button
                       variant="outline"
@@ -270,8 +283,9 @@ function getPrice(product: Product): number {
   return Math.min(...activeVariants.map((variant) => variant.final_price_cents));
 }
 
-function variantsLabel(product: Product): string {
-  const count = product.variants.filter((variant) => variant.active).length;
-  if (count === 0) return "Sin variantes";
-  return count === 1 ? "1 variante" : `${count} variantes`;
+/** Indicativos de cada variante activa con atributos (la variante base "Única" no se lista). */
+function variantLabels(product: Product): string[] {
+  return product.variants
+    .filter((variant) => variant.active && Object.keys(variant.attributes ?? {}).length > 0)
+    .map((variant) => variantLabel(variant.attributes));
 }
