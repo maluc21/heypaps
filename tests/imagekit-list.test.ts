@@ -46,3 +46,51 @@ describe("listFiles", () => {
     await expect(listFiles("/stores/s/", "k")).rejects.toThrow(/HTTP 400/);
   });
 });
+
+describe("límite de tasa (HTTP 429)", () => {
+  it("retryDelayMs usa X-RateLimit-Reset, luego Retry-After, y acota el valor", async () => {
+    const { retryDelayMs } = await import("@/lib/imagekit-admin");
+    const h = (o: Record<string, string>) => ({ headers: new Headers(o) });
+    expect(retryDelayMs(h({ "x-ratelimit-reset": "1500" }), 0)).toBe(1500);
+    expect(retryDelayMs(h({ "retry-after": "2" }), 0)).toBe(2000);
+    expect(retryDelayMs(h({}), 0)).toBe(500);
+    expect(retryDelayMs(h({}), 2)).toBe(2000);
+    expect(retryDelayMs(h({ "x-ratelimit-reset": "999999" }), 0)).toBe(6000);
+  });
+
+  it("reintenta el listado tras un 429 y devuelve el resultado", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response("", { status: 429, headers: { "x-ratelimit-reset": "100" } }))
+        .mockResolvedValueOnce(Response.json([fileEntry(1)]));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = listFiles("/stores/s/", "k");
+      await vi.advanceTimersByTimeAsync(1000);
+      const result = await pending;
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(result).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("falla si el 429 persiste tras agotar los reintentos", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMock = vi.fn(async () => new Response("", { status: 429, headers: { "x-ratelimit-reset": "100" } }));
+      vi.stubGlobal("fetch", fetchMock);
+
+      const pending = listFiles("/stores/s/", "k");
+      const assertion = expect(pending).rejects.toThrow(/HTTP 429/);
+      await vi.advanceTimersByTimeAsync(10_000);
+      await assertion;
+      expect(fetchMock).toHaveBeenCalledTimes(5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

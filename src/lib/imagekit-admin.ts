@@ -48,20 +48,44 @@ export type ImageKitFileDetails = {
   url?: string;
 };
 
+/** Espera máxima entre reintentos por límite de tasa (HTTP 429). */
+const MAX_RETRY_WAIT_MS = 6000;
+/** Reintentos ante 429 en el listado y el borrado (los usa el cron de limpieza). */
+const RATE_LIMIT_RETRIES = 4;
+
+/**
+ * Cuánto esperar antes de reintentar tras un HTTP 429. ImageKit indica en
+ * `X-RateLimit-Reset` los milisegundos hasta que se libera el cupo; si no viene
+ * (o es ilegible) se usa un retroceso exponencial.
+ */
+export function retryDelayMs(res: Pick<Response, "headers">, attempt: number): number {
+  const reset = Number(res.headers.get("x-ratelimit-reset"));
+  const retryAfter = Number(res.headers.get("retry-after"));
+  let wait = 500 * 2 ** attempt;
+  if (Number.isFinite(reset) && reset > 0) wait = reset;
+  else if (Number.isFinite(retryAfter) && retryAfter > 0) wait = retryAfter * 1000;
+  return Math.min(Math.max(wait, 250), MAX_RETRY_WAIT_MS);
+}
+
 async function imageKitRequest(
   path: string,
-  init: RequestInit & { privateKey: string },
+  init: RequestInit & { privateKey: string; retries?: number },
 ): Promise<Response> {
-  const { privateKey, ...rest } = init;
-  return fetch(`${API_BASE}${path}`, {
-    ...rest,
-    headers: {
-      Accept: "application/json",
-      Authorization: basicAuth(privateKey),
-      ...(rest.headers ?? {}),
-    },
-    cache: "no-store",
-  });
+  const { privateKey, retries = 0, ...rest } = init;
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...rest,
+      headers: {
+        Accept: "application/json",
+        Authorization: basicAuth(privateKey),
+        ...(rest.headers ?? {}),
+      },
+      cache: "no-store",
+    });
+    // Un 429 no procesó la petición: reintentarla es seguro también para DELETE.
+    if (res.status !== 429 || attempt >= retries) return res;
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs(res, attempt)));
+  }
 }
 
 /**
@@ -90,6 +114,7 @@ export async function deleteFile(fileId: string, privateKey: string): Promise<bo
   const res = await imageKitRequest(`/v1/files/${encodeURIComponent(fileId)}`, {
     method: "DELETE",
     privateKey,
+    retries: RATE_LIMIT_RETRIES,
   });
   if (res.status === 404) return false;
   if (!res.ok) {
@@ -141,7 +166,7 @@ async function listPaged(
     const url =
       `/v1/files?path=${encodeURIComponent(normalized)}&type=${type}` +
       `&limit=${LIST_PAGE_SIZE}&skip=${page * LIST_PAGE_SIZE}`;
-    const res = await imageKitRequest(url, { method: "GET", privateKey });
+    const res = await imageKitRequest(url, { method: "GET", privateKey, retries: RATE_LIMIT_RETRIES });
     if (!res.ok) {
       throw new Error(`ImageKit list falló con HTTP ${res.status}`);
     }

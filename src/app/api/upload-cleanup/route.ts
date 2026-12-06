@@ -7,7 +7,14 @@ import { isStaleOrphan, mapLimit, parseScan, unknownStoreFolders } from "@/lib/d
 /** Con cientos de carpetas el barrido tarda: 60 s es el máximo en todos los planes. */
 export const maxDuration = 60;
 
-const CONCURRENCY = 6;
+/** La API de gestión de ImageKit tiene límite de tasa: pocas peticiones a la vez. */
+const CONCURRENCY = 2;
+
+/**
+ * Presupuesto de tiempo: pasado este punto no se empiezan carpetas nuevas y las
+ * que faltan quedan para la próxima corrida (deja margen para cerrar antes de los 60 s).
+ */
+const TIME_BUDGET_MS = 45_000;
 
 export async function GET(request: Request) {
   // Fail-closed: sin CRON_SECRET el endpoint no corre. Antes, con la variable ausente
@@ -48,12 +55,18 @@ export async function GET(request: Request) {
   }
 
   const now = Date.now();
+  const outOfTime = () => Date.now() - now > TIME_BUDGET_MS;
   let scanned = 0;
   let deleted = 0;
+  let skipped = 0;
   const errors: string[] = [];
 
   /** Borra los huérfanos de una carpeta; `registered` vacío = nada es legítimo ahí. */
   async function sweepFolder(folder: string, registered: Set<string>) {
+    if (outOfTime()) {
+      skipped++;
+      return;
+    }
     let files;
     try {
       files = await listFiles(folder, privateKey!);
@@ -84,6 +97,9 @@ export async function GET(request: Request) {
   } catch (err) {
     errors.push(`list /stores/: ${(err as Error).message}`);
   }
+  // En orden aleatorio: si una corrida se queda sin tiempo, la siguiente no vuelve a
+  // empezar por las mismas carpetas y el barrido avanza.
+  strayFolders.sort(() => Math.random() - 0.5);
   await mapLimit(strayFolders, CONCURRENCY, (name) =>
     sweepFolder(`/stores/${name}/`, new Set()),
   );
@@ -106,6 +122,9 @@ export async function GET(request: Request) {
     deleted,
     strayFolders: strayFolders.length,
     unmanagedFolders,
-    errors,
+    // Carpetas que no se alcanzaron a revisar por falta de tiempo (se retoman en la próxima corrida).
+    skipped,
+    errorCount: errors.length,
+    errors: errors.slice(0, 10),
   });
 }
