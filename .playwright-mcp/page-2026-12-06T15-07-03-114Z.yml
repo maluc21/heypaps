@@ -1,0 +1,65 @@
+- generic [active] [ref=f7e1]:
+  - generic [ref=f7e2]:
+    - banner [ref=f7e3]:
+      - generic [ref=f7e4]:
+        - img "Kilo Store" [ref=f7e5]
+        - heading "Kilo Store" [level=1] [ref=f7e6]
+        - link "WhatsApp" [ref=f7e7] [cursor=pointer]:
+          - /url: https://wa.me/50487329754?text=Hola%20Kilo%20Store%20%F0%9F%91%8B%0AVi%20su%20cat%C3%A1logo%20y%20quiero%20informaci%C3%B3n.%0Ahttps%3A%2F%2Fheypaps.com%2Fcat%2Fkilo-shop
+    - main [ref=f7e8]:
+      - search "Buscar en el catálogo" [ref=f7e9]:
+        - generic [ref=f7e10]: Buscar productos
+        - searchbox "Buscar productos" [ref=f7e11]
+        - button "Buscar" [ref=f7e12]
+      - generic [ref=f7e16]:
+        - form "Filtrar por categoría" [ref=f7e17]:
+          - generic [ref=f7e18]: Categoría
+          - combobox "Categoría" [ref=f7e19]:
+            - option "Todas las categorías" [selected]
+            - option "Almohadas"
+            - option "Sáb"
+            - option "Nidos"
+        - navigation "Etiquetas" [ref=f7e20]:
+          - list [ref=f7e21]:
+            - listitem [ref=f7e22]:
+              - link "Ultimas" [ref=f7e23] [cursor=pointer]:
+                - /url: /cat/kilo-shop?e=ultimas
+            - listitem [ref=f7e24]:
+              - link "Liquidación" [ref=f7e25] [cursor=pointer]:
+                - /url: /cat/kilo-shop?e=liquidaci-n
+            - listitem [ref=f7e26]:
+              - link "Descuento" [ref=f7e27] [cursor=pointer]:
+                - /url: /cat/kilo-shop?e=descuento
+            - listitem [ref=f7e28]:
+              - link "Promoción" [ref=f7e29] [cursor=pointer]:
+                - /url: /cat/kilo-shop?e=promoci-n
+      - generic [ref=f7e30]:
+        - link "P Por encargo Descuento Pelota L 250.00" [ref=f7e31] [cursor=pointer]:
+          - /url: /cat/kilo-shop/pelota
+          - generic [ref=f7e32]:
+            - generic [ref=f7e33]: P
+            - generic [ref=f7e34]:
+              - generic [ref=f7e35]: Por encargo
+              - generic [ref=f7e36]: Descuento
+          - generic [ref=f7e37]:
+            - heading "Pelota" [level=3] [ref=f7e38]
+            - paragraph [ref=f7e39]: L 250.00
+        - link "A Pausado Audífonos L 12,580.00" [ref=f7e40] [cursor=pointer]:
+          - /url: /cat/kilo-shop/audfonos
+          - generic [ref=f7e41]:
+            - generic [ref=f7e42]: A
+            - generic [ref=f7e43]: Pausado
+          - generic [ref=f7e45]:
+            - heading "Audífonos" [level=3] [ref=f7e46]
+            - paragraph [ref=f7e47]: L 12,580.00
+        - link "Calculadora Casio Ultimas Calculadora Casio desde L 302.60" [ref=f7e48] [cursor=pointer]:
+          - /url: /cat/kilo-shop/calculadora-casio
+          - generic [ref=f7e49]:
+            - img "Calculadora Casio" [ref=f7e50]
+            - generic [ref=f7e51]: Ultimas
+          - generic [ref=f7e53]:
+            - heading "Calculadora Casio" [level=3] [ref=f7e54]
+            - paragraph [ref=f7e55]: desde L 302.60
+    - contentinfo [ref=f7e56]: Hecho con Catalogo
+  - region "Notifications alt+T"
+  - alert [ref=f7e57]

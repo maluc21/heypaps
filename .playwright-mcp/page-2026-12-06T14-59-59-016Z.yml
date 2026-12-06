@@ -1,0 +1,27 @@
+- generic [active] [ref=f2e1]:
+  - generic [ref=f2e2]:
+    - generic [ref=f2e5]:
+      - generic [ref=f2e6]:
+        - heading "Iniciar sesión" [level=1] [ref=f2e7]
+        - paragraph [ref=f2e8]: Recibirás un enlace mágico por correo.
+      - generic [ref=f2e9]:
+        - generic [ref=f2e10]:
+          - generic [ref=f2e11]: Correo electrónico
+          - textbox "Correo electrónico" [ref=f2e12]:
+            - /placeholder: tu@correo.com
+        - button "Entrar" [ref=f2e13]
+      - generic [ref=f2e14]:
+        - separator [ref=f2e15]
+        - generic [ref=f2e16]: o
+        - separator [ref=f2e17]
+      - button "Continuar con Google" [ref=f2e18]
+      - paragraph [ref=f2e19]: ¿Primera vez? Tu tienda se crea al iniciar sesión.
+    - generic [ref=f2e21]:
+      - generic [ref=f2e22]: Catálogo
+      - generic [ref=f2e29]:
+        - generic [ref=f2e30]: Catálogos digitales
+        - heading "Muestra tus productos con un catálogo profesional" [level=2] [ref=f2e31]
+        - paragraph [ref=f2e32]: Crea y comparte tu catálogo en minutos. Recibe pedidos por WhatsApp y gestiona tu tienda desde el móvil.
+      - paragraph [ref=f2e33]: © 2026 Catálogo
+  - region "Notifications alt+T"
+  - alert [ref=f2e34]
