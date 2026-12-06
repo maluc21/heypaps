@@ -66,6 +66,8 @@ export async function GET(request: Request) {
   let deleted = 0;
   let skipped = 0;
   let foldersDeleted = 0;
+  /** Carpetas sin tienda que se conservan y el motivo, para poder revisarlas a mano. */
+  const strayKept: string[] = [];
   const errors: string[] = [];
 
   /**
@@ -105,11 +107,30 @@ export async function GET(request: Request) {
   async function sweepStrayFolder(name: string) {
     const folder = `/stores/${name}/`;
     const remaining = await sweepFolder(folder, new Set());
-    if (remaining !== 0 || !isDeletableStrayFolder(name) || outOfTime()) return;
+    if (remaining === null) {
+      strayKept.push(`${name} (sin revisar)`);
+      return;
+    }
+    if (remaining > 0) {
+      strayKept.push(`${name} (${remaining} archivo(s))`);
+      return;
+    }
+    if (!isDeletableStrayFolder(name)) {
+      strayKept.push(`${name} (nombre no es un id de tienda)`);
+      return;
+    }
+    if (outOfTime()) {
+      strayKept.push(`${name} (sin tiempo)`);
+      return;
+    }
     try {
-      if ((await listFolders(folder, privateKey!)).length > 0) return;
+      if ((await listFolders(folder, privateKey!)).length > 0) {
+        strayKept.push(`${name} (tiene subcarpetas)`);
+        return;
+      }
       if (await deleteFolder(folder, privateKey!)) foldersDeleted++;
     } catch (err) {
+      strayKept.push(`${name} (error al borrar)`);
       errors.push(`folder ${folder}: ${(err as Error).message}`);
     }
   }
@@ -151,6 +172,7 @@ export async function GET(request: Request) {
     deleted,
     strayFolders: strayFolders.length,
     foldersDeleted,
+    strayKept: strayKept.slice(0, 20),
     unmanagedFolders,
     // Carpetas que no se alcanzaron a revisar por falta de tiempo (se retoman en la próxima corrida).
     skipped,
