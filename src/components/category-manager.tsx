@@ -145,7 +145,7 @@ export function CategoryManager({ storeId, categories }: Props) {
         />
         <Button
           size="sm"
-          className="h-11 shrink-0 px-5 lg:h-11 lg:w-40"
+          className="h-11 shrink-0 border-primary px-5 lg:h-11 lg:w-40"
           onClick={handleCreate}
           disabled={busy || name.trim().length < 2}
         >
