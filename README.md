@@ -39,3 +39,7 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 --
+
+## Documentación
+
+- [Auditoría de seguridad y desempeño (dic. 2026)](docs/AUDITORIA-2026-12.md): hallazgos, correcciones, cifras de referencia y cómo repetir la auditoría.
