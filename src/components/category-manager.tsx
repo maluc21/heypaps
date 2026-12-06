@@ -211,26 +211,51 @@ export function CategoryManager({ storeId, categories }: Props) {
                     </Button>
                   </>
                 ) : (
-                  <>
-                    <span className="min-w-0 flex-1 truncate text-base font-semibold">
-                      {category.name}
-                    </span>
-                  </>
+                  <span className="min-w-0 flex-1 wrap-break-word text-base font-semibold leading-tight lg:truncate">
+                    {category.name}
+                  </span>
                 )}
               </div>
 
-              <div
-                className={`flex items-center gap-2 ${
-                  editingId === category.id
-                    ? "col-start-2 row-start-2 flex-row"
-                    : "col-start-2 row-start-1 row-span-2 flex-col"
-                } lg:contents`}
-              >
-                {editingId !== category.id ? (
+              <Switch
+                className={`col-start-2 row-start-1 lg:order-3 ${
+                  editingId === category.id ? "max-lg:hidden" : ""
+                }`}
+                checked={category.active}
+                onCheckedChange={(checked) => void handleToggle(category.id, checked)}
+                aria-label={`Mostrar ${category.name}`}
+              />
+
+              <div className="col-span-2 row-start-2 grid grid-flow-col auto-cols-fr gap-2 lg:contents">
+                <div className="contents lg:order-1 lg:flex lg:items-center lg:gap-1">
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="min-h-12 gap-1.5 px-2 text-sm lg:order-4 lg:min-h-10"
+                    className="w-full px-0 max-lg:border-border max-lg:bg-white lg:size-8"
+                    disabled={busy || index === 0}
+                    onClick={() => void handleMove(category.id, -1)}
+                    aria-label={`Subir ${category.name}`}
+                    title="Subir"
+                  >
+                    <ArrowUp className="size-4" aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full px-0 max-lg:border-border max-lg:bg-white lg:size-8"
+                    disabled={busy || index === sorted.length - 1}
+                    onClick={() => void handleMove(category.id, 1)}
+                    aria-label={`Bajar ${category.name}`}
+                    title="Bajar"
+                  >
+                    <ArrowDown className="size-4" aria-hidden="true" />
+                  </Button>
+                </div>
+                {editingId === category.id ? null : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full gap-1.5 px-2 text-sm max-lg:border-border max-lg:bg-white lg:order-4 lg:h-10 lg:w-auto"
                     disabled={busy}
                     onClick={() => {
                       setEditingId(category.id);
@@ -238,53 +263,21 @@ export function CategoryManager({ storeId, categories }: Props) {
                     }}
                     aria-label={`Editar nombre de ${category.name}`}
                   >
-                    <Edit className="size-6" aria-hidden="true" />
+                    <Edit className="size-4 lg:size-6" aria-hidden="true" />
                     Editar
                   </Button>
-                ) : null}
-                <div className="flex items-center gap-2 lg:contents">
-                  <Switch
-                    className="lg:order-3"
-                    checked={category.active}
-                    onCheckedChange={(checked) => void handleToggle(category.id, checked)}
-                    aria-label={`Mostrar ${category.name}`}
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="bg-white text-foreground hover:bg-muted hover:text-foreground lg:order-5"
-                    disabled={busy}
-                    onClick={() => void handleDelete(category.id, category.name)}
-                    aria-label={`Eliminar ${category.name}`}
-                    title={`Eliminar ${category.name}`}
-                  >
-                    <Trash2 className="size-5" aria-hidden="true" />
-                  </Button>
-                </div>
-              </div>
-
-              <div className="col-start-1 row-start-2 flex items-center gap-1 lg:order-1">
+                )}
                 <Button
                   variant="ghost"
-                  size="icon-xs"
-                  className="lg:size-8"
-                  disabled={busy || index === 0}
-                  onClick={() => void handleMove(category.id, -1)}
-                  aria-label={`Subir ${category.name}`}
-                  title="Subir"
+                  size="sm"
+                  className="w-full gap-1.5 bg-white px-2 text-sm text-foreground hover:bg-muted hover:text-foreground max-lg:border-border lg:order-5 lg:w-8 lg:px-0"
+                  disabled={busy}
+                  onClick={() => void handleDelete(category.id, category.name)}
+                  aria-label={`Eliminar ${category.name}`}
+                  title={`Eliminar ${category.name}`}
                 >
-                  <ArrowUp className="size-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  className="lg:size-8"
-                  disabled={busy || index === sorted.length - 1}
-                  onClick={() => void handleMove(category.id, 1)}
-                  aria-label={`Bajar ${category.name}`}
-                  title="Bajar"
-                >
-                  <ArrowDown className="size-4" aria-hidden="true" />
+                  <Trash2 className="size-4 lg:size-5" aria-hidden="true" />
+                  <span className="lg:hidden">Eliminar</span>
                 </Button>
               </div>
             </li>
