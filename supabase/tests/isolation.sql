@@ -466,7 +466,7 @@ begin
     raise exception '1.8 FAIL: un rol de petición tiene TRUNCATE sobre tablas de negocio';
   end if;
 
-  if has_function_privilege('anon', 'public.create_product_with_variant(uuid,text,text,text,uuid,uuid,jsonb,text[],int,jsonb,text,int,text,int,int,text)', 'EXECUTE') then
+  if has_function_privilege('anon', 'public.create_product_with_variant(uuid,text,text,text,uuid,uuid,jsonb,text[],int,jsonb,text,int,text,int,int,text,text)', 'EXECUTE') then
     raise exception '1.8 FAIL: anon puede ejecutar create_product_with_variant';
   end if;
   if has_function_privilege('anon', 'public.bulk_update_products(uuid[],text,jsonb)', 'EXECUTE') then
