@@ -2,7 +2,7 @@
 -- Batería de seguridad: autorización de RPC, aislamiento entre inquilinos,
 -- superficie pública, cuota de almacenamiento y auditoría de privilegios.
 --
--- Ejecutar SOLO contra una base de desarrollo/staging ya migrada (0001..0036):
+-- Ejecutar SOLO contra una base de desarrollo/staging ya migrada:
 --   supabase db query --linked -f supabase/tests/security.sql
 --
 -- Cómo se lee el resultado:
@@ -1073,6 +1073,7 @@ end $$;
 -- allowed in a non-volatile function"), así que el evento nunca se guardaba:
 -- la métrica de clic en WhatsApp (KPI central, plan §4.3) era siempre cero y
 -- el cliente se tragaba el error. Corregido en 0021_security_fixes.sql.
+-- La migración 0040 también limita el tipo de evento y la frecuencia por IP.
 -- -----------------------------------------------------------------------------
 
 do $$
@@ -1081,6 +1082,9 @@ declare
   v_after  bigint;
   v_res    text;
   v_vol    text;
+  v_client_ip inet := '198.51.100.27';
+  v_i       int;
+  v_failures int := 0;
 begin
   select provolatile into v_vol
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -1090,11 +1094,12 @@ begin
     'record_event es VOLATILE: puede escribir en la tabla events',
     v_vol = 'v', 'provolatile=' || coalesce(v_vol, '(null)'));
 
+  perform set_config('request.headers', '{"x-real-ip":"198.51.100.27"}', true);
   select count(*) into v_before from public.events where store_id = 'e6000000-0000-0000-0000-000000000001';
 
   perform pg_temp.sec_set_user(null);
   v_res := pg_temp.sec_try(format(
-    $q$select public.record_event('%s', '%s', 'view')$q$,
+    $q$select public.record_event('%s', '%s', 'wa_click')$q$,
     'e6000000-0000-0000-0000-000000000002', 'e7000000-0000-0000-0000-000000000004'));
   perform pg_temp.sec_reset_role();
 
@@ -1114,12 +1119,121 @@ begin
       select 1 from public.events
       where store_id = 'e6000000-0000-0000-0000-000000000002'
         and product_id = 'e7000000-0000-0000-0000-000000000004'
+        and kind = 'wa_click'
     ),
     'events');
+
+  select count(*) into v_before
+  from public.events
+  where store_id = 'e6000000-0000-0000-0000-000000000002'
+    and product_id = 'e7000000-0000-0000-0000-000000000004';
+  perform pg_temp.sec_set_user(null);
+  v_res := pg_temp.sec_try(format(
+    $q$select public.record_event('%s', '%s', 'view')$q$,
+    'e6000000-0000-0000-0000-000000000002', 'e7000000-0000-0000-0000-000000000004'));
+  perform pg_temp.sec_reset_role();
+  select count(*) into v_after
+  from public.events
+  where store_id = 'e6000000-0000-0000-0000-000000000002'
+    and product_id = 'e7000000-0000-0000-0000-000000000004';
+  perform pg_temp.sec_check(804, 'S.8 metrica',
+    'record_event rechaza los tipos no permitidos sin insertar métricas',
+    v_res like 'DENEGADO%' and v_after = v_before,
+    format('%s; antes=%s, después=%s', v_res, v_before, v_after));
+
+  delete from public.public_event_rate_limits
+  where store_id = 'e6000000-0000-0000-0000-000000000002'
+    and client_ip = v_client_ip;
+  select count(*) into v_before
+  from public.events
+  where store_id = 'e6000000-0000-0000-0000-000000000002'
+    and product_id = 'e7000000-0000-0000-0000-000000000004';
+  for v_i in 1..31 loop
+    perform pg_temp.sec_set_user(null);
+    v_res := pg_temp.sec_try(format(
+      $q$select public.record_event('%s', '%s', 'wa_click')$q$,
+      'e6000000-0000-0000-0000-000000000002', 'e7000000-0000-0000-0000-000000000004'));
+    perform pg_temp.sec_reset_role();
+    if v_res <> 'PERMITIDO' then
+      v_failures := v_failures + 1;
+    end if;
+  end loop;
+  select count(*) into v_after
+  from public.events
+  where store_id = 'e6000000-0000-0000-0000-000000000002'
+    and product_id = 'e7000000-0000-0000-0000-000000000004';
+  perform pg_temp.sec_check(805, 'S.8 metrica',
+    'record_event limita a 30 eventos por minuto, tienda e IP',
+    v_failures = 0 and v_after = v_before + 30,
+    format('errores=%s; antes=%s, después=%s', v_failures, v_before, v_after));
 end $$;
 
 -- -----------------------------------------------------------------------------
--- 10. Veredicto y resumen
+-- 10. S.9 Registro idempotente de archivos del DAM
+-- ---------------------------------------------------------------------------
+
+do $$
+declare
+  v_store uuid := 'e6000000-0000-0000-0000-000000000001';
+  v_owner uuid := 'e5000000-0000-0000-0000-000000000001';
+  v_file_id text := 'e2e-security-idempotency-file';
+  v_file_path text := '/catalog/stores/e6000000-0000-0000-0000-000000000001/idempotency-test.jpg';
+  v_before bigint;
+  v_after_first bigint;
+  v_after_repeat bigint;
+  v_after_conflict bigint;
+  v_res text;
+begin
+  delete from public.store_files where file_id = v_file_id;
+  select bytes_used into v_before
+  from public.store_storage
+  where store_id = v_store;
+
+  perform pg_temp.sec_set_user(v_owner);
+  v_res := pg_temp.sec_try(format(
+    $q$select public.register_store_file(%L, %L, %L, 123)$q$,
+    v_store, v_file_id, v_file_path));
+  perform pg_temp.sec_reset_role();
+  select bytes_used into v_after_first
+  from public.store_storage
+  where store_id = v_store;
+  perform pg_temp.sec_check(900, 'S.9 archivos',
+    'el primer registro suma el peso del archivo una vez',
+    v_res = 'PERMITIDO' and v_after_first = v_before + 123,
+    format('%s; antes=%s, después=%s', v_res, v_before, v_after_first));
+
+  perform pg_temp.sec_set_user(v_owner);
+  v_res := pg_temp.sec_try(format(
+    $q$select public.register_store_file(%L, %L, %L, 123)$q$,
+    v_store, v_file_id, v_file_path));
+  perform pg_temp.sec_reset_role();
+  select bytes_used into v_after_repeat
+  from public.store_storage
+  where store_id = v_store;
+  perform pg_temp.sec_check(901, 'S.9 archivos',
+    'repetir el mismo registro no vuelve a sumar el peso',
+    v_res = 'PERMITIDO' and v_after_repeat = v_after_first,
+    format('%s; primera=%s, repetida=%s', v_res, v_after_first, v_after_repeat));
+
+  perform pg_temp.sec_set_user(v_owner);
+  v_res := pg_temp.sec_try(format(
+    $q$select public.register_store_file(%L, %L, %L, 124)$q$,
+    v_store, v_file_id, v_file_path));
+  perform pg_temp.sec_reset_role();
+  select bytes_used into v_after_conflict
+  from public.store_storage
+  where store_id = v_store;
+  perform pg_temp.sec_check(902, 'S.9 archivos',
+    'reutilizar el identificador con datos distintos se rechaza sin cambiar la cuota',
+    v_res like 'DENEGADO%' and v_after_conflict = v_after_repeat,
+    format('%s; repetida=%s, conflictiva=%s', v_res, v_after_repeat, v_after_conflict));
+
+  delete from public.store_files where file_id = v_file_id;
+  update public.store_storage set bytes_used = v_before where store_id = v_store;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 11. Veredicto y resumen
 -- -----------------------------------------------------------------------------
 
 do $$
