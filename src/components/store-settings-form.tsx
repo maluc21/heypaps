@@ -17,6 +17,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { TriangleAlert } from "lucide-react";
 import { StoreLogoManager } from "@/components/store-logo-manager";
 import { SocialIcon, type SocialPlatform as SocialPlatformKey } from "@/components/social-icons";
 import {
@@ -208,6 +217,8 @@ export function StoreSettingsForm({ store, role }: Props) {
   const [whatsappDialCode, setWhatsappDialCode] = useState<string>(initialPhone.dialCode);
   const [whatsappNumber, setWhatsappNumber] = useState(initialPhone.number);
   const [whatsappDirty, setWhatsappDirty] = useState(false);
+  const [slugConfirmOpen, setSlugConfirmOpen] = useState(false);
+  const [unpublishConfirmOpen, setUnpublishConfirmOpen] = useState(false);
   const storedIdent = (store.appearance?.identification as Record<string, string | null>) ?? {};
   const [address, setAddress] = useState(storedIdent.address ?? "");
   const [city, setCity] = useState(storedIdent.city ?? "");
@@ -350,6 +361,7 @@ export function StoreSettingsForm({ store, role }: Props) {
   };
 
   const togglePublished = async () => {
+    setUnpublishConfirmOpen(false);
     setBusy(true);
     const res =
       store.status === "published"
@@ -366,13 +378,15 @@ export function StoreSettingsForm({ store, role }: Props) {
     router.refresh();
   };
 
+  const requestSlugChange = () => {
+    if (slug.trim() === store.slug) return;
+    setSlugConfirmOpen(true);
+  };
+
   const changeSlug = async () => {
     const next = slug.trim();
+    setSlugConfirmOpen(false);
     if (next === store.slug) return;
-    if (!window.confirm("Cambiar el link rompe los enlaces ya compartidos por WhatsApp. ¿Continuar?")) {
-      setSlug(store.slug);
-      return;
-    }
     setBusy(true);
     const res = await regenerateStoreSlug(store.id, next);
     setBusy(false);
@@ -383,15 +397,6 @@ export function StoreSettingsForm({ store, role }: Props) {
     }
     toast.success("Link actualizado.");
     router.refresh();
-  };
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      toast.success("Link copiado.");
-    } catch {
-      toast.error("No se pudo copiar el link.");
-    }
   };
 
   return (
@@ -468,7 +473,10 @@ export function StoreSettingsForm({ store, role }: Props) {
                 autoComplete="tel-national"
                 value={whatsappNumber}
                 disabled={!isOwner || saving}
-                placeholder="1234 5678"
+                placeholder="12345678"
+                onKeyDown={(e) => {
+                  if (e.key === " ") e.preventDefault();
+                }}
                 onChange={(e) => {
                   setWhatsappNumber(e.target.value.replace(/\D/g, ""));
                   setWhatsappDirty(true);
@@ -486,30 +494,27 @@ export function StoreSettingsForm({ store, role }: Props) {
       <Card>
         <CardHeader>
           <CardTitle>Link público</CardTitle>
-          <CardDescription>Enlace directo a tu catálogo.</CardDescription>
+          <CardDescription className="font-bold break-all text-foreground">
+            {publicUrl}
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            <Input readOnly value={publicUrl} className="font-mono text-xs" />
-            <Button type="button" variant="outline" onClick={copyLink}>
-              Copiar
-            </Button>
-          </div>
-
           {isOwner ? (
             <div className="space-y-2">
-              <Label htmlFor="store-slug">Parte final del link</Label>
+              <Label htmlFor="store-slug">Nombre en link</Label>
               <div className="flex gap-2">
                 <Input
                   id="store-slug"
+                  className="h-11 lg:h-9"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.toLowerCase())}
                 />
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={busy || slug === store.slug}
-                  onClick={changeSlug}
+                  className="h-11 lg:h-9"
+                  disabled={busy || slug.trim() === store.slug}
+                  onClick={requestSlugChange}
                 >
                   Cambiar
                 </Button>
@@ -520,18 +525,49 @@ export function StoreSettingsForm({ store, role }: Props) {
             </div>
           ) : null}
 
-          {isOwner ? (
-            <Button
-              variant={store.status === "published" ? "outline" : "default"}
-              disabled={busy}
-              onClick={togglePublished}
-              className="w-full"
-            >
-              {store.status === "published" ? "Despublicar catálogo" : "Publicar catálogo"}
+          {isOwner && store.status !== "published" ? (
+            <Button disabled={busy} onClick={togglePublished} className="w-full">
+              Publicar catálogo
             </Button>
           ) : null}
         </CardContent>
       </Card>
+
+      <Dialog open={slugConfirmOpen} onOpenChange={setSlugConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
+              Advertencia: cambiarás tus links
+            </DialogTitle>
+            <DialogDescription>
+              Si haces este cambio, <strong>todos los enlaces actuales de tu catálogo y de
+              cada uno de tus productos cambiarán</strong>. Los links que ya compartiste y
+              publicaste (WhatsApp, redes sociales, mensajes, etc.) <strong>dejarán de estar
+              disponibles</strong> y quienes los abran no encontrarán tu catálogo.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1 rounded-lg bg-background p-3 text-xs break-all">
+            <p className="text-muted-foreground">
+              Actual: <span className="line-through">{origin}/cat/{store.slug}</span>
+            </p>
+            <p className="font-bold">Nuevo: {publicUrl}</p>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setSlugConfirmOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              className="bg-destructive text-white hover:bg-destructive/90"
+              disabled={busy}
+              onClick={() => void changeSlug()}
+            >
+              Sí, cambiar link
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>
@@ -625,7 +661,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                     }}
                     className="peer sr-only"
                   />
-                  <span className="flex min-h-14 items-center rounded-xl border border-border bg-background p-3 text-sm font-medium transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                  <span className="flex min-h-14 items-center rounded-xl border border-border bg-white p-3 text-sm font-medium transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                     {option.title}
                   </span>
                 </label>
@@ -750,6 +786,56 @@ export function StoreSettingsForm({ store, role }: Props) {
         </CardContent>
       </Card>
 
+      {isOwner && store.status === "published" ? (
+        <Card className="border-red-200 bg-red-50">
+          <CardHeader>
+            <CardTitle className="text-red-700">Despublicar catálogo</CardTitle>
+            <CardDescription className="text-red-700/80">
+              Tu catálogo dejará de ser visible para tus clientes.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setUnpublishConfirmOpen(true)}
+              className="w-full border-red-300 bg-white text-red-700 hover:bg-red-100 hover:text-red-800"
+            >
+              Despublicar catálogo
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Dialog open={unpublishConfirmOpen} onOpenChange={setUnpublishConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
+              Advertencia: despublicarás tu catálogo
+            </DialogTitle>
+            <DialogDescription>
+              Si continúas, <strong>tu catálogo y todos tus productos dejarán de estar
+              disponibles</strong> para quienes abran tus links. Podrás volver a publicarlo
+              cuando quieras desde Ajustes.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setUnpublishConfirmOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              className="bg-destructive text-white hover:bg-destructive/90"
+              disabled={busy}
+              onClick={() => void togglePublished()}
+            >
+              Sí, despublicar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 
