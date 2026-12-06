@@ -9,7 +9,8 @@
  */
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useMemo, useRef, useState, type TouchEvent } from "react";
 import { formatMoney } from "@/lib/utils";
 import {
   buildProductMessage,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/whatsapp";
 import { WhatsAppButton } from "@/components/public/whatsapp-button";
 import { COLOR_HEX } from "@/lib/colors";
+import { findAvailableVariant, isVariantSoldOut } from "@/lib/public-variants";
 import type { PublicProduct, PublicVariant } from "@/lib/catalog";
 
 function ProductPlaceholder({ name }: { name: string }) {
@@ -45,10 +47,6 @@ function valueFor(variant: PublicVariant, name: string): string | undefined {
   return variant.attributes?.[name];
 }
 
-function isSoldOut(variant: PublicVariant): boolean {
-  return variant.stock !== null && variant.stock <= 0;
-}
-
 type Props = {
   store: { name: string; whatsapp: string | null; currency: string; pricing_mode?: string };
   storeId: string;
@@ -58,7 +56,9 @@ type Props = {
 
 export function ProductDetail({ store, storeId, product, productUrl }: Props) {
   const variants = product.variants;
-  const [selectedId, setSelectedId] = useState<string | null>(variants[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    () => variants.find((variant) => !isVariantSoldOut(variant))?.id ?? variants[0]?.id ?? null,
+  );
 
   const selected = useMemo(
     () => variants.find((v) => v.id === selectedId) ?? variants[0] ?? null,
@@ -71,6 +71,27 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
 
   const gallery = product.images.length > 0 ? product.images : [];
   const [activeImage, setActiveImage] = useState(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  function handleGalleryTouchStart(event: TouchEvent<HTMLDivElement>) {
+    const touch = event.changedTouches[0];
+    if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleGalleryTouchEnd(event: TouchEvent<HTMLDivElement>) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    setActiveImage((current) =>
+      Math.max(0, Math.min(gallery.length - 1, current + (deltaX < 0 ? 1 : -1))),
+    );
+  }
 
   const names = attributeNames(variants);
 
@@ -82,17 +103,26 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
     productUrl,
   });
 
-  const soldOut = selected ? isSoldOut(selected) : false;
-  const canOrder = Boolean(store.whatsapp) && !soldOut;
+  const soldOut = selected ? isVariantSoldOut(selected) : false;
   const pricingMode = store.pricing_mode ?? "SHOW_ALL";
   const canShowPrice =
     pricingMode === "SHOW_ALL" ||
     (pricingMode === "CUSTOM" && (product.show_price ?? true));
+  const canOrder = Boolean(store.whatsapp) && !soldOut;
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${canOrder ? "pb-28 sm:pb-0" : ""}`}>
       <div>
-        <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-muted">
+        <div
+          role="group"
+          aria-label="Galería de fotos"
+          className="relative aspect-square w-full touch-pan-y overflow-hidden rounded-xl bg-muted"
+          onTouchStart={gallery.length > 1 ? handleGalleryTouchStart : undefined}
+          onTouchEnd={gallery.length > 1 ? handleGalleryTouchEnd : undefined}
+          onTouchCancel={() => {
+            touchStart.current = null;
+          }}
+        >
           {gallery[activeImage] ? (
             <Image
               src={gallery[activeImage]}
@@ -105,6 +135,30 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
           ) : (
             <ProductPlaceholder name={product.name} />
           )}
+          {gallery.length > 1 ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveImage((current) => Math.max(0, current - 1))}
+                disabled={activeImage === 0}
+                aria-label="Foto anterior"
+                className="absolute left-2 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-background/85 text-foreground shadow-sm transition-opacity disabled:opacity-40"
+              >
+                <ChevronLeft className="size-5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveImage((current) => Math.min(gallery.length - 1, current + 1))
+                }
+                disabled={activeImage === gallery.length - 1}
+                aria-label="Foto siguiente"
+                className="absolute right-2 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-background/85 text-foreground shadow-sm transition-opacity disabled:opacity-40"
+              >
+                <ChevronRight className="size-5" aria-hidden="true" />
+              </button>
+            </>
+          ) : null}
         </div>
         {gallery.length > 1 ? (
           <div className="mt-2 flex gap-2 overflow-x-auto">
@@ -172,22 +226,16 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 <p className="text-sm font-medium">{name}</p>
                 <div className="flex flex-wrap gap-2">
                   {values.map((value) => {
-                    const match = variants.find(
-                      (v) =>
-                        valueFor(v, name) === value &&
-                        (!selected || valueFor(selected, name) === value),
-                    );
-                    const candidate = variants.find((v) => valueFor(v, name) === value);
+                    const candidate = findAvailableVariant(variants, selected, name, value);
                     const isSelected = selected ? valueFor(selected, name) === value : false;
-                    const unavailable = candidate ? isSoldOut(candidate) : false;
                     return (
                       <button
                         key={value}
                         type="button"
-                        onClick={() => match && setSelectedId(match.id)}
-                        disabled={unavailable}
+                        onClick={() => candidate && setSelectedId(candidate.id)}
+                        disabled={!candidate}
                         aria-pressed={isSelected}
-                        className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
+                        className={`flex min-h-11 items-center rounded-full border px-4 py-2 text-sm transition-colors ${
                           isSelected
                             ? "border-border bg-muted text-foreground"
                             : "border-border"
@@ -228,15 +276,24 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
         </div>
       ) : null}
 
-      {canOrder ? (
-        <WhatsAppButton
-          phone={store.whatsapp!}
-          message={message}
-          storeId={storeId}
-          productId={product.id}
-          label="Pedir por WhatsApp"
-          className="flex w-full items-center justify-center rounded-lg bg-[#25D366] px-4 py-3.5 text-base font-semibold text-white"
-        />
+      {canOrder && store.whatsapp ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-lg backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:shadow-none sm:backdrop-blur-none">
+          <div className="mx-auto flex w-full max-w-lg items-center gap-3 sm:max-w-none">
+            {canShowPrice && selectedPrice !== null ? (
+              <p className="shrink-0 text-base font-semibold sm:hidden">
+                {formatMoney(selectedPrice, store.currency)}
+              </p>
+            ) : null}
+            <WhatsAppButton
+              phone={store.whatsapp}
+              message={message}
+              storeId={storeId}
+              productId={product.id}
+              label="Pedir por WhatsApp"
+              className="flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-base font-semibold text-white"
+            />
+          </div>
+        </div>
       ) : (
         <p
           className="rounded-lg border border-border px-4 py-3.5 text-center text-sm text-muted-foreground"

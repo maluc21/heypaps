@@ -12,7 +12,13 @@
 
 import { useState } from "react";
 
-export function CopyLinkButton() {
+type Props = {
+  className?: string;
+};
+
+export function CopyLinkButton({
+  className = "w-full rounded-lg border border-border px-4 py-2.5 text-sm text-muted-foreground",
+}: Props) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -30,7 +36,7 @@ export function CopyLinkButton() {
       type="button"
       onClick={copy}
       data-copy-link
-      className="w-full rounded-lg border border-border px-4 py-2.5 text-sm text-muted-foreground"
+      className={className}
     >
       {copied ? "Link copiado" : "Copiar link"}
     </button>

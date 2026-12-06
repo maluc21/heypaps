@@ -4,9 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
+import { Search } from "lucide-react";
 import { CatalogGrid } from "@/components/public/catalog-grid";
 import { WhatsAppButton } from "@/components/public/whatsapp-button";
-import { SocialIcon, type SocialPlatform } from "@/components/social-icons";
+import { SocialIcon } from "@/components/social-icons";
 import { getCatalog } from "@/lib/catalog";
 import { buildCatalogMessage } from "@/lib/whatsapp";
 import { publicUrl } from "@/lib/public-url";
@@ -23,8 +24,34 @@ const PAGE_SIZE = 12;
 
 type PageProps = {
   params: Promise<{ store: string }>;
-  searchParams: Promise<{ c?: string; e?: string; pagina?: string }>;
+  searchParams: Promise<{
+    c?: string | string[];
+    e?: string | string[];
+    pagina?: string | string[];
+    q?: string | string[];
+  }>;
 };
+
+type CatalogHrefOptions = {
+  category?: string | null;
+  tag?: string | null;
+  page?: number;
+  query?: string | null;
+};
+
+function catalogHref(storeSlug: string, options: CatalogHrefOptions = {}) {
+  const params = new URLSearchParams();
+  if (options.category) params.set("c", options.category);
+  if (options.tag) params.set("e", options.tag);
+  if (options.query) params.set("q", options.query);
+  if (options.page && options.page > 1) params.set("pagina", String(options.page));
+  const query = params.toString();
+  return `/cat/${storeSlug}${query ? `?${query}` : ""}`;
+}
+
+function firstSearchParam(value?: string | string[]) {
+  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+}
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { store } = await params;
@@ -63,17 +90,32 @@ const SOCIAL_URLS = {
   x: (handle: string) => `https://x.com/${handle.replace(/^@/, "")}`,
 } as const;
 
+function isSocialPlatform(platform: string): platform is keyof typeof SOCIAL_URLS {
+  return Object.hasOwn(SOCIAL_URLS, platform);
+}
+
 export default async function PublicCatalogPage({ params, searchParams }: PageProps) {
   // Render por petición: con Partial Prerender el shell se serviría con HTTP 200
   // y notFound() no cambiaría el status. Un catálogo indexable necesita 404 real.
   await connection();
   const { store: storeSlug } = await params;
-  const { c, e, pagina } = await searchParams;
+  const search = await searchParams;
+  const category = firstSearchParam(search.c).trim() || null;
+  const tag = firstSearchParam(search.e).trim() || null;
+  const pageParam = firstSearchParam(search.pagina);
+  const query = Array.from(firstSearchParam(search.q).trim()).slice(0, 100).join("");
 
-  const page = Math.max(1, Number.parseInt(pagina ?? "1", 10) || 1);
+  const page = Math.max(1, Number.parseInt(pageParam || "1", 10) || 1);
   const offset = (page - 1) * PAGE_SIZE;
 
-  const data = await getCatalog(storeSlug, PAGE_SIZE, offset, c ?? null, e ?? null);
+  const data = await getCatalog(
+    storeSlug,
+    PAGE_SIZE,
+    offset,
+    category,
+    tag,
+    query || null,
+  );
   // Tienda inexistente, en borrador o suspendida: mismo 404 en todos los casos.
   if (!data?.store) notFound();
 
@@ -85,52 +127,126 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
     storeName: store.name,
     catalogUrl,
   });
+  const socialLinks = Object.entries(store.social_links ?? {}).flatMap(
+    ([platform, handle]) => {
+      if (!handle || !isSocialPlatform(platform)) return [];
+      return [
+        {
+          platform,
+          href: SOCIAL_URLS[platform](handle),
+        },
+      ];
+    },
+  );
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-4 pb-10">
-      <header className="sticky top-0 z-10 -mx-4 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
-        {store.logo ? (
-          <Image
-            src={store.logo}
-            alt={store.name}
-            width={40}
-            height={40}
-            className="h-10 w-10 shrink-0 rounded-lg object-cover"
-          />
-        ) : null}
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{store.name}</h1>
-        {store.whatsapp ? (
-          <WhatsAppButton
-            phone={store.whatsapp}
-            message={whatsappMessage}
-            storeId={store.id}
-            label="WhatsApp"
-            className="shrink-0 rounded-full bg-[#25D366] px-3 py-2 text-sm font-semibold text-white"
-          />
-        ) : null}
-        {(store.social_links && Object.keys(store.social_links).length > 0) ? (
-          <nav aria-label="Redes sociales" className="flex items-center gap-2 shrink-0">
-            {Object.entries(store.social_links).map(([platform, handle]) => {
-              const buildUrl = SOCIAL_URLS[platform as keyof typeof SOCIAL_URLS];
-              if (!buildUrl || !handle) return null;
-              return (
+      <header className="sticky top-0 z-10 -mx-4 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
+        <div className="flex min-h-11 items-center gap-3">
+          {store.logo ? (
+            <Image
+              src={store.logo}
+              alt={store.name}
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-lg object-cover"
+            />
+          ) : null}
+          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{store.name}</h1>
+          {store.whatsapp ? (
+            <WhatsAppButton
+              phone={store.whatsapp}
+              message={whatsappMessage}
+              storeId={store.id}
+              label="WhatsApp"
+              className="shrink-0 rounded-full bg-[#25D366] px-3 py-2 text-sm font-semibold text-white"
+            />
+          ) : null}
+          {socialLinks.length > 0 ? (
+            <nav aria-label="Redes sociales" className="ml-auto hidden shrink-0 items-center gap-1 sm:flex">
+              {socialLinks.map(({ platform, href }) => (
                 <Link
                   key={platform}
-                  href={buildUrl(handle)}
+                  href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-muted-foreground hover:text-primary transition-colors p-1"
+                  className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
                   aria-label={platform}
                 >
-                  <SocialIcon platform={platform as SocialPlatform} />
+                  <SocialIcon platform={platform} />
                 </Link>
-              );
-            })}
+              ))}
+            </nav>
+          ) : null}
+        </div>
+        {socialLinks.length > 0 ? (
+          <nav
+            aria-label="Redes sociales"
+            className="-mx-1 mt-1 flex gap-1 overflow-x-auto sm:hidden"
+          >
+            {socialLinks.map(({ platform, href }) => (
+              <Link
+                key={platform}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+                aria-label={platform}
+              >
+                <SocialIcon platform={platform} />
+              </Link>
+            ))}
           </nav>
         ) : null}
       </header>
 
       <main className="flex-1 space-y-4 pt-4">
+        <form
+          action={`/cat/${storeSlug}`}
+          role="search"
+          aria-label="Buscar en el catálogo"
+          className="flex items-center gap-2"
+        >
+          <label className="sr-only" htmlFor="catalog-search">
+            Buscar productos
+          </label>
+          {category ? <input type="hidden" name="c" value={category} /> : null}
+          {tag ? <input type="hidden" name="e" value={tag} /> : null}
+          <input
+            id="catalog-search"
+            type="search"
+            name="q"
+            value={query}
+            maxLength={100}
+            placeholder="Buscar productos"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-card px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          <button
+            type="submit"
+            aria-label="Buscar"
+            className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <Search className="size-5" aria-hidden="true" />
+          </button>
+        </form>
+
+        {query ? (
+          <div
+            className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
+            aria-live="polite"
+          >
+            <p>
+              {pagination.total} {pagination.total === 1 ? "resultado" : "resultados"} para “{query}”
+            </p>
+            <Link
+              href={catalogHref(storeSlug, { category, tag })}
+              className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Limpiar
+            </Link>
+          </div>
+        ) : null}
+
         {categories.length > 0 || tags.length > 0 ? (
           <div className="space-y-2">
             {categories.length > 0 ? (
@@ -138,9 +254,9 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                 <ul className="flex w-max gap-2 pb-1">
                   <li>
                     <Link
-                      href={`/cat/${storeSlug}${e ? `?e=${e}` : ""}`}
-                      className={`block rounded-full border px-3 py-1.5 text-sm ${
-                        !c
+                      href={catalogHref(storeSlug, { tag, query })}
+                      className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${
+                        !category
                           ? "border-border bg-foreground text-background"
                           : "border-border"
                       }`}
@@ -148,17 +264,21 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                       Todos
                     </Link>
                   </li>
-                  {categories.map((category) => (
-                    <li key={category.slug}>
+                  {categories.map((categoryOption) => (
+                    <li key={categoryOption.slug}>
                       <Link
-                        href={`/cat/${storeSlug}?c=${category.slug}${e ? `&e=${e}` : ""}`}
-                        className={`block rounded-full border px-3 py-1.5 text-sm ${
-                          c === category.slug
+                        href={catalogHref(storeSlug, {
+                          category: categoryOption.slug,
+                          tag,
+                          query,
+                        })}
+                        className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${
+                          category === categoryOption.slug
                             ? "border-border bg-foreground text-background"
                             : "border-border"
                         }`}
                       >
-                        {category.name}
+                        {categoryOption.name}
                       </Link>
                     </li>
                   ))}
@@ -169,22 +289,26 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             {tags.length > 0 ? (
               <nav aria-label="Etiquetas" className="-mx-4 overflow-x-auto px-4">
                 <ul className="flex w-max gap-2 pb-1">
-                  {tags.map((tag) => (
-                    <li key={tag.id}>
+                  {tags.map((tagOption) => (
+                    <li key={tagOption.id}>
                       <Link
-                        href={`/cat/${storeSlug}?e=${tag.slug}${c ? `&c=${c}` : ""}`}
-                        className={`block rounded-full border px-3 py-1.5 text-sm ${
-                          e === tag.slug
+                        href={catalogHref(storeSlug, {
+                          category,
+                          tag: tagOption.slug,
+                          query,
+                        })}
+                        className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${
+                          tag === tagOption.slug
                             ? "border-border bg-foreground text-background"
                             : "border-border"
                         }`}
                         style={
-                          tag.color && e !== tag.slug
-                            ? { color: tag.color, borderColor: tag.color }
+                          tagOption.color && tag !== tagOption.slug
+                            ? { color: tagOption.color, borderColor: tagOption.color }
                             : undefined
                         }
                       >
-                        {tag.name}
+                        {tagOption.name}
                       </Link>
                     </li>
                   ))}
@@ -199,14 +323,16 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
           products={products}
           currency={store.currency}
           pricingMode={store.pricing_mode ?? "SHOW_ALL"}
+          query={query}
+          hasFilters={Boolean(category || tag)}
         />
 
         {totalPages > 1 ? (
           <nav aria-label="Paginación" className="flex items-center justify-center gap-3 pt-2">
             {page > 1 ? (
               <Link
-                href={`/cat/${storeSlug}?pagina=${page - 1}${c ? `&c=${c}` : ""}${e ? `&e=${e}` : ""}`}
-                className="rounded-lg border border-border px-3 py-2 text-sm"
+                href={catalogHref(storeSlug, { page: page - 1, category, tag, query })}
+                className="flex min-h-11 items-center rounded-lg border border-border px-4 text-sm"
               >
                 Anterior
               </Link>
@@ -216,8 +342,8 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             </span>
             {pagination.has_more ? (
               <Link
-                href={`/cat/${storeSlug}?pagina=${page + 1}${c ? `&c=${c}` : ""}${e ? `&e=${e}` : ""}`}
-                className="rounded-lg border border-border px-3 py-2 text-sm"
+                href={catalogHref(storeSlug, { page: page + 1, category, tag, query })}
+                className="flex min-h-11 items-center rounded-lg border border-border px-4 text-sm"
               >
                 Siguiente
               </Link>

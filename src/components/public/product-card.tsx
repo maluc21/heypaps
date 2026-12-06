@@ -16,7 +16,7 @@ function StatusBadge({ status }: { status: string }) {
   if (!style) return null;
   return (
     <span
-      className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-xs font-medium ${style}`}
+      className={`rounded-full px-2 py-0.5 text-xs font-medium ${style}`}
     >
       {status}
     </span>
@@ -71,8 +71,12 @@ export function ProductCard({ storeSlug, product, currency, pricingMode = "SHOW_
         ) : (
           <ProductPlaceholder name={product.name} />
         )}
-        <StatusBadge status={product.status} />
-        {product.tag ? <ProductTagBadge label={product.tag} /> : null}
+        {STATUS_STYLES[product.status] || product.tag ? (
+          <div className="absolute left-2 top-2 z-10 flex max-w-[calc(100%-1rem)] flex-col items-start gap-1">
+            <StatusBadge status={product.status} />
+            {product.tag ? <ProductTagBadge label={product.tag} /> : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col gap-1 p-3">

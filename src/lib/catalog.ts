@@ -1,7 +1,7 @@
 /**
  * Lecturas del catálogo público.
  *
- * Superficie única: las RPC `public_catalog` y `public_product` (plan §5.4).
+ * Superficie única: las RPC `public_catalog_search` y `public_product` (plan §5.4).
  * El rol `anon` no tiene políticas sobre las tablas base, así que aquí no se
  * consulta products/variants directamente.
  *
@@ -118,22 +118,24 @@ export async function getCatalog(
   offset: number,
   category: string | null,
   tag: string | null = null,
+  search: string | null = null,
 ): Promise<CatalogData | null> {
   "use cache";
   cacheTag(`catalog:${slug}`);
   cacheLife("max");
 
   const supabase = createPublicClient();
-  const { data, error } = await supabase.rpc("public_catalog", {
+  const { data, error } = await supabase.rpc("public_catalog_search", {
     p_store_slug: slug,
     p_limit: limit,
     p_offset: offset,
     p_category_slug: category,
     p_tag_slug: tag,
+    p_search: search,
   });
 
   if (error) {
-    throw new Error(`public_catalog falló: ${error.message}`);
+    throw new Error(`public_catalog_search falló: ${error.message}`);
   }
   if (!data) return null;
   return data as CatalogData;

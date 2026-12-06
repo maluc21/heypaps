@@ -889,6 +889,52 @@ begin
 end $$;
 
 -- -----------------------------------------------------------------------------
+-- 7. S.5.b Búsqueda global del catálogo público
+--
+-- La búsqueda debe filtrar antes de paginar y tratar literalmente caracteres
+-- que serían comodines en una expresión LIKE.
+-- -----------------------------------------------------------------------------
+do $$
+declare
+  v_first jsonb;
+  v_next jsonb;
+  v_literal jsonb;
+begin
+  v_first := public.public_catalog_search('e2e-sec-a', 1, 0, null, null, 'Producto');
+  v_next := public.public_catalog_search('e2e-sec-a', 1, 1, null, null, 'Producto');
+
+  perform pg_temp.sec_check(519, 'S.5.b búsqueda pública',
+    'public_catalog_search: filtra antes de paginar y reporta el total',
+    jsonb_array_length(coalesce(v_first->'products', '[]'::jsonb)) = 1
+      and (v_first->'pagination'->>'total')::int = 2
+      and (v_first->'pagination'->>'has_more')::boolean,
+    coalesce(v_first->'pagination', '{}'::jsonb)::text);
+
+  perform pg_temp.sec_check(520, 'S.5.b búsqueda pública',
+    'public_catalog_search: la página siguiente devuelve el otro resultado',
+    jsonb_array_length(coalesce(v_next->'products', '[]'::jsonb)) = 1
+      and v_next->'products'->0->>'id' is distinct from v_first->'products'->0->>'id'
+      and (v_next->'pagination'->>'total')::int = 2
+      and not (v_next->'pagination'->>'has_more')::boolean,
+    coalesce(v_next->'products', '[]'::jsonb)::text);
+
+  v_literal := public.public_catalog_search('e2e-sec-a', 50, 0, null, null, '%');
+  perform pg_temp.sec_check(521, 'S.5.b búsqueda pública',
+    'public_catalog_search: interpreta % como texto literal',
+    (v_literal->'pagination'->>'total')::int = 0,
+    coalesce(v_literal->'pagination', '{}'::jsonb)::text);
+
+  perform pg_temp.sec_check(522, 'S.5.b búsqueda pública',
+    'public_catalog_search: la RPC es ejecutable por anon',
+    has_function_privilege(
+      'anon',
+      'public.public_catalog_search(text,integer,integer,text,text,text)',
+      'EXECUTE'
+    ),
+    'privilegio EXECUTE');
+end $$;
+
+-- -----------------------------------------------------------------------------
 -- 7. S.6 Logo de la tienda
 --
 -- El fileId de ImageKit es opaco (no lleva la ruta), así que la pertenencia
