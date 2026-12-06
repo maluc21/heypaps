@@ -86,6 +86,19 @@ const PRODUCT_STATUS_ITEMS = PRODUCT_STATUS_OPTIONS.map((option) => ({
   label: productStatusOptionContent(option),
 }));
 
+const NO_TAG_VALUE = "__none__";
+
+const tagOptionContent = (name: string, color: string | null) => (
+  <span className="inline-flex items-center gap-2">
+    <span
+      aria-hidden="true"
+      className="size-2.5 shrink-0 rounded-full border border-border"
+      style={color ? { backgroundColor: color, borderColor: color } : undefined}
+    />
+    {name}
+  </span>
+);
+
 type ProductEditorFormProps = {
   product: Product;
   storeSlug?: string;
@@ -106,6 +119,10 @@ export function ProductEditorForm({
   pricingMode = "SHOW_ALL",
 }: ProductEditorFormProps) {
   const router = useRouter();
+  const tagItems = [
+    { value: NO_TAG_VALUE, label: tagOptionContent("Sin etiqueta", null) },
+    ...tags.map((t) => ({ value: t.id, label: tagOptionContent(t.name, t.color) })),
+  ];
   const attributedVariants = product.variants.filter(
     (variant) => Object.keys(variant.attributes ?? {}).length > 0,
   );
@@ -461,19 +478,27 @@ export function ProductEditorForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="tag">Etiqueta</Label>
-                <select
-                  id="tag"
-                  value={tagId}
-                  onChange={(e) => void changeTag(e.target.value)}
-                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                <Select
+                  items={tagItems}
+                  value={tagId || NO_TAG_VALUE}
+                  onValueChange={(value) => {
+                    if (value) void changeTag(value === NO_TAG_VALUE ? "" : value);
+                  }}
                 >
-                  <option value="">Sin etiqueta</option>
-                  {tags.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger
+                    id="tag"
+                    className="w-full text-sm data-[size=default]:h-9.5 data-[size=default]:lg:h-9.5"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tagItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               {!hasVariantInventory && (
                 <InventoryModeOptions

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { ExternalLink, List, Plus, Share2 } from "lucide-react";
@@ -74,6 +75,15 @@ export default async function PanelPage() {
   const storageUsage = getUsagePercent(used, plan.max_storage_bytes);
   const isPublished = store.status === "published";
 
+  // Origen real de la petición: coincide con el link que copia el botón
+  // "Copiar link" (window.location.origin).
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("host") ?? "";
+  const proto =
+    requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim() ??
+    (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
+  const publicLink = `${proto}://${host}/cat/${store.slug}`;
+
   return (
     <PanelShell>
       {/* En móvil la altura se ajusta exactamente al viewport (menos TopBar y
@@ -143,8 +153,8 @@ export default async function PanelPage() {
               <CardTitle>Promover</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">
-                /cat/{store.slug}
+              <p className="break-all rounded-lg bg-background px-3 py-2 font-mono text-xs">
+                {publicLink}
               </p>
               <Button
                 render={
