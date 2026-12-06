@@ -72,10 +72,11 @@ export type PublicVariant = {
   id: string;
   attributes: Record<string, string>;
   sku: string | null;
-  price_cents: number;
+  /** null si la tienda oculta el precio (migración 0042). */
+  price_cents: number | null;
   discount_type: "none" | "percent" | "fixed";
   discount_value: number;
-  final_price_cents: number;
+  final_price_cents: number | null;
   stock: number | null;
   stock_unit: string | null;
   image_file_id: string | null;

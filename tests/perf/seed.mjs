@@ -39,14 +39,19 @@ const TAGS = [
   { name: "Oferta", color: "#e11d48" },
 ];
 
-async function subirImagen(nombre) {
+/**
+ * Sube una imagen a la carpeta de la tienda y la registra como lo hace
+ * /api/upload-commit (migración 0042: products.images solo admite archivos
+ * registrados de la misma tienda).
+ */
+async function subirImagen(nombre, storeId) {
   if (!IK_PRIVATE) return null;
   const png = generarPngRuido(300, 300);
   const form = new FormData();
   form.append("file", new Blob([png], { type: "image/png" }), `${nombre}.png`);
   form.append("fileName", `${nombre}.png`);
   form.append("publicKey", IK_PUBLIC ?? "");
-  form.append("folder", "/perf-semilla/");
+  form.append("folder", `/stores/${storeId}/`);
   const res = await fetch("https://upload.imagekit.io/api/v1/files/upload", {
     method: "POST",
     headers: { Authorization: `Basic ${Buffer.from(`${IK_PRIVATE}:`).toString("base64")}` },
@@ -55,7 +60,18 @@ async function subirImagen(nombre) {
   if (!res.ok) return null;
   const data = await res.json();
   // products.images guarda la RUTA del archivo: es la que forma la URL publica.
-  return data.filePath ?? null;
+  if (!data.filePath || !data.fileId) return null;
+  const { error } = await admin.rpc("register_store_file_trusted", {
+    p_store_id: storeId,
+    p_file_id: data.fileId,
+    p_file_path: data.filePath,
+    p_bytes: data.size ?? png.length,
+  });
+  if (error) {
+    console.error("   no se pudo registrar la imagen:", error.message);
+    return null;
+  }
+  return data.filePath;
 }
 
 /**
@@ -138,7 +154,7 @@ const storeId = store;
 console.log("3. subiendo imagenes...");
 const imagenes = [];
 for (let i = 0; i < 3; i++) {
-  const fileId = await subirImagen(`perf-${i}`);
+  const fileId = await subirImagen(`perf-${i}`, storeId);
   if (fileId) imagenes.push(fileId);
 }
 console.log(`   ${imagenes.length} imagenes en el DAM`);

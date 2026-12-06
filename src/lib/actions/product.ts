@@ -1,7 +1,12 @@
 'use server'
 
 import { createServerClient } from "@/lib/supabase/server";
-import { invalidateProductCatalog } from "@/lib/catalog-cache";
+import { invalidateProductCatalog, invalidateProductCatalogs } from "@/lib/catalog-cache";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Tope de productos por acción masiva (el plan más grande tiene 200). */
+const MAX_BULK_IDS = 500;
 
 export type ProductResult = { error?: string; ok?: boolean };
 
@@ -20,6 +25,8 @@ export async function updateProduct(
     showPrice?: boolean;
   },
 ): Promise<ProductResult> {
+  if (!UUID_RE.test(productId)) return { error: "Producto inválido." };
+
   // null = conservar el valor actual (semántica parcial de update_product, migración 0005).
   // Nunca enviar valores por defecto: sobrescribirían imágenes, banderas y posición.
   const supabase = await createServerClient();
@@ -59,6 +66,15 @@ export async function bulkUpdateProducts(
   action: string,
   payload: Record<string, unknown> = {}
 ): Promise<{ error?: string; count?: number }> {
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > MAX_BULK_IDS ||
+    !ids.every((id) => typeof id === "string" && UUID_RE.test(id))
+  ) {
+    return { error: "Selección de productos inválida." };
+  }
+
   const supabase = await createServerClient();
   const { data, error } = await supabase.rpc("bulk_update_products", {
     p_ids: ids,
@@ -70,9 +86,7 @@ export async function bulkUpdateProducts(
     return { error: error.message ?? "La acción masiva falló." };
   }
 
-  await Promise.all(
-    [...new Set(ids)].map((productId) => invalidateProductCatalog(supabase, productId)),
-  );
+  await invalidateProductCatalogs(supabase, ids);
 
   return { count: Number(data) };
 }

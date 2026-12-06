@@ -11,6 +11,7 @@
 
 import { NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { getFileDetails, getPrivateKey, deleteFile } from "@/lib/imagekit-admin";
 import { imageKitStorePrefix } from "@/lib/imagekit";
 
@@ -93,7 +94,11 @@ export async function POST(request: Request) {
 
   // El registro guarda el fileId (para borrarlo del DAM) y la ruta (la que
   // forma la URL publica), y suma el peso real a la cuota validando el plan.
-  const { data: filePath, error } = await supabase.rpc("register_store_file", {
+  // Lo hace el servidor con service_role (migración 0042): la RPC ya no la puede
+  // llamar un usuario, que podría declarar el peso que quisiera. La pertenencia
+  // a la tienda se comprobó arriba con la sesión del usuario.
+  const admin = getAdminClient();
+  const { data: filePath, error } = await admin.rpc("register_store_file_trusted", {
     p_store_id: storeId,
     p_file_id: fileId,
     p_file_path: path,

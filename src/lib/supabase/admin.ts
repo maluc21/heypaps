@@ -4,9 +4,10 @@
  * ATENCIÓN: el plan fundacional (§5.2) establece que service_role NO se usa en la
  * aplicación para acceder a datos de negocio. Este cliente existe para:
  *   - scripts de semillado y tooling fuera del runtime de la app;
- *   - una única operación técnica: liberar bytes de la cuota cuando se borra una
- *     imagen (el peso real lo lee el servidor del DAM; la RPC que lo descuenta
- *     solo admite llamadas de service_role, ver migración 0021).
+ *   - operaciones técnicas de la cuota de almacenamiento, siempre vía RPC que solo
+ *     admite service_role: registrar un archivo (register_store_file_trusted,
+ *     0042), liberar sus bytes (release_store_file, 0024) y el escaneo del cron
+ *     de limpieza (cleanup_scan, 0041). El peso real lo lee el servidor del DAM.
  *
  * No usarlo para leer ni escribir datos de negocio de un inquilino.
  */

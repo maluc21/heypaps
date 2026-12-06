@@ -10,6 +10,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { getCache, setCache, clearCache } from "@/lib/cache";
 import {
   invalidateProductCatalog,
+  invalidateProductCatalogs,
   invalidateStoreCatalog,
 } from "@/lib/catalog-cache";
 
@@ -30,6 +31,14 @@ function mockSupabase(storeSlug: string | null, productSlugResult: string | null
       lastTable = table;
       return {
         select: () => ({
+          // Productos con su tienda unidos, en UNA consulta (invalidateProductCatalogs).
+          in: async () => ({
+            data:
+              productSlugResult !== null && storeSlug !== null
+                ? [{ slug: productSlugResult, stores: { slug: storeSlug } }]
+                : [],
+            error: null,
+          }),
           eq: () => ({
             maybeSingle: async () => {
               if (lastTable === "stores") {
@@ -84,6 +93,16 @@ describe("invalidateProductCatalog (cambio de precio/producto)", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(await getCache(`store-published:${slug}`)).toBeNull();
     expect(await getCache(`product-published:${slug}:${productSlug}`)).toBeNull();
+  });
+
+  it("invalida varios productos con una sola consulta", async () => {
+    const from = vi.fn(mockSupabase(slug, productSlug).from);
+    const supabase = { from };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await invalidateProductCatalogs(supabase as any, [productId, productId, productId]);
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(tags.has(`catalog:${slug}`)).toBe(true);
+    expect(tags.has(`product:${slug}:${productSlug}`)).toBe(true);
   });
 
   it("no falla si el producto no tiene store_id", async () => {

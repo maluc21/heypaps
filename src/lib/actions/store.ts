@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { parseAmountToCents } from "@/lib/money";
+import { invalidateStoreCatalog } from "@/lib/catalog-cache";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -254,19 +255,4 @@ export async function regenerateStoreSlug(
   updateTag(`catalog:${String(data)}`);
 
   return { slug: String(data) };
-}
-
-/** Invalida la caché del catálogo público de una tienda. */
-async function invalidateStoreCatalog(
-  supabase: Awaited<ReturnType<typeof createServerClient>>,
-  storeId: string,
-): Promise<void> {
-  const { data: store } = await supabase
-    .from("stores")
-    .select("slug")
-    .eq("id", storeId)
-    .maybeSingle();
-  if (store?.slug) {
-    updateTag(`catalog:${store.slug}`);
-  }
 }

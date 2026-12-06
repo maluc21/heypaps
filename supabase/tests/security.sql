@@ -146,6 +146,14 @@ begin
   end if;
 end $$;
 
+-- Simula una llamada del servidor con la clave service_role.
+create function pg_temp.sec_set_service()
+returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  execute 'set role service_role';
+end $$;
+
 create function pg_temp.sec_reset_role()
 returns void language plpgsql as $$
 begin
@@ -391,7 +399,8 @@ begin
   perform pg_temp.sec_expect_allowed(172, 'upsert_variant: un editor sí puede', v_cmd, v_editor);
 
   v_cmd := format($q$select public.record_storage_usage('%s', 1)$q$, v_store_a);
-  perform pg_temp.sec_expect_allowed(173, 'record_storage_usage: un editor sí puede', v_cmd, v_editor);
+  -- 0042: la cuota solo la suma el servidor (register_store_file_trusted).
+  perform pg_temp.sec_expect_denied(173, 'record_storage_usage: ni un editor puede (0042: solo el servidor registra bytes)', v_cmd, v_editor);
 
   v_cmd := format($q$select public.remove_product_image('%s', '%s', 'no-existe.jpg')$q$, v_store_a, v_prod_a);
   perform pg_temp.sec_expect_allowed(174, 'remove_product_image: un editor sí puede', v_cmd, v_editor);
@@ -1177,7 +1186,7 @@ declare
   v_store uuid := 'e6000000-0000-0000-0000-000000000001';
   v_owner uuid := 'e5000000-0000-0000-0000-000000000001';
   v_file_id text := 'e2e-security-idempotency-file';
-  v_file_path text := '/catalog/stores/e6000000-0000-0000-0000-000000000001/idempotency-test.jpg';
+  v_file_path text := '/stores/e6000000-0000-0000-0000-000000000001/idempotency-test.jpg';
   v_before bigint;
   v_after_first bigint;
   v_after_repeat bigint;
@@ -1189,9 +1198,25 @@ begin
   from public.store_storage
   where store_id = v_store;
 
+  -- 0042: el registro lo hace solo el servidor; un dueño no puede fijar el peso.
   perform pg_temp.sec_set_user(v_owner);
   v_res := pg_temp.sec_try(format(
-    $q$select public.register_store_file(%L, %L, %L, 123)$q$,
+    $q$select public.register_store_file_trusted(%L, %L, %L, 1)$q$,
+    v_store, v_file_id, v_file_path));
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(903, 'S.9 archivos',
+    'un dueño NO puede registrar archivos con un peso declarado por él',
+    v_res like 'DENEGADO%', v_res);
+
+  perform pg_temp.sec_check(904, 'S.9 archivos',
+    'la RPC antigua register_store_file (peso del cliente) ya no existe',
+    not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                where n.nspname = 'public' and p.proname = 'register_store_file'),
+    'register_store_file eliminada');
+
+  perform pg_temp.sec_set_service();
+  v_res := pg_temp.sec_try(format(
+    $q$select public.register_store_file_trusted(%L, %L, %L, 123)$q$,
     v_store, v_file_id, v_file_path));
   perform pg_temp.sec_reset_role();
   select bytes_used into v_after_first
@@ -1202,9 +1227,9 @@ begin
     v_res = 'PERMITIDO' and v_after_first = v_before + 123,
     format('%s; antes=%s, después=%s', v_res, v_before, v_after_first));
 
-  perform pg_temp.sec_set_user(v_owner);
+  perform pg_temp.sec_set_service();
   v_res := pg_temp.sec_try(format(
-    $q$select public.register_store_file(%L, %L, %L, 123)$q$,
+    $q$select public.register_store_file_trusted(%L, %L, %L, 123)$q$,
     v_store, v_file_id, v_file_path));
   perform pg_temp.sec_reset_role();
   select bytes_used into v_after_repeat
@@ -1215,9 +1240,9 @@ begin
     v_res = 'PERMITIDO' and v_after_repeat = v_after_first,
     format('%s; primera=%s, repetida=%s', v_res, v_after_first, v_after_repeat));
 
-  perform pg_temp.sec_set_user(v_owner);
+  perform pg_temp.sec_set_service();
   v_res := pg_temp.sec_try(format(
-    $q$select public.register_store_file(%L, %L, %L, 124)$q$,
+    $q$select public.register_store_file_trusted(%L, %L, %L, 124)$q$,
     v_store, v_file_id, v_file_path));
   perform pg_temp.sec_reset_role();
   select bytes_used into v_after_conflict
@@ -1228,8 +1253,212 @@ begin
     v_res like 'DENEGADO%' and v_after_conflict = v_after_repeat,
     format('%s; repetida=%s, conflictiva=%s', v_res, v_after_repeat, v_after_conflict));
 
+  perform pg_temp.sec_set_service();
+  v_res := pg_temp.sec_try(format(
+    $q$select public.register_store_file_trusted(%L, 'e2e-security-prefix-file', %L, 10)$q$,
+    v_store, '/catalog' || v_file_path));
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(905, 'S.9 archivos',
+    'una ruta que solo contiene la carpeta de la tienda (con prefijo ajeno) se rechaza',
+    v_res like 'DENEGADO%', v_res);
+
+  perform pg_temp.sec_set_service();
+  v_res := pg_temp.sec_try(format(
+    $q$select public.register_store_file_trusted(%L, 'e2e-security-zero-file', %L, 0)$q$,
+    v_store, replace(v_file_path, 'idempotency', 'zero')));
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(906, 'S.9 archivos',
+    'un peso de 0 bytes se rechaza', v_res like 'DENEGADO%', v_res);
+
   delete from public.store_files where file_id = v_file_id;
   update public.store_storage set bytes_used = v_before where store_id = v_store;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 10b. S.10 Fase 2 de la auditoría (migración 0042)
+-- ---------------------------------------------------------------------------
+
+-- Slugs: formato, normalización y unicidad sin distinguir mayúsculas.
+do $$
+declare
+  v_intrud uuid := 'e5000000-0000-0000-0000-000000000005';
+  v_res text;
+  v_slug text;
+begin
+  perform pg_temp.sec_set_user(v_intrud);
+  v_res := pg_temp.sec_try($q$select public.create_store('mi tienda', 'X', '', null, 'HNL', '{}')$q$);
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(910, 'S.10 slugs',
+    'create_store rechaza un slug con espacios', v_res like 'DENEGADO%', v_res);
+
+  perform pg_temp.sec_set_user(v_intrud);
+  v_res := pg_temp.sec_try($q$select public.create_store('ab', 'X', '', null, 'HNL', '{}')$q$);
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(911, 'S.10 slugs',
+    'create_store rechaza un slug demasiado corto', v_res like 'DENEGADO%', v_res);
+
+  perform pg_temp.sec_set_user(v_intrud);
+  v_res := pg_temp.sec_try($q$select public.create_store('E2E-SEC-A', 'X', '', null, 'HNL', '{}')$q$);
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(912, 'S.10 slugs',
+    'create_store rechaza un slug que solo difiere por mayúsculas de uno existente',
+    v_res like 'DENEGADO%', v_res);
+
+  perform pg_temp.sec_set_user(v_intrud);
+  v_res := pg_temp.sec_try($q$select public.create_store('E2E-Sec-Slug-Nuevo', 'X', '', null, 'HNL', '{}')$q$);
+  perform pg_temp.sec_reset_role();
+  select slug into v_slug from public.stores where lower(slug) = 'e2e-sec-slug-nuevo';
+  perform pg_temp.sec_check(913, 'S.10 slugs',
+    'create_store normaliza el slug a minúsculas',
+    v_res = 'PERMITIDO' and v_slug = 'e2e-sec-slug-nuevo', format('%s; slug=%s', v_res, v_slug));
+  delete from public.stores where slug = 'e2e-sec-slug-nuevo';
+
+  v_res := pg_temp.sec_try($q$insert into public.stores (slug, name) values ('Slug Malo', 'X')$q$);
+  perform pg_temp.sec_check(914, 'S.10 slugs',
+    'la tabla stores rechaza un slug con formato inválido aunque no pase por la RPC',
+    v_res like 'DENEGADO%', v_res);
+end $$;
+
+-- Imágenes de producto: solo archivos registrados de la misma tienda.
+do $$
+declare
+  v_owner uuid := 'e5000000-0000-0000-0000-000000000001';
+  v_store_a uuid := 'e6000000-0000-0000-0000-000000000001';
+  v_store_b uuid := 'e6000000-0000-0000-0000-000000000002';
+  v_prod uuid := 'e7000000-0000-0000-0000-000000000002';
+  v_path_a text := '/stores/e6000000-0000-0000-0000-000000000001/e2e-img-propia.jpg';
+  v_path_b text := '/stores/e6000000-0000-0000-0000-000000000002/e2e-img-ajena.jpg';
+  v_ver int;
+  v_res text;
+begin
+  insert into public.store_files (store_id, file_id, file_path, bytes) values
+    (v_store_a, 'e2e-img-propia', v_path_a, 1),
+    (v_store_b, 'e2e-img-ajena', v_path_b, 1)
+  on conflict (file_id) do nothing;
+
+  select version into v_ver from public.products where id = v_prod;
+  perform pg_temp.sec_set_user(v_owner);
+  v_res := pg_temp.sec_try(format(
+    $q$select public.update_product(%L, null, null, null, null, null, array[%L]::text[], null, null, null, null, null, %s)$q$,
+    v_prod, v_path_b, v_ver));
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(920, 'S.10 imágenes',
+    'update_product rechaza una imagen registrada en OTRA tienda', v_res like 'DENEGADO%', v_res);
+
+  perform pg_temp.sec_set_user(v_owner);
+  v_res := pg_temp.sec_try(format(
+    $q$select public.update_product(%L, null, null, null, null, null, array['/stores/inventada.jpg']::text[], null, null, null, null, null, %s)$q$,
+    v_prod, v_ver));
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(921, 'S.10 imágenes',
+    'update_product rechaza una ruta que no está registrada', v_res like 'DENEGADO%', v_res);
+
+  select version into v_ver from public.products where id = v_prod;
+  perform pg_temp.sec_set_user(v_owner);
+  v_res := pg_temp.sec_try(format(
+    $q$select public.update_product(%L, null, null, null, null, null, array[%L]::text[], null, null, null, null, null, %s)$q$,
+    v_prod, v_path_a, v_ver));
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(922, 'S.10 imágenes',
+    'update_product acepta una imagen registrada en la propia tienda', v_res = 'PERMITIDO', v_res);
+
+  update public.products set images = '{}' where id = v_prod;
+  delete from public.store_files where file_id in ('e2e-img-propia', 'e2e-img-ajena');
+end $$;
+
+-- Precios ocultos: la base no devuelve el precio si la tienda lo oculta.
+do $$
+declare
+  v_store uuid := 'e6000000-0000-0000-0000-000000000001';
+  v_prod_a uuid := 'e7000000-0000-0000-0000-000000000001';
+  v_prod_a2 uuid := 'e7000000-0000-0000-0000-000000000002';
+  v_cat jsonb;
+  v_search jsonb;
+  v_prod jsonb;
+  v_ok boolean;
+begin
+  update public.stores set pricing_mode = 'REQUEST_ALL' where id = v_store;
+
+  perform pg_temp.sec_set_user(null);
+  v_cat := public.public_catalog('e2e-sec-a', 50, 0, null, null);
+  v_search := public.public_catalog_search('e2e-sec-a', 50, 0, null, null, null);
+  v_prod := public.public_product('e2e-sec-a', 'prod-a');
+  perform pg_temp.sec_reset_role();
+
+  select coalesce(bool_and(p->'price_from' = 'null'::jsonb and p->'price_is_range' = 'false'::jsonb), false)
+    into v_ok from jsonb_array_elements(v_cat->'products') p;
+  perform pg_temp.sec_check(930, 'S.10 precios',
+    'public_catalog no devuelve precios con pricing_mode REQUEST_ALL', v_ok, left(v_cat::text, 300));
+
+  select coalesce(bool_and(p->'price_from' = 'null'::jsonb and p->'price_is_range' = 'false'::jsonb), false)
+    into v_ok from jsonb_array_elements(v_search->'products') p;
+  perform pg_temp.sec_check(931, 'S.10 precios',
+    'public_catalog_search no devuelve precios con pricing_mode REQUEST_ALL', v_ok,
+    'productos=' || jsonb_array_length(v_search->'products'));
+
+  select (v_prod->'product'->'price_from' = 'null'::jsonb)
+         and coalesce((select bool_and(v->'price_cents' = 'null'::jsonb and v->'final_price_cents' = 'null'::jsonb)
+                       from jsonb_array_elements(v_prod->'product'->'variants') v), false)
+    into v_ok;
+  perform pg_temp.sec_check(932, 'S.10 precios',
+    'public_product no devuelve precio ni precios de variante con REQUEST_ALL', v_ok, left(v_prod::text, 300));
+
+  -- CUSTOM: el precio sale solo en los productos con show_price = true.
+  update public.stores set pricing_mode = 'CUSTOM' where id = v_store;
+  update public.products set show_price = false where id = v_prod_a;
+  update public.products set show_price = true where id = v_prod_a2;
+
+  perform pg_temp.sec_set_user(null);
+  v_search := public.public_catalog_search('e2e-sec-a', 50, 0, null, null, null);
+  perform pg_temp.sec_reset_role();
+  select coalesce(bool_and(
+           case when p->>'slug' = 'prod-a' then p->'price_from' = 'null'::jsonb
+                when p->>'slug' = 'prod-a-2' then p->'price_from' <> 'null'::jsonb
+                else true end), false)
+    into v_ok from jsonb_array_elements(v_search->'products') p;
+  perform pg_temp.sec_check(933, 'S.10 precios',
+    'con CUSTOM solo los productos con show_price=true devuelven precio', v_ok, left(v_search::text, 300));
+
+  update public.stores set pricing_mode = 'SHOW_ALL' where id = v_store;
+  update public.products set show_price = true where id in (v_prod_a, v_prod_a2);
+  perform pg_temp.sec_set_user(null);
+  v_search := public.public_catalog_search('e2e-sec-a', 50, 0, null, null, null);
+  perform pg_temp.sec_reset_role();
+  select coalesce(bool_and(p->'price_from' <> 'null'::jsonb), false)
+    into v_ok from jsonb_array_elements(v_search->'products') p;
+  perform pg_temp.sec_check(934, 'S.10 precios',
+    'con SHOW_ALL los precios se devuelven como antes', v_ok, left(v_search::text, 300));
+end $$;
+
+-- admin_audit_log: el límite limita; funciones cerradas.
+do $$
+declare
+  v_store uuid := 'e6000000-0000-0000-0000-000000000001';
+  v_super uuid := 'e5000000-0000-0000-0000-000000000007';
+  v_res jsonb;
+begin
+  insert into public.audit_log (store_id, action) values
+    (v_store, 'e2e.limite.1'), (v_store, 'e2e.limite.2'), (v_store, 'e2e.limite.3');
+
+  perform pg_temp.sec_set_user(v_super);
+  v_res := public.admin_audit_log(v_store, 2);
+  perform pg_temp.sec_reset_role();
+  perform pg_temp.sec_check(940, 'S.10 auditoría',
+    'admin_audit_log respeta el límite de filas', jsonb_array_length(v_res->'entries') = 2,
+    'entradas=' || jsonb_array_length(v_res->'entries'));
+
+  perform pg_temp.sec_check(941, 'S.10 privilegios',
+    'invite_member y record_storage_usage ya no son ejecutables por authenticated',
+    not has_function_privilege('authenticated', 'public.invite_member(uuid, text, text)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'public.record_storage_usage(uuid, bigint)', 'EXECUTE'),
+    'revocadas en 0042');
+
+  perform pg_temp.sec_check(942, 'S.10 privilegios',
+    'register_store_file_trusted solo es ejecutable por service_role',
+    has_function_privilege('service_role', 'public.register_store_file_trusted(uuid, text, text, bigint)', 'EXECUTE')
+      and not has_function_privilege('authenticated', 'public.register_store_file_trusted(uuid, text, text, bigint)', 'EXECUTE')
+      and not has_function_privilege('anon', 'public.register_store_file_trusted(uuid, text, text, bigint)', 'EXECUTE'),
+    'service_role sí; authenticated y anon no');
 end $$;
 
 -- ---------------------------------------------------------------------------
