@@ -1,9 +1,10 @@
 import { connection } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
-import { ProductsTable, type Product } from "@/components/products-table";
+import { getSessionUser } from "@/lib/auth";
+import { ProductsTable } from "@/components/products-table";
+import { ProductsView, type ProductWithVariants } from "@/components/products-view";
 import { getCurrentStore } from "@/lib/store-context";
 import { PanelShell } from "@/components/panel-shell";
-import { ProductListMobile } from "@/components/product-list-mobile";
 
 export const metadata = {
   title: "Productos · Panel",
@@ -15,9 +16,7 @@ export const instant = false;
 export default async function ProductsPage() {
   await connection();
   const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) {
     return (
@@ -50,7 +49,10 @@ export default async function ProductsPage() {
   const [{ data: products }, { data: categories }, { data: tags }] = await Promise.all([
     supabase
       .from("products")
-      .select("*, variants(*)")
+      .select(
+        "id, store_id, slug, name, description, active, paused, featured, position, version, category_id, tag_id, variants(id, attributes, sku, price_cents, final_price_cents, stock, stock_unit, active, position)",
+      )
+      .eq("store_id", store.id)
       .is("deleted_at", null)
       .order("position", { ascending: true }),
     supabase
@@ -68,55 +70,13 @@ export default async function ProductsPage() {
   return (
     <PanelShell>
       <div className="space-y-4 p-3 sm:p-4">
-        <div className="hidden sm:block">
-          <ProductsTable
-            initialProducts={(products ?? []) as Product[]}
-            categories={categories ?? []}
-            tags={tags ?? []}
-            currency={store.currency ?? "HNL"}
-            storeSlug={store.slug}
-          />
-        </div>
-        <div className="sm:hidden">
-          <ProductListMobile
-            products={(products ?? []).map((p) => {
-              const row = p as {
-                id: string;
-                name: string;
-                slug: string;
-                description: string | null;
-                price_cents: number | null;
-                active: boolean;
-                paused: boolean;
-                category_id: string | null;
-                tag_id: string | null;
-                variants: {
-                  sku: string | null;
-                  stock: number | null;
-                  stock_unit: string | null;
-                  active: boolean;
-                  final_price_cents: number;
-                }[];
-              };
-              return {
-                id: row.id,
-                name: row.name,
-                slug: row.slug,
-                description: row.description,
-                price_cents: row.price_cents,
-                active: row.active,
-                paused: row.paused,
-                category_id: row.category_id,
-                tag_id: row.tag_id,
-                variants: row.variants,
-              };
-            })}
-            categories={categories ?? []}
-            tags={tags ?? []}
-            currency={store.currency ?? "HNL"}
-            storeSlug={store.slug}
-          />
-        </div>
+        <ProductsView
+          products={(products ?? []) as unknown as ProductWithVariants[]}
+          categories={categories ?? []}
+          tags={tags ?? []}
+          currency={store.currency ?? "HNL"}
+          storeSlug={store.slug}
+        />
       </div>
     </PanelShell>
   );

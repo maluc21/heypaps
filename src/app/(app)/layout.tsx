@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { createServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
+import { AppToaster } from "@/components/app-toaster";
 import { TopBar } from "@/components/top-bar";
 
 export const metadata = {
@@ -17,18 +18,16 @@ export default async function PanelLayout({
   // Guarda de ruta: todo el panel exige sesión. La RLS ya impide datos ajenos;
   // esta redirección evita render vacío y deja clara la experiencia sin sesión.
   await connection();
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  const store = await getCurrentStore(user.id, supabase);
+  const store = await getCurrentStore(user.id);
 
   return (
     <div className="flex min-h-dvh flex-col">
       <TopBar storeName={store?.name || "Catálogo"} />
       <main className="flex-1 overflow-auto">{children}</main>
+      <AppToaster />
     </div>
   );
 }

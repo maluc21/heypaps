@@ -8,7 +8,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getEnv } from "@/lib/env";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, ipFromHeaders } from "@/lib/rate-limit";
 
 const OAUTH_RATE_LIMIT = { limit: 10, windowMs: 60 * 1000 };
 
@@ -17,8 +17,10 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get("code");
   const error = requestUrl.searchParams.get("error");
 
-  const ip = request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip") ?? "unknown";
-  const rate = checkRateLimit(`oauth:callback:${ip}`, OAUTH_RATE_LIMIT.limit, OAUTH_RATE_LIMIT.windowMs);
+  const ip = ipFromHeaders(request.headers);
+  const rate = ip
+    ? await checkRateLimit(`oauth:callback:${ip}`, OAUTH_RATE_LIMIT.limit, OAUTH_RATE_LIMIT.windowMs)
+    : { ok: true, remaining: 0 };
   if (!rate.ok) {
     return NextResponse.redirect(`${getEnv().NEXT_PUBLIC_APP_URL}/login?error=rate_limited`);
   }

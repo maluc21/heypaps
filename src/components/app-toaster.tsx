@@ -14,7 +14,12 @@ function isMobileViewport(): boolean {
   return window.innerWidth < MOBILE_BREAKPOINT;
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+/**
+ * Toaster de sonner. Solo lo montan las áreas que usan toasts (panel, login,
+ * onboarding, superadmin): el catálogo público no lo necesita y así no carga
+ * esas librerías en la ruta más visitada.
+ */
+export function AppToaster() {
   // En móvil el toast abajo tapa los botones del pie de la tarjeta (el panel es
   // móvil-first, plan §2.3). Arriba no estorba; en escritorio se mantiene abajo.
   // useSyncExternalStore evita el desajuste de hidratación: "" en el servidor.
@@ -24,10 +29,5 @@ export function Providers({ children }: { children: React.ReactNode }) {
     () => false,
   );
 
-  return (
-    <>
-      {children}
-      <Toaster position={isMobile ? "top-center" : "bottom-right"} richColors />
-    </>
-  );
+  return <Toaster position={isMobile ? "top-center" : "bottom-right"} richColors />;
 }

@@ -6,6 +6,7 @@
  * pantalla del panel.
  */
 
+import { cache } from "react";
 import { createServerClient } from "@/lib/supabase/server";
 
 export type CurrentStore = {
@@ -26,32 +27,31 @@ export type CurrentStore = {
 
 /**
  * Tienda actual del usuario, o null si todavía no tiene ninguna.
- * `userId` se recibe para no repetir la llamada a getUser en cada pantalla.
+ *
+ * Una sola consulta (membresía + tienda) y deduplicada por petición: el layout
+ * del panel y la página llaman a esto con el mismo `userId` y comparten el
+ * resultado en lugar de repetir dos consultas cada uno.
  */
-export async function getCurrentStore(
-  userId: string,
-  supabase?: Awaited<ReturnType<typeof createServerClient>>,
-): Promise<CurrentStore | null> {
-  const client = supabase ?? await createServerClient();
+export const getCurrentStore = cache(
+  async (userId: string): Promise<CurrentStore | null> => {
+    const client = await createServerClient();
 
-  const { data: membership } = await client
-    .from("store_members")
-    .select("store_id, role")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    const { data: membership } = await client
+      .from("store_members")
+      .select("role, stores!inner(*)")
+      .eq("user_id", userId)
+      .is("stores.deleted_at", null)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
 
-  if (!membership) return null;
+    if (!membership) return null;
 
-  const { data: store } = await client
-    .from("stores")
-    .select("*")
-    .eq("id", membership.store_id)
-    .is("deleted_at", null)
-    .maybeSingle();
+    const store = Array.isArray(membership.stores)
+      ? membership.stores[0]
+      : membership.stores;
+    if (!store) return null;
 
-  if (!store) return null;
-
-  return { ...store, role: membership.role } as CurrentStore;
-}
+    return { ...store, role: membership.role } as CurrentStore;
+  },
+);

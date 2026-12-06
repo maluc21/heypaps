@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { createServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
 import { adminListStores } from "@/lib/actions/admin";
 import { StoreAdmin } from "@/components/superadmin/store-admin";
 
@@ -13,10 +13,7 @@ export const instant = false;
 
 export default async function SuperAdminPage() {
   await connection();
-  const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) notFound();
 

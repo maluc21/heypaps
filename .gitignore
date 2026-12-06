@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# herramientas y artefactos locales
+/.playwright-mcp/
+/supabase/.temp/
+/ex.txt
+/p.txt
+/temp.txt
+/tmp*.txt
+/tsc*.txt
+/x
+/externos/*.zip
+/cat-logo-digital-*.json

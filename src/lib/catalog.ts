@@ -120,10 +120,34 @@ export async function getCatalog(
   tag: string | null = null,
   search: string | null = null,
 ): Promise<CatalogData | null> {
+  // Una búsqueda no se cachea: cada texto distinto crearía una entrada permanente
+  // (cacheLife "max") que ninguna invalidación por tag necesita conservar, y
+  // cualquiera podría inflar la caché con textos aleatorios.
+  if (search) return fetchCatalog(slug, limit, offset, category, tag, search);
+  return getCachedCatalog(slug, limit, offset, category, tag);
+}
+
+async function getCachedCatalog(
+  slug: string,
+  limit: number,
+  offset: number,
+  category: string | null,
+  tag: string | null,
+): Promise<CatalogData | null> {
   "use cache";
   cacheTag(`catalog:${slug}`);
   cacheLife("max");
+  return fetchCatalog(slug, limit, offset, category, tag, null);
+}
 
+async function fetchCatalog(
+  slug: string,
+  limit: number,
+  offset: number,
+  category: string | null,
+  tag: string | null,
+  search: string | null,
+): Promise<CatalogData | null> {
   const supabase = createPublicClient();
   const { data, error } = await supabase.rpc("public_catalog_search", {
     p_store_slug: slug,

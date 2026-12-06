@@ -13,6 +13,7 @@ import {
 import { getPlanLimits } from "@/lib/cache";
 import { getCurrentStore } from "@/lib/store-context";
 import { createServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
 import { PanelShell } from "@/components/panel-shell";
 
 export const metadata = {
@@ -25,9 +26,7 @@ export const instant = false;
 export default async function AccountPage() {
   await connection();
   const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) redirect("/login");
 
@@ -37,7 +36,7 @@ export default async function AccountPage() {
       .select("full_name")
       .eq("id", user.id)
       .maybeSingle(),
-    getCurrentStore(user.id, supabase),
+    getCurrentStore(user.id),
   ]);
 
   if (profileError) {

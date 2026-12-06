@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 import {
   CategoryManager,
@@ -18,9 +19,7 @@ export const instant = false;
 export default async function CategoriesPage() {
   await connection();
   const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) redirect("/login");
 

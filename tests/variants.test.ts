@@ -26,7 +26,7 @@ describe("attributesFromPairs", () => {
 
   it("rechaza un par con solo nombre o solo valor", () => {
     expect(() => attributesFromPairs([{ name: "Talle", value: "" }])).toThrow(/nombre y valor/);
-    expect(() => attributesFromPairs([{ name: "", value: "M" }])).toThrow(/nombre y valor/);
+    expect(() => attributesFromPairs([{ name: "", value: "M" }])).toThrow(/necesita un nombre/);
   });
 
   it("rechaza un nombre repetido en vez de sobrescribirlo en silencio", () => {

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Fredoka, Geist_Mono, Google_Sans } from "next/font/google";
 import "./globals.css";
-import { Providers } from "@/components/providers";
 import { getEnv } from "@/lib/env";
 
 const fredoka = Fredoka({
@@ -49,7 +48,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
-        <Providers>{children}</Providers>
+        {children}
       </body>
     </html>
   );

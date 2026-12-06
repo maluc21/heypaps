@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getPrivateKey, listFiles, deleteFile } from "@/lib/imagekit-admin";
@@ -5,12 +6,18 @@ import { getPrivateKey, listFiles, deleteFile } from "@/lib/imagekit-admin";
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
 export async function GET(request: Request) {
+  // Fail-closed: sin CRON_SECRET el endpoint no corre. Antes, con la variable ausente
+  // quedaba abierto a cualquiera y ejecutaba borrados con service_role.
   const secret = process.env.CRON_SECRET;
-  if (secret) {
-    const auth = request.headers.get("authorization");
-    if (auth !== `Bearer ${secret}`) {
-      return NextResponse.json({ error: "No autorizado." }, { status: 401 });
-    }
+  if (!secret) {
+    return NextResponse.json({ error: "CRON_SECRET no está configurado." }, { status: 503 });
+  }
+  const auth = request.headers.get("authorization") ?? "";
+  const expected = `Bearer ${secret}`;
+  const authBuf = Buffer.from(auth);
+  const expectedBuf = Buffer.from(expected);
+  if (authBuf.length !== expectedBuf.length || !timingSafeEqual(authBuf, expectedBuf)) {
+    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
   }
 
   const privateKey = getPrivateKey();

@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const limit = checkRateLimit(`upload:${storeId}`, UPLOADS_PER_HOUR, HOUR_MS);
+  const limit = await checkRateLimit(`upload:${storeId}`, UPLOADS_PER_HOUR, HOUR_MS);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Superaste el límite de subidas por hora. Intenta en unos minutos." },

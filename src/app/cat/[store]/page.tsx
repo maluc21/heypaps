@@ -23,6 +23,9 @@ import { getEnv } from "@/lib/env";
  */
 const PAGE_SIZE = 12;
 
+/** Tope de página: el plan más grande tiene 200 productos (17 páginas). */
+const MAX_PAGE = 100;
+
 type PageProps = {
   params: Promise<{ store: string }>;
   searchParams: Promise<{
@@ -101,12 +104,20 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
   await connection();
   const { store: storeSlug } = await params;
   const search = await searchParams;
-  const category = firstSearchParam(search.c).trim() || null;
-  const tag = firstSearchParam(search.e).trim() || null;
+  const rawCategory = firstSearchParam(search.c).trim();
+  const rawTag = firstSearchParam(search.e).trim();
   const pageParam = firstSearchParam(search.pagina);
   const query = Array.from(firstSearchParam(search.q).trim()).slice(0, 100).join("");
 
-  const page = Math.max(1, Number.parseInt(pageParam || "1", 10) || 1);
+  // Los filtros se validan contra las categorías y etiquetas reales de la tienda
+  // (la misma entrada de caché que usa generateMetadata): un valor inventado no
+  // crea una entrada de caché propia. La página se acota para el mismo fin.
+  const base = await getCatalog(storeSlug, 1, 0, null);
+  if (!base?.store) notFound();
+  const category = base.categories.some((c) => c.slug === rawCategory) ? rawCategory : null;
+  const tag = base.tags.some((t) => t.slug === rawTag) ? rawTag : null;
+
+  const page = Math.min(MAX_PAGE, Math.max(1, Number.parseInt(pageParam || "1", 10) || 1));
   const offset = (page - 1) * PAGE_SIZE;
 
   const data = await getCatalog(

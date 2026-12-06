@@ -202,8 +202,11 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // Refrescar sesión (magic link / Google / cookie)
-  const { data: { user } } = await supabase.auth.getUser()
+  // Refrescar sesión (magic link / Google / cookie). getClaims() renueva el token si
+  // venció y verifica el JWT en local cuando el proyecto usa claves asimétricas, en vez
+  // de una ida y vuelta a Supabase Auth en cada petición. Las decisiones sensibles a la
+  // revocación (guard de /super) usan getUser() más abajo.
+  await supabase.auth.getClaims()
 
   const host = request.headers.get('host') || ''
   const hostname = host.split(':')[0]
@@ -242,6 +245,8 @@ export async function proxy(request: NextRequest) {
   // Partial Prerender, un notFound() en el layout llegaría con status 200;
   // en el Proxy el 404 es real (docs de Next: "Status codes").
   if (effectivePath === '/super' || effectivePath.startsWith('/super/')) {
+    // getUser() consulta al servidor de Auth: una sesión revocada no pasa este guard.
+    const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       return platformForbidden('Necesitas iniciar sesión para entrar al panel.')
     }

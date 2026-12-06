@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
+import { AppToaster } from "@/components/app-toaster";
 
 export const metadata = {
   title: "Superadmin · Catálogo SaaS",
@@ -22,9 +24,7 @@ export default async function SuperAdminLayout({
 }) {
   await connection();
   const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) redirect("/login");
 
@@ -37,5 +37,10 @@ export default async function SuperAdminLayout({
 
   if (!member) notFound();
 
-  return <div className="min-h-dvh bg-muted/30">{children}</div>;
+  return (
+    <div className="min-h-dvh bg-muted/30">
+      {children}
+      <AppToaster />
+    </div>
+  );
 }

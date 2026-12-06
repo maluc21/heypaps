@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { ExternalLink, List, Share2 } from "lucide-react";
 import { createServerClient } from "@/lib/supabase/server";
+import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 import { getPlanLimits } from "@/lib/cache";
 import { Button } from "@/components/ui/button";
@@ -29,9 +30,7 @@ export default async function PanelPage() {
   // Render dinámico por petición: datos privados del inquilino.
   await connection();
   const supabase = await createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionUser();
 
   if (!user) redirect("/login");
 
