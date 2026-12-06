@@ -6,6 +6,7 @@ import { createStore, createFirstProduct, publishStore } from "@/lib/actions/sto
 import { normalizeSlug, RESERVED_SLUGS, formatMoney } from "@/lib/utils";
 import { parseAmountToCents } from "@/lib/money";
 import { toast } from "sonner";
+import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -80,6 +81,9 @@ export default function OnboardingPage() {
   const [whatsappCode, setWhatsappCode] = useState("+504");
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [currency, setCurrency] = useState("HNL");
+  // El límite de 7 a 15 dígitos cuenta el código de país más el número.
+  const whatsappDialDigits = whatsappCode.replace(/\D/g, "").length;
+  const whatsappTotalDigits = whatsappDialDigits + whatsappNumber.length;
 
   const [productName, setProductName] = useState("");
   const [price, setPrice] = useState("");
@@ -89,6 +93,10 @@ export default function OnboardingPage() {
 
   const handleCreateStore = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (whatsappTotalDigits < WHATSAPP_MIN_DIGITS || whatsappTotalDigits > WHATSAPP_MAX_DIGITS) {
+      toast.error(`El número de WhatsApp, con el código de país, debe tener entre ${WHATSAPP_MIN_DIGITS} y ${WHATSAPP_MAX_DIGITS} dígitos.`);
+      return;
+    }
     const formData = new FormData(e.currentTarget);
     formData.set("whatsapp", `${whatsappCode}${whatsappNumber}`);
     const result = await createStore(formData);
@@ -175,7 +183,7 @@ export default function OnboardingPage() {
                   required
                 />
                 <p className="text-xs font-bold text-muted-foreground mt-1">
-                  {slug ? `heypaps.com/${slug}` : ""}
+                  {slug ? `${origin ? origin.replace(/^https?:\/\//, "") : "heypaps.com"}/cat/${slug}` : ""}
                 </p>
                 {RESERVED_SLUGS.has(slug) && (
                   <p className="text-xs text-destructive">Este enlace está reservado.</p>
@@ -205,11 +213,13 @@ export default function OnboardingPage() {
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value.replace(/[^0-9]/g, ""))}
                     placeholder="31234567"
+                    inputMode="numeric"
+                    maxLength={WHATSAPP_MAX_DIGITS - whatsappDialDigits}
                     required
                     className="pl-3"
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">Sin guiones ni espacios. Solo números.</p>
+                <p className="text-xs text-muted-foreground">Sin guiones ni espacios. Solo números. Con el código de país, de {WHATSAPP_MIN_DIGITS} a {WHATSAPP_MAX_DIGITS} dígitos en total.</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="currency">Moneda</Label>

@@ -55,6 +55,19 @@ describe("otros esquemas", () => {
     expect(firstError(newStoreSchema, { ...ok, currency: "XX" })).not.toBeNull();
   });
 
+  it("WhatsApp: vacío o de 7 a 15 dígitos", () => {
+    const ok = { name: "T", description: "", whatsapp: "", currency: "HNL" };
+    for (const whatsapp of ["", "+5041234567", "1234567", "+" + "1".repeat(15)]) {
+      expect(firstError(newStoreSchema, { ...ok, whatsapp })).toBeNull();
+    }
+    for (const whatsapp of ["123456", "+50412", "1".repeat(16), "+" + "1".repeat(16)]) {
+      expect(firstError(newStoreSchema, { ...ok, whatsapp })).toMatch(/entre 7 y 15 dígitos/);
+    }
+    expect(
+      firstError(storeSettingsSchema, { name: "T", whatsapp: "12345" }),
+    ).toMatch(/entre 7 y 15 dígitos/);
+  });
+
   it("categorySchema y tagSchema", () => {
     expect(firstError(categorySchema, { name: "Ropa", slug: "" })).toBeNull();
     expect(firstError(categorySchema, { name: "x".repeat(121), slug: "" })).not.toBeNull();

@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 
 export const MAX_NAME = 120;
 export const MAX_DESCRIPTION = 2000;
@@ -36,12 +37,21 @@ const socialHandle = z
   .max(60, "El usuario de la red social admite hasta 60 caracteres.")
   .regex(/^[\p{L}\p{N}._@-]+$/u, "El usuario de la red social tiene caracteres no válidos.");
 
+/** Vacío es válido (el WhatsApp es opcional en los ajustes); si hay valor, 7 a 15 dígitos. */
+const whatsappNumber = z.string().refine(
+  (value) => {
+    const digits = value.replace(/\D/g, "").length;
+    return digits === 0 || (digits >= WHATSAPP_MIN_DIGITS && digits <= WHATSAPP_MAX_DIGITS);
+  },
+  `El WhatsApp debe tener entre ${WHATSAPP_MIN_DIGITS} y ${WHATSAPP_MAX_DIGITS} dígitos.`,
+);
+
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "El color debe ser hexadecimal (#RRGGBB).");
 
 export const storeSettingsSchema = z.object({
   name: name("El nombre de la tienda"),
   description: description.nullish(),
-  whatsapp: z.string().max(25, "El WhatsApp es demasiado largo.").nullish(),
+  whatsapp: whatsappNumber.nullish(),
   currency: currency.optional(),
   secondaryCurrency: currency.nullish(),
   fxRate: z
@@ -61,7 +71,7 @@ export const storeSettingsSchema = z.object({
 export const newStoreSchema = z.object({
   name: name("El nombre de la tienda"),
   description: description,
-  whatsapp: z.string().max(25, "El WhatsApp es demasiado largo."),
+  whatsapp: whatsappNumber,
   currency: currency,
 });
 

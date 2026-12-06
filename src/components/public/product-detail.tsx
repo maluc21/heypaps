@@ -108,7 +108,9 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
   const canShowPrice =
     pricingMode === "SHOW_ALL" ||
     (pricingMode === "CUSTOM" && (product.show_price ?? true));
-  const canOrder = Boolean(store.whatsapp) && !soldOut;
+  // Producto pausado por la tienda: se ve, pero no se puede pedir.
+  const paused = product.status === "Pausado";
+  const canOrder = Boolean(store.whatsapp) && !soldOut && !paused;
 
   return (
     <div className={`space-y-6 ${canOrder ? "pb-28 sm:pb-0" : ""}`}>
@@ -182,13 +184,18 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
 
       <div className="space-y-3">
         <h1 className="text-xl font-semibold leading-tight">{product.name}</h1>
+        {paused ? (
+          <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+            Pausado
+          </span>
+        ) : null}
 
         {canShowPrice && selectedPrice !== null ? (
           <p className="text-2xl font-bold">
             {formatMoney(selectedPrice, store.currency)}
           </p>
         ) : !canShowPrice ? (
-          store.whatsapp ? (
+          store.whatsapp && !paused ? (
             <WhatsAppButton
               phone={store.whatsapp}
               message={message}
@@ -299,7 +306,11 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
           className="rounded-lg border border-border px-4 py-3.5 text-center text-sm text-muted-foreground"
           role="status"
         >
-          {soldOut ? "Agotado por ahora" : "La tienda no tiene WhatsApp configurado"}
+          {paused
+            ? "Este producto está pausado por ahora y no se puede pedir"
+            : soldOut
+              ? "Agotado por ahora"
+              : "La tienda no tiene WhatsApp configurado"}
         </p>
       )}
     </div>

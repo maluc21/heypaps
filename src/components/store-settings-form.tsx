@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Check, TriangleAlert } from "lucide-react";
+import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 import { StoreLogoManager } from "@/components/store-logo-manager";
 import { SocialIcon, type SocialPlatform as SocialPlatformKey } from "@/components/social-icons";
 import {
@@ -281,6 +282,17 @@ export function StoreSettingsForm({ store, role }: Props) {
       toast.error("El nombre de la tienda es obligatorio.");
       return;
     }
+    if (whatsappDirty || overrides.whatsapp !== undefined) {
+      // Cuenta el código de país más el número.
+      const totalDigits = nextWhatsapp.replace(/\D/g, "").length;
+      if (
+        totalDigits > 0 &&
+        (totalDigits < WHATSAPP_MIN_DIGITS || totalDigits > WHATSAPP_MAX_DIGITS)
+      ) {
+        toast.error(`El número de WhatsApp, con el código de país, debe tener entre ${WHATSAPP_MIN_DIGITS} y ${WHATSAPP_MAX_DIGITS} dígitos.`);
+        return;
+      }
+    }
     if (nextSecondary && nextSecondary === nextCurrency) {
       toast.error("La segunda moneda debe ser distinta a la principal.");
       return;
@@ -473,6 +485,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                 autoComplete="tel-national"
                 value={whatsappNumber}
                 disabled={!isOwner || saving}
+                maxLength={WHATSAPP_MAX_DIGITS - whatsappDialCode.replace(/\D/g, "").length}
                 placeholder="12345678"
                 onKeyDown={(e) => {
                   if (e.key === " ") e.preventDefault();
@@ -485,7 +498,7 @@ export function StoreSettingsForm({ store, role }: Props) {
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Sin espacios ni guiones.
+              Sin espacios ni guiones. Con el código de país, de {WHATSAPP_MIN_DIGITS} a {WHATSAPP_MAX_DIGITS} dígitos en total.
             </p>
           </div>
         </CardContent>

@@ -31,7 +31,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: data.product.name,
     description: data.product.description ?? `Producto de ${data.store?.name ?? ""}`,
-    metadataBase: new URL(canonical),
+    // La imagen OG es un archivo de Next (/cat/{tienda}/{producto}/opengraph-image)
+    // y debe resolverse contra el origen de la app, sin ruta: con la ruta de la
+    // pagina en metadataBase Next la duplicaba, y con el subdominio de la tienda
+    // el proxy volvia a anteponer /cat/{tienda}.
+    metadataBase: new URL(new URL(getEnv().NEXT_PUBLIC_APP_URL).origin),
     alternates: { canonical },
     openGraph: {
       title: data.product.name,

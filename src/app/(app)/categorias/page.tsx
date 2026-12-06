@@ -41,18 +41,38 @@ export default async function CategoriesPage() {
     );
   }
 
-  const { data: categories } = await supabase
-    .from("categories")
-    .select("id, name, slug, position, active")
-    .eq("store_id", store.id)
-    .order("position", { ascending: true });
+  const [{ data: categories }, { data: publishedProducts }] = await Promise.all([
+    supabase
+      .from("categories")
+      .select("id, name, slug, position, active")
+      .eq("store_id", store.id)
+      .order("position", { ascending: true }),
+    // Productos publicados (activos y no borrados) con categoría: son los que
+    // se ven afectados al desactivar o eliminar una categoría.
+    supabase
+      .from("products")
+      .select("category_id")
+      .eq("store_id", store.id)
+      .eq("active", true)
+      .is("deleted_at", null)
+      .not("category_id", "is", null),
+  ]);
+
+  const publishedCount = new Map<string, number>();
+  for (const row of publishedProducts ?? []) {
+    if (!row.category_id) continue;
+    publishedCount.set(row.category_id, (publishedCount.get(row.category_id) ?? 0) + 1);
+  }
 
   return (
     <PanelShell>
       <div className="p-3 sm:p-4">
         <CategoryManager
           storeId={store.id}
-          categories={(categories ?? []) as Category[]}
+          categories={(categories ?? []).map((category) => ({
+            ...category,
+            publishedProducts: publishedCount.get(category.id) ?? 0,
+          })) as Category[]}
         />
       </div>
     </PanelShell>

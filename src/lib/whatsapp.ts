@@ -6,6 +6,10 @@
  * deshabilitada en la UI, no dentro del enlace.
  */
 
+/** Mínimo y máximo de dígitos de un número de WhatsApp (E.164 admite hasta 15). */
+export const WHATSAPP_MIN_DIGITS = 7;
+export const WHATSAPP_MAX_DIGITS = 15;
+
 export type WhatsAppProductMessage = {
   storeName: string;
   productName: string;

@@ -11,6 +11,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { ArrowDown, ArrowUp, Check, Edit, Trash2, X } from "lucide-react";
 import {
@@ -26,7 +33,16 @@ export type Category = {
   slug: string;
   position: number;
   active: boolean;
+  /** Productos publicados (activos, no borrados) que usan esta categoría. */
+  publishedProducts: number;
 };
+
+/** Acción que espera la confirmación del usuario. */
+type PendingAction = { kind: "deactivate" | "delete"; category: Category };
+
+function productsLabel(count: number) {
+  return count === 1 ? "1 producto publicado" : `${count} productos publicados`;
+}
 
 type Props = {
   storeId: string;
@@ -39,6 +55,7 @@ export function CategoryManager({ storeId, categories }: Props) {
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [pending, setPending] = useState<PendingAction | null>(null);
 
   // La lista viene del servidor: tras cada cambio, router.refresh() trae los
   // datos frescos. Mantener una copia en estado la desincronizaba.
@@ -82,6 +99,16 @@ export function CategoryManager({ storeId, categories }: Props) {
     }
   };
 
+  // Desactivar una categoría con productos publicados pide confirmación;
+  // activarla, o desactivar una vacía, no tiene consecuencias.
+  const requestToggle = (category: Category, active: boolean) => {
+    if (!active && category.publishedProducts > 0) {
+      setPending({ kind: "deactivate", category });
+      return;
+    }
+    void handleToggle(category.id, active);
+  };
+
   const handleToggle = async (id: string, active: boolean) => {
     const res = await updateCategory(id, { active });
     if (res.error) {
@@ -109,10 +136,7 @@ export function CategoryManager({ storeId, categories }: Props) {
     router.refresh();
   };
 
-  const handleDelete = async (id: string, categoryName: string) => {
-    if (!window.confirm(`¿Eliminar "${categoryName}"? Los productos quedan sin categoría.`)) {
-      return;
-    }
+  const handleDelete = async (id: string) => {
     setBusy(true);
     const res = await deleteCategory(id);
     setBusy(false);
@@ -122,6 +146,14 @@ export function CategoryManager({ storeId, categories }: Props) {
     }
     toast.success("Categoría eliminada.");
     router.refresh();
+  };
+
+  const confirmPending = async () => {
+    if (!pending) return;
+    const { kind, category } = pending;
+    setPending(null);
+    if (kind === "delete") await handleDelete(category.id);
+    else await handleToggle(category.id, false);
   };
 
   return (
@@ -222,7 +254,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                   editingId === category.id ? "max-lg:hidden" : ""
                 }`}
                 checked={category.active}
-                onCheckedChange={(checked) => void handleToggle(category.id, checked)}
+                onCheckedChange={(checked) => requestToggle(category, checked)}
                 aria-label={`Mostrar ${category.name}`}
               />
 
@@ -272,7 +304,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                   size="sm"
                   className="w-full gap-1.5 bg-white px-2 text-sm text-foreground hover:bg-muted hover:text-foreground max-lg:border-border lg:order-5 lg:w-8 lg:px-0"
                   disabled={busy}
-                  onClick={() => void handleDelete(category.id, category.name)}
+                  onClick={() => setPending({ kind: "delete", category })}
                   aria-label={`Eliminar ${category.name}`}
                   title={`Eliminar ${category.name}`}
                 >
@@ -284,6 +316,46 @@ export function CategoryManager({ storeId, categories }: Props) {
           ))}
         </ul>
       )}
+
+      <Dialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) setPending(null);
+        }}
+      >
+        <DialogContent>
+          {pending ? (
+            <>
+              <div className="space-y-1">
+                <DialogTitle>
+                  {pending.kind === "delete"
+                    ? `¿Eliminar "${pending.category.name}"?`
+                    : `¿Desactivar "${pending.category.name}"?`}
+                </DialogTitle>
+                <DialogDescription>
+                  {pending.kind === "delete"
+                    ? pending.category.publishedProducts > 0
+                      ? `${productsLabel(pending.category.publishedProducts)} en esta categoría quedarán sin categoría. Seguirán visibles en el catálogo, pero los clientes ya no podrán encontrarlos filtrando por "${pending.category.name}". Esta acción no se puede deshacer.`
+                      : "Esta acción no se puede deshacer."
+                    : `La categoría dejará de mostrarse en el catálogo. ${productsLabel(pending.category.publishedProducts)} seguirán visibles, pero los clientes no podrán encontrarlos filtrando por "${pending.category.name}". Puedes volver a activarla cuando quieras.`}
+                </DialogDescription>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setPending(null)}>
+                  Cancelar
+                </Button>
+                <Button
+                  variant={pending.kind === "delete" ? "destructive" : "default"}
+                  disabled={busy}
+                  onClick={() => void confirmPending()}
+                >
+                  {pending.kind === "delete" ? "Eliminar categoría" : "Desactivar categoría"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
