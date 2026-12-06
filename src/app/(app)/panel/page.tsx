@@ -95,8 +95,8 @@ export default async function PanelPage() {
               <CardTitle>Tu catálogo</CardTitle>
               <CardAction>
                 <Badge
-                  variant={isPublished ? "default" : "secondary"}
-                  className={isPublished ? "bg-[#80EF80]" : undefined}
+                  variant="outline"
+                  className={`bg-white ${isPublished ? "text-green-700" : "text-muted-foreground"}`}
                 >
                   {isPublished ? "Publicado" : "Borrador"}
                 </Badge>

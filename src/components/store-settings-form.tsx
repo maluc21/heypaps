@@ -398,7 +398,10 @@ export function StoreSettingsForm({ store, role }: Props) {
     <div className="space-y-4 px-2 py-3 pb-24 sm:p-4 sm:pb-24">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Ajustes</h2>
-        <Badge variant={store.status === "published" ? "default" : "secondary"}>
+        <Badge
+          variant="outline"
+          className={`bg-white ${store.status === "published" ? "text-green-700" : "text-muted-foreground"}`}
+        >
           {store.status === "published" ? "Publicado" : "Borrador"}
         </Badge>
       </div>
