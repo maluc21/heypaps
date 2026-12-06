@@ -24,7 +24,7 @@ export function BottomTabBar() {
   return (
     <nav
       aria-label="Navegación móvil"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-border/80 bg-background/95 px-1 pt-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 px-1 pt-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <div className="mx-auto grid h-[4.25rem] max-w-xl grid-cols-5 gap-0.5">
         {navItems.map((item) => {
@@ -44,8 +44,18 @@ export function BottomTabBar() {
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
-              <Icon className="size-5 shrink-0" />
-              <span className="max-w-full truncate">{item.label}</span>
+              <Icon
+                className={`size-5 shrink-0 ${
+                  isActive ? "text-primary-700 dark:text-primary-300" : ""
+                }`}
+              />
+              <span
+                className={`max-w-full truncate ${
+                  isActive ? "font-semibold text-primary-700 dark:text-primary-300" : ""
+                }`}
+              >
+                {item.label}
+              </span>
             </Link>
           );
         })}

@@ -181,7 +181,7 @@ export function ProductsTable({
       </div>
 
       {initialProducts.length === 0 ? (
-        <div className="space-y-4 rounded-xl border border-[#efefeb] bg-card p-8 text-center text-muted-foreground">
+        <div className="space-y-4 rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
           <p>No hay productos todavía. Crea tu primero para publicar tu catálogo.</p>
           <Button
             render={<Link href="/products/nuevo" />}
@@ -284,7 +284,7 @@ export function ProductsTable({
             </div>
           ) : null}
 
-          <div className="overflow-x-auto rounded-xl border border-[#181818] bg-white">
+          <div className="overflow-x-auto rounded-xl border border-border bg-white">
               <table className="w-full min-w-200 bg-white text-sm">
                 <thead>
                   <tr className="border-b bg-white">
@@ -335,7 +335,7 @@ export function ProductsTable({
                           {tag ? (
                             <Badge
                               variant="outline"
-                              className="gap-1.5 border-[#efefeb] bg-[#efefeb] text-[#181818]"
+                              className="gap-1.5 border-border bg-[#efefeb] text-[#181818]"
                             >
                               <span
                                 className="size-2 shrink-0 rounded-full bg-[#181818]/20"
@@ -367,7 +367,7 @@ export function ProductsTable({
                                 }
                                 size="icon"
                                 variant="outline"
-                                className="size-9 border-[#181818]/20 bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
+                                className="size-9 border-border bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
                                 aria-label={`Ver ${p.name} en el catálogo público`}
                                 title="Ver producto público"
                               >
@@ -377,7 +377,7 @@ export function ProductsTable({
                             <Button
                               size="icon"
                               variant="outline"
-                              className="size-9 border-[#181818]/20 bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
+                              className="size-9 border-border bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
                               disabled={deleting}
                               onClick={() => void handleDelete(p)}
                               aria-label={`Eliminar ${p.name} del catálogo`}

@@ -141,7 +141,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                       href={`/cat/${storeSlug}${e ? `?e=${e}` : ""}`}
                       className={`block rounded-full border px-3 py-1.5 text-sm ${
                         !c
-                          ? "border-foreground bg-foreground text-background"
+                          ? "border-border bg-foreground text-background"
                           : "border-border"
                       }`}
                     >
@@ -154,7 +154,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                         href={`/cat/${storeSlug}?c=${category.slug}${e ? `&e=${e}` : ""}`}
                         className={`block rounded-full border px-3 py-1.5 text-sm ${
                           c === category.slug
-                            ? "border-foreground bg-foreground text-background"
+                            ? "border-border bg-foreground text-background"
                             : "border-border"
                         }`}
                       >
@@ -175,7 +175,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                         href={`/cat/${storeSlug}?e=${tag.slug}${c ? `&c=${c}` : ""}`}
                         className={`block rounded-full border px-3 py-1.5 text-sm ${
                           e === tag.slug
-                            ? "border-foreground bg-foreground text-background"
+                            ? "border-border bg-foreground text-background"
                             : "border-border"
                         }`}
                         style={

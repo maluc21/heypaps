@@ -159,7 +159,7 @@ export function TagManager({ storeId, tags }: Props) {
             if (e.key === "Enter") void handleCreate();
           }}
         />
-        <div className="col-start-2 row-start-1 flex size-11 shrink-0 items-center justify-center rounded-md border border-[#efefeb] bg-white">
+        <div className="col-start-2 row-start-1 flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-white">
           <ColorSelector
             color={color}
             label="Elegir color de la nueva etiqueta"
@@ -177,7 +177,7 @@ export function TagManager({ storeId, tags }: Props) {
       </div>
 
       {sorted.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-[#efefeb] p-6 text-center text-sm text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
           Todavía no tienes etiquetas.
         </p>
       ) : (
@@ -188,7 +188,7 @@ export function TagManager({ storeId, tags }: Props) {
             return (
               <li
                 key={tag.id}
-                className="flex min-w-0 items-center gap-1.5 rounded-lg border border-[#efefeb] bg-white p-1.5 lg:gap-3"
+                className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-white p-1.5 lg:gap-3"
               >
                 <ColorSelector
                   color={tag.color}
@@ -309,7 +309,7 @@ export function TagManager({ storeId, tags }: Props) {
                     ? color === option
                     : activeColorTag?.color === option
                 }
-                className="grid size-14 place-items-center rounded-full border-2 border-transparent transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground"
+                className="grid size-14 place-items-center rounded-full border-2 border-transparent transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-border"
               >
                 <span
                   className="size-9 rounded-full"
@@ -325,7 +325,7 @@ export function TagManager({ storeId, tags }: Props) {
               aria-pressed={
                 colorPickerTarget === null ? color === null : activeColorTag?.color === null
               }
-              className="grid size-14 place-items-center rounded-full border-2 border-transparent text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-foreground"
+              className="grid size-14 place-items-center rounded-full border-2 border-transparent text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-border"
             >
               <CircleOff className="size-8" aria-hidden="true" />
             </button>

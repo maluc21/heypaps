@@ -116,7 +116,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 aria-label={`Ver foto ${i + 1}`}
                 aria-current={i === activeImage}
                 className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${
-                  i === activeImage ? "border-foreground" : "border-transparent"
+                  i === activeImage ? "border-border" : "border-transparent"
                 }`}
               >
                 <Image src={image} alt="" fill sizes="64px" className="object-cover" />
@@ -189,7 +189,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                         aria-pressed={isSelected}
                         className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
                           isSelected
-                            ? "border-foreground bg-muted text-foreground"
+                            ? "border-border bg-muted text-foreground"
                             : "border-border"
                         } disabled:cursor-not-allowed disabled:opacity-40`}
                       >
