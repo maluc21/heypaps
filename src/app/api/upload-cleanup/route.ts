@@ -28,22 +28,25 @@ export async function GET(request: Request) {
     );
   }
 
+  // service_role no tiene acceso a las tablas de negocio: el registro de archivos
+  // llega por una RPC propia (migración 0041). Si falla, se aborta: con una lista
+  // de registrados vacía por error, todo archivo de más de una hora parecería huérfano.
   const admin = getAdminClient();
-  const { data: stores, error: storesError } = await admin
-    .from("stores")
-    .select("id")
-    .is("deleted_at", null);
+  const { data: scan, error: scanError } = await admin.rpc("cleanup_scan");
 
-  if (storesError) {
-    return NextResponse.json({ error: storesError.message }, { status: 500 });
+  if (scanError || !Array.isArray(scan)) {
+    return NextResponse.json(
+      { error: scanError?.message ?? "No se pudo leer el registro de archivos." },
+      { status: 500 },
+    );
   }
 
   let scanned = 0;
   let deleted = 0;
   const errors: string[] = [];
 
-  for (const store of stores ?? []) {
-    const storeId = String(store.id);
+  for (const store of scan as Array<{ store_id: string; file_ids: string[] }>) {
+    const storeId = String(store.store_id);
     const prefix = `/stores/${storeId}/`;
 
     let files;
@@ -54,12 +57,7 @@ export async function GET(request: Request) {
       continue;
     }
 
-    // Archivos registrados en la base para esta tienda.
-    const { data: registered } = await admin
-      .from("store_files")
-      .select("file_id")
-      .eq("store_id", storeId);
-    const registeredIds = new Set((registered ?? []).map((r) => String(r.file_id)));
+    const registeredIds = new Set((store.file_ids ?? []).map(String));
 
     for (const file of files) {
       if (!file.fileId) continue;
