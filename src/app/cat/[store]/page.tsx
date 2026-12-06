@@ -250,40 +250,76 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
         {categories.length > 0 || tags.length > 0 ? (
           <div className="space-y-2">
             {categories.length > 0 ? (
-              <nav aria-label="Categorías" className="-mx-4 overflow-x-auto px-4">
-                <ul className="flex w-max gap-2 pb-1">
-                  <li>
-                    <Link
-                      href={catalogHref(storeSlug, { tag, query })}
-                      className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${
-                        !category
-                          ? "border-border bg-foreground text-background"
-                          : "border-border"
-                      }`}
-                    >
-                      Todos
-                    </Link>
-                  </li>
-                  {categories.map((categoryOption) => (
-                    <li key={categoryOption.slug}>
+              <>
+                <form
+                  action={`/cat/${storeSlug}`}
+                  aria-label="Filtrar por categoría"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:hidden"
+                >
+                  {tag ? <input type="hidden" name="e" value={tag} /> : null}
+                  {query ? <input type="hidden" name="q" value={query} /> : null}
+                  <label className="sr-only" htmlFor="catalog-category">
+                    Categoría
+                  </label>
+                  <select
+                    id="catalog-category"
+                    name="c"
+                    defaultValue={category ?? ""}
+                    className="h-11 min-w-0 rounded-lg border border-input bg-card px-3 text-sm text-foreground"
+                  >
+                    <option value="">Todas las categorías</option>
+                    {categories.map((categoryOption) => (
+                      <option key={categoryOption.slug} value={categoryOption.slug}>
+                        {categoryOption.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="submit"
+                    className="min-h-11 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    Aplicar
+                  </button>
+                </form>
+
+                <nav
+                  aria-label="Categorías"
+                  className="-mx-4 hidden overflow-x-auto px-4 sm:block"
+                >
+                  <ul className="flex w-max gap-2 pb-1">
+                    <li>
                       <Link
-                        href={catalogHref(storeSlug, {
-                          category: categoryOption.slug,
-                          tag,
-                          query,
-                        })}
+                        href={catalogHref(storeSlug, { tag, query })}
                         className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${
-                          category === categoryOption.slug
+                          !category
                             ? "border-border bg-foreground text-background"
                             : "border-border"
                         }`}
                       >
-                        {categoryOption.name}
+                        Todos
                       </Link>
                     </li>
-                  ))}
-                </ul>
-              </nav>
+                    {categories.map((categoryOption) => (
+                      <li key={categoryOption.slug}>
+                        <Link
+                          href={catalogHref(storeSlug, {
+                            category: categoryOption.slug,
+                            tag,
+                            query,
+                          })}
+                          className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${
+                            category === categoryOption.slug
+                              ? "border-border bg-foreground text-background"
+                              : "border-border"
+                          }`}
+                        >
+                          {categoryOption.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </>
             ) : null}
 
             {tags.length > 0 ? (
