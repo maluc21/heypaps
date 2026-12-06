@@ -281,6 +281,24 @@ export function ProductEditorForm({
             >
               {saving ? "Guardando…" : "Guardar"}
             </Button>
+            {storeSlug ? (
+              <Button
+                render={
+                  <Link
+                    href={`/cat/${storeSlug}/${product.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
+                variant="outline"
+                className="hidden gap-2 bg-white px-3 lg:inline-flex"
+                aria-label={`Abrir ${product.name} en el catálogo público`}
+                title="Abrir producto público en una pestaña nueva"
+              >
+                <ExternalLink className="size-4" aria-hidden="true" />
+                <span>Ver en catálogo</span>
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -341,7 +359,7 @@ export function ProductEditorForm({
                       />
                     }
                     variant="outline"
-                    className="h-11 w-full min-w-0 gap-2 bg-white px-3 text-sm sm:h-10 sm:w-44 lg:h-10"
+                    className="h-11 w-full min-w-0 gap-2 bg-white px-3 text-sm sm:h-10 sm:w-44 lg:hidden"
                     aria-label={`Abrir ${product.name} en el catálogo público`}
                     title="Abrir producto público en una pestaña nueva"
                   >
