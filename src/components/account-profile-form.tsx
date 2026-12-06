@@ -36,7 +36,7 @@ export function AccountProfileForm({
     <Card>
       <CardHeader>
         <CardTitle>Perfil de usuario</CardTitle>
-        <CardDescription>Información personal del administrador de la cuenta.</CardDescription>
+        <CardDescription>Información del administrador de la cuenta.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">

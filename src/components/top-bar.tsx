@@ -72,8 +72,8 @@ export function TopBar({ storeName }: { storeName: string }) {
           aria-current={pathname === "/mi-cuenta" ? "page" : undefined}
           className={`col-start-2 flex items-center justify-self-end gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors sm:col-start-3 sm:gap-2 sm:px-3 ${
             pathname === "/mi-cuenta"
-              ? "bg-muted text-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              ? "bg-[#f5f5f5] text-foreground"
+              : "text-muted-foreground hover:bg-[#f5f5f5] hover:text-foreground"
           }`}
         >
           <UserRound className="size-4 shrink-0" aria-hidden="true" />

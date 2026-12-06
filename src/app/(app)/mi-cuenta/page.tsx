@@ -2,9 +2,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AccountProfileForm } from "@/components/account-profile-form";
+import { Sparkles } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -121,9 +124,22 @@ async function getAccountPlanCard(
     <Card>
       <CardHeader>
         <CardTitle>Tu plan</CardTitle>
-        <CardDescription>
-          Plan {store.plan_code === "pro" ? "Pro" : "Gratis"} · {store.name}
-        </CardDescription>
+        <CardAction>
+          <Badge
+            variant="outline"
+            className={`h-8 gap-1.5 px-3.5 text-sm font-bold ${
+              store.plan_code === "pro"
+                ? "border-green-700/30 bg-[#80EF80] text-green-950"
+                : "border-foreground bg-foreground text-background"
+            }`}
+          >
+            {store.plan_code === "pro" ? (
+              <Sparkles aria-hidden="true" className="size-4!" />
+            ) : null}
+            {store.plan_code === "pro" ? "Pro" : "Gratis"}
+          </Badge>
+        </CardAction>
+        <CardDescription>{store.name}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         <UsageMeter
@@ -132,7 +148,7 @@ async function getAccountPlanCard(
           percent={productsPercent}
         />
         <UsageMeter
-          label={`Imágenes (máx. ${plan.max_images_per_product} por producto)`}
+          label={`Imágenes (máx. ${plan.max_images_per_product}/producto)`}
           value={`${imagesUsed} de ${imagesAllowed}`}
           percent={imagesPercent}
         />

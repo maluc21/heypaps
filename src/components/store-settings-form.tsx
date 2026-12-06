@@ -767,7 +767,7 @@ export function StoreSettingsForm({ store, role }: Props) {
               <div key={platform.key} className="space-y-2">
                 <Label htmlFor={`social-${platform.key}`}>{platform.label}</Label>
                 <div className="flex gap-2 items-center">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f7f7f7] text-foreground">
                     <SocialIcon platform={platform.key} className="size-4" />
                   </span>
                   <Input
