@@ -289,7 +289,7 @@ export function ProductEditorForm({
             <CardHeader className="items-center gap-3 has-data-[slot=card-action]:grid-cols-1 sm:gap-2 sm:has-data-[slot=card-action]:grid-cols-[1fr_auto]">
               <CardTitle className="min-w-0 wrap-break-word">{name}</CardTitle>
               <CardAction className="col-start-1 row-span-1 row-start-2 grid w-full grid-cols-[repeat(auto-fit,minmax(0,1fr))] items-stretch gap-2 justify-self-stretch sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:self-center sm:justify-self-end">
-                <div className="min-w-0 sm:w-36 sm:max-w-full">
+                <div className="min-w-0 sm:w-44 sm:max-w-full">
                   <Label htmlFor="product-status-desktop" className="sr-only">
                     Estado del producto
                   </Label>
@@ -317,7 +317,7 @@ export function ProductEditorForm({
                       <SelectTrigger
                         id="product-status-desktop"
                         aria-label="Estado del producto"
-                        className="h-10 w-36 max-w-full"
+                        className="w-full max-w-full text-sm data-[size=default]:sm:h-10 data-[size=default]:lg:h-10"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -341,7 +341,7 @@ export function ProductEditorForm({
                       />
                     }
                     variant="outline"
-                    className="h-11 w-full min-w-0 gap-1.5 bg-white px-2 text-sm sm:h-10 sm:w-auto sm:text-xs"
+                    className="h-11 w-full min-w-0 gap-2 bg-white px-3 text-sm sm:h-10 sm:w-44 lg:h-10"
                     aria-label={`Abrir ${product.name} en el catálogo público`}
                     title="Abrir producto público en una pestaña nueva"
                   >

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
@@ -69,15 +70,25 @@ export function InventoryModeOptions({
                       onChange={() => onChange(option.value)}
                       className="peer sr-only"
                     />
-                    <span className="block h-full rounded-xl border border-border bg-white p-3 transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
-                      <span className="block text-sm font-semibold leading-tight">
-                        {option.title}
+                    <span className="flex h-full items-start gap-2 rounded-xl border border-border bg-white p-3 transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold leading-tight">
+                          {option.title}
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {option.value === "variants" && variantDescription
+                            ? variantDescription
+                            : option.description}
+                        </span>
                       </span>
-                      <span className="mt-1 block text-xs text-muted-foreground">
-                        {option.value === "variants" && variantDescription
-                          ? variantDescription
-                          : option.description}
-                      </span>
+                      {value === option.value ? (
+                        <span
+                          aria-hidden="true"
+                          className="grid size-6 shrink-0 place-items-center rounded-full bg-green-600 text-white"
+                        >
+                          <Check className="size-4" strokeWidth={3} />
+                        </span>
+                      ) : null}
                     </span>
                   </label>
                 );

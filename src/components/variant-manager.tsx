@@ -666,6 +666,7 @@ function VariantForm({
           <div className="flex items-center gap-2">
             <Switch
               id="variant-show-price"
+              className="data-unchecked:border-transparent"
               checked={showPrice}
               disabled={pricingMode === "REQUEST_ALL"}
               onCheckedChange={setShowPrice}
@@ -700,6 +701,7 @@ function VariantForm({
           <div className="flex items-center gap-2">
             <Switch
               id="variant-show-discount"
+              className="data-unchecked:border-transparent"
               checked={showDiscount}
               onCheckedChange={(checked) => {
                 setShowDiscount(checked);
@@ -763,6 +765,7 @@ function VariantForm({
           <div className="flex items-center gap-2">
             <Switch
               id="variant-inventory-mode"
+              className="data-unchecked:border-transparent"
               checked={!form.madeToOrder}
               onCheckedChange={(checked) => setForm({ ...form, madeToOrder: !checked })}
             />
@@ -812,6 +815,7 @@ function VariantForm({
           <div className="flex items-center gap-2">
             <Switch
               id="variant-show-sku"
+              className="data-unchecked:border-transparent"
               checked={showSku}
               onCheckedChange={(checked) => {
                 setShowSku(checked);

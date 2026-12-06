@@ -335,7 +335,7 @@ export function ProductsTable({
                           {tag ? (
                             <Badge
                               variant="outline"
-                              className="gap-1.5 border-border bg-[#efefeb] text-[#181818]"
+                              className="gap-1.5 border-border bg-white text-[#181818]"
                             >
                               <span
                                 className="size-2 shrink-0 rounded-full bg-[#181818]/20"

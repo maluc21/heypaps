@@ -25,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TriangleAlert } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import { StoreLogoManager } from "@/components/store-logo-manager";
 import { SocialIcon, type SocialPlatform as SocialPlatformKey } from "@/components/social-icons";
 import {
@@ -416,7 +416,7 @@ export function StoreSettingsForm({ store, role }: Props) {
           <CardTitle>Tu Catálogo</CardTitle>
           <CardDescription>
             {isOwner
-              ? "Estos datos aparecen en tu catálogo público."
+              ? "Datos visibles en catálogo publicado"
               : "Solo el dueño de la tienda puede cambiar estos datos."}
           </CardDescription>
         </CardHeader>
@@ -661,8 +661,16 @@ export function StoreSettingsForm({ store, role }: Props) {
                     }}
                     className="peer sr-only"
                   />
-                  <span className="flex min-h-14 items-center rounded-xl border border-border bg-white p-3 text-sm font-medium transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
-                    {option.title}
+                  <span className="flex min-h-14 items-center gap-2 rounded-xl border border-border bg-white p-3 text-sm font-medium transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                    <span className="min-w-0 flex-1">{option.title}</span>
+                    {pricingMode === option.value ? (
+                      <span
+                        aria-hidden="true"
+                        className="grid size-6 shrink-0 place-items-center rounded-full bg-green-600 text-white"
+                      >
+                        <Check className="size-4" strokeWidth={3} />
+                      </span>
+                    ) : null}
                   </span>
                 </label>
               ))}

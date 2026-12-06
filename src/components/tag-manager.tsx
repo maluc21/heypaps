@@ -309,10 +309,10 @@ export function TagManager({ storeId, tags }: Props) {
                     ? color === option
                     : activeColorTag?.color === option
                 }
-                className="grid size-14 place-items-center rounded-full border-2 border-transparent transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-border"
+                className="grid size-12 place-items-center rounded-full border-2 border-transparent transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-border"
               >
                 <span
-                  className="size-9 rounded-full"
+                  className="size-7 rounded-full"
                   style={{ backgroundColor: option }}
                   aria-hidden="true"
                 />
@@ -325,9 +325,9 @@ export function TagManager({ storeId, tags }: Props) {
               aria-pressed={
                 colorPickerTarget === null ? color === null : activeColorTag?.color === null
               }
-              className="grid size-14 place-items-center rounded-full border-2 border-transparent text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-border"
+              className="grid size-12 place-items-center rounded-full border-2 border-transparent text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-border"
             >
-              <CircleOff className="size-8" aria-hidden="true" />
+              <CircleOff className="size-6" aria-hidden="true" />
             </button>
           </div>
         </DialogContent>
@@ -355,7 +355,7 @@ function ColorSelector({
       onClick={onClick}
     >
       <span
-        className="grid size-7 place-items-center rounded-full border border-border"
+        className="grid size-6 place-items-center rounded-full border border-border"
         style={color ? { backgroundColor: color } : undefined}
         aria-hidden="true"
       >
