@@ -41,7 +41,7 @@ export function InventoryModeOptions({
   const switchId = `${idPrefix}-enabled`;
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-3">
+    <div className="space-y-3 rounded-xl border border-border bg-white p-3">
       <div className="flex items-center gap-2">
         <Switch
           id={switchId}

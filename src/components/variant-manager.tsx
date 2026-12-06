@@ -659,7 +659,7 @@ function VariantForm({
         ) : null}
       </div>
 
-      <div className="space-y-4 rounded-lg border border-border bg-background p-3">
+      <div className="space-y-4 rounded-lg border border-border bg-white p-3">
         <p className="text-sm font-semibold">Opcionales</p>
         {/* Precio toggle */}
         <div className="space-y-2">
