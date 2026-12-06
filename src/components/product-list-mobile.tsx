@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/utils";
-import { Barcode, Boxes, Edit, ExternalLink, Plus, Search } from "lucide-react";
+import { Boxes, Edit, ExternalLink, Plus, Search } from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
 
 type FilterOption = {
@@ -96,21 +96,22 @@ export function ProductListMobile({
           <Button
             type="button"
             variant="outline"
-            size="icon"
-            aria-label={filtersOpen ? "Ocultar búsqueda y filtros" : "Mostrar búsqueda y filtros"}
+            className="gap-2 px-3"
             aria-expanded={filtersOpen}
             aria-controls="mobile-product-filters"
+            title={filtersOpen ? "Ocultar búsqueda y filtros" : "Mostrar búsqueda y filtros"}
             onClick={() => setFiltersOpen((open) => !open)}
           >
             <Search aria-hidden="true" />
+            Buscar
           </Button>
           <Button
             render={<Link href="/products/nuevo" />}
-            size="icon"
-            aria-label="Nuevo producto"
-            title="Nuevo producto"
+            className="gap-2 border-primary px-3"
+            title="Agregar producto"
           >
             <Plus aria-hidden="true" />
+            Agregar
           </Button>
         </div>
       </header>
@@ -208,31 +209,37 @@ export function ProductListMobile({
       ) : (
         <div className="space-y-3">
           {filteredProducts.map((product) => {
-            const codes = getProductCodes(product);
-
             return (
-              <Card key={product.id} className="py-2">
-                <CardContent className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-1">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold leading-tight">{product.name}</h3>
-                    <p className="mt-0.5 text-sm font-medium">
+              <Card key={product.id}>
+                <CardContent className="space-y-2 px-3">
+                  <h3 className="break-words text-base font-semibold leading-tight">
+                    {product.name}
+                  </h3>
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <p className="font-medium">
                       {formatMoney(getPrice(product), currency)}
                     </p>
+                    <p className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                      <Boxes className="size-3.5 shrink-0" aria-hidden="true" />
+                      {variantsLabel(product)}
+                    </p>
                   </div>
-                  <div className="row-span-2 flex items-center gap-1">
+                  <div>
+                    <ProductStatusBadge product={product} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-1">
                     <Button
-                      size="sm"
-                      variant="ghost"
-                      className="min-h-12 gap-1.5 px-2 text-sm"
+                      variant="outline"
+                      className="w-full gap-2"
                       render={<Link href={`/products/${product.slug}`} />}
                       aria-label={`Editar ${product.name}`}
                     >
-                      <Edit className="size-6" aria-hidden="true" />
+                      <Edit className="size-4" aria-hidden="true" />
                       Editar
                     </Button>
                     <Button
-                      size="icon"
                       variant="outline"
+                      className="w-full gap-2"
                       render={
                         <Link
                           href={`/cat/${storeSlug}/${product.slug}`}
@@ -240,27 +247,12 @@ export function ProductListMobile({
                           rel="noopener noreferrer"
                         />
                       }
-                      aria-label={`Abrir ${product.name} en el catálogo público`}
+                      aria-label={`Ver ${product.name} en el catálogo público`}
                       title="Abrir producto público en una pestaña nueva"
                     >
                       <ExternalLink className="size-4" aria-hidden="true" />
+                      Ver producto
                     </Button>
-                  </div>
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                    <ProductStatusBadge product={product} />
-                    {codes.length > 0 ? (
-                      <span className="inline-flex min-w-0 items-center gap-1">
-                        <Barcode className="size-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">
-                          {codes[0]}
-                          {codes.length > 1 ? ` +${codes.length - 1}` : ""}
-                        </span>
-                      </span>
-                    ) : null}
-                    <span className="inline-flex items-center gap-1">
-                      <Boxes className="size-3.5 shrink-0" aria-hidden="true" />
-                      {inventorySummary(product)}
-                    </span>
                   </div>
                 </CardContent>
               </Card>
@@ -278,29 +270,8 @@ function getPrice(product: Product): number {
   return Math.min(...activeVariants.map((variant) => variant.final_price_cents));
 }
 
-function getProductCodes(product: Product): string[] {
-  return [...new Set(
-    product.variants
-      .map((variant) => variant.sku?.trim())
-      .filter((sku): sku is string => Boolean(sku))
-  )];
-}
-
-function inventorySummary(product: Product): string {
-  const activeVariants = product.variants.filter((variant) => variant.active);
-  if (activeVariants.length === 0) return "0 unidades";
-  if (activeVariants.every((variant) => variant.stock === null)) return "Por encargo";
-
-  const quantities = new Map<string, number>();
-  for (const variant of activeVariants) {
-    if (variant.stock === null) continue;
-    const unit = variant.stock_unit?.trim() || "unidades";
-    quantities.set(unit, (quantities.get(unit) ?? 0) + variant.stock);
-  }
-
-  const summary = [...quantities].map(([unit, quantity]) => `${quantity} ${unit}`);
-  if (activeVariants.some((variant) => variant.stock === null)) {
-    summary.push("por encargo");
-  }
-  return summary.join(" · ");
+function variantsLabel(product: Product): string {
+  const count = product.variants.filter((variant) => variant.active).length;
+  if (count === 0) return "Sin variantes";
+  return count === 1 ? "1 variante" : `${count} variantes`;
 }

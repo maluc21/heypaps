@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { ExternalLink, List, Share2 } from "lucide-react";
+import { ExternalLink, List, Plus, Share2 } from "lucide-react";
 import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
@@ -76,9 +76,11 @@ export default async function PanelPage() {
 
   return (
     <PanelShell>
-      <div className="space-y-4 p-4">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card>
+      {/* En móvil la altura se ajusta exactamente al viewport (menos TopBar y
+          BottomTabBar) para que ambas cards queden visibles sin scroll de página. */}
+      <div className="h-[calc(100dvh-3.5rem-1px-5.25rem-env(safe-area-inset-bottom))] overflow-y-auto p-3 sm:h-[calc(100dvh-4rem-1px-5.25rem-env(safe-area-inset-bottom))] lg:h-auto lg:overflow-visible lg:p-4">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+          <Card className="[--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
             <CardHeader>
               <CardTitle>Tu catálogo</CardTitle>
               <CardAction>
@@ -111,6 +113,39 @@ export default async function PanelPage() {
                 </span>
               </div>
 
+              {productCount === 0 ? (
+                <p className="rounded-lg border border-dashed border-border p-3 text-center text-sm text-muted-foreground">
+                  Tu catálogo está vacío. Agrega productos para empezar a compartir tu link.
+                </p>
+              ) : null}
+
+              <Button
+                render={<Link href="/products/nuevo" />}
+                size="lg"
+                className="w-full justify-center gap-2 font-semibold"
+              >
+                <Plus className="size-5" aria-hidden="true" />
+                Agregar producto
+              </Button>
+              <Button
+                render={<Link href="/products" />}
+                variant="outline"
+                className="w-full gap-2"
+              >
+                <List className="size-4" aria-hidden="true" />
+                Productos
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="[--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
+            <CardHeader>
+              <CardTitle>Promover</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">
+                /cat/{store.slug}
+              </p>
               <Button
                 render={
                   <Link
@@ -125,32 +160,6 @@ export default async function PanelPage() {
                 <ExternalLink className="size-5" aria-hidden="true" />
                 Ver catálogo
               </Button>
-
-              {productCount === 0 ? (
-                <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-                  Tu catálogo está vacío. Agrega productos para empezar a compartir tu link.
-                </p>
-              ) : (
-                <Button
-                  render={<Link href="/products" />}
-                  variant="outline"
-                  className="w-full gap-2"
-                >
-                  <List className="size-4" aria-hidden="true" />
-                  Productos
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Link</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">
-                /cat/{store.slug}
-              </p>
               <CopyPublicLinkButton path={`/cat/${store.slug}`} />
               <Button
                 render={<Link href="/ajustes" />}

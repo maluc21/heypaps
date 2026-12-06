@@ -185,10 +185,10 @@ export function ProductsTable({
           <p>No hay productos todavía. Crea tu primero para publicar tu catálogo.</p>
           <Button
             render={<Link href="/products/nuevo" />}
-            className="h-11 px-5 lg:h-11 lg:w-40"
+            className="h-11 px-5 lg:h-11"
           >
             <PackagePlus className="size-5" aria-hidden="true" />
-            Nuevo producto
+            Agregar producto
           </Button>
         </div>
       ) : (
@@ -206,10 +206,10 @@ export function ProductsTable({
               />
               <Button
                 render={<Link href="/products/nuevo" />}
-                className="h-11 shrink-0 gap-2 px-5 lg:h-11 lg:w-40"
+                className="h-11 shrink-0 gap-2 px-5 lg:h-11"
               >
                 <PackagePlus className="size-5" aria-hidden="true" />
-                Nuevo producto
+                Agregar producto
               </Button>
             </div>
             <div className="grid grid-cols-3 gap-2">
