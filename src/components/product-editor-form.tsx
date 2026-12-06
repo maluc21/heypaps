@@ -257,24 +257,6 @@ export function ProductEditorForm({
             Editar producto
           </h2>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            {storeSlug ? (
-              <Button
-                render={
-                  <Link
-                    href={`/cat/${storeSlug}/${product.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
-                variant="outline"
-                className="h-9 gap-1.5 px-2 text-xs"
-                aria-label={`Abrir ${product.name} en el catálogo público`}
-                title="Abrir producto público en una pestaña nueva"
-              >
-                <ExternalLink className="size-4" aria-hidden="true" />
-                <span>Ver catálogo</span>
-              </Button>
-            ) : null}
             <Button
               onClick={save}
               disabled={saving}
@@ -287,10 +269,10 @@ export function ProductEditorForm({
 
         <div className="space-y-4 lg:col-start-1 lg:row-start-2">
           <Card>
-            <CardHeader className="items-center gap-2">
+            <CardHeader className="items-center gap-3 has-data-[slot=card-action]:grid-cols-1 sm:gap-2 sm:has-data-[slot=card-action]:grid-cols-[1fr_auto]">
               <CardTitle className="min-w-0 wrap-break-word">{name}</CardTitle>
-              <CardAction className="flex flex-wrap items-center justify-end gap-2 self-center">
-                <div className="w-36 max-w-full">
+              <CardAction className="col-start-1 row-span-1 row-start-2 grid w-full grid-cols-[repeat(auto-fit,minmax(0,1fr))] items-stretch gap-2 justify-self-stretch sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:self-center sm:justify-self-end">
+                <div className="min-w-0 sm:w-36 sm:max-w-full">
                   <Label htmlFor="product-status-desktop" className="sr-only">
                     Estado del producto
                   </Label>
@@ -301,7 +283,7 @@ export function ProductEditorForm({
                       setProductStatus(event.target.value as ProductStatus)
                     }
                     aria-label="Estado del producto"
-                    className="h-10 w-36 max-w-full rounded-md border border-input bg-background px-2 text-sm sm:hidden"
+                    className="h-11 w-full min-w-0 rounded-md border border-input bg-white px-2 text-sm sm:hidden"
                   >
                     <option value="available">🟢 Disponible</option>
                     <option value="unavailable">🔴 No disponible</option>
@@ -342,7 +324,7 @@ export function ProductEditorForm({
                       />
                     }
                     variant="outline"
-                    className="h-10 gap-1.5 px-2 text-xs"
+                    className="h-11 w-full min-w-0 gap-1.5 bg-white px-2 text-sm sm:h-10 sm:w-auto sm:text-xs"
                     aria-label={`Abrir ${product.name} en el catálogo público`}
                     title="Abrir producto público en una pestaña nueva"
                   >
@@ -375,7 +357,7 @@ export function ProductEditorForm({
                       onChange={() => setShowPrice(true)}
                       className="peer sr-only"
                     />
-                    <span className="flex min-h-14 items-center gap-2 rounded-xl border border-border p-3 transition-colors peer-checked:border-border peer-checked:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                    <span className="flex min-h-14 items-center gap-2 rounded-xl border border-border p-3 transition-colors peer-checked:border-border peer-checked:bg-background peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                       <DollarSign
                         className="size-5 shrink-0 text-muted-foreground"
                         aria-hidden="true"
@@ -407,7 +389,7 @@ export function ProductEditorForm({
                       onChange={() => setShowPrice(false)}
                       className="peer sr-only"
                     />
-                    <span className="flex min-h-14 items-center gap-2 rounded-xl border border-border p-3 transition-colors peer-checked:border-border peer-checked:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                    <span className="flex min-h-14 items-center gap-2 rounded-xl border border-border p-3 transition-colors peer-checked:border-border peer-checked:bg-background peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                       <MessageCircle
                         className="size-5 shrink-0 text-muted-foreground"
                         aria-hidden="true"
@@ -467,7 +449,7 @@ export function ProductEditorForm({
                   id="category"
                   value={categoryId}
                   onChange={(e) => void changeCategory(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   <option value="">Sin categoría</option>
                   {categories.map((c) => (
@@ -483,7 +465,7 @@ export function ProductEditorForm({
                   id="tag"
                   value={tagId}
                   onChange={(e) => void changeTag(e.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   <option value="">Sin etiqueta</option>
                   {tags.map((t) => (

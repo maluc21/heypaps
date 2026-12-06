@@ -137,7 +137,7 @@ export function ProductListMobile({
               aria-label="Filtrar por categoría"
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
-              className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-11 w-full min-w-0 rounded-md border border-input bg-white px-3 text-sm"
             >
               <option value="">Todas las categorías</option>
               {categories.map((category) => (
@@ -154,7 +154,7 @@ export function ProductListMobile({
               aria-label="Filtrar por etiqueta"
               value={tagId}
               onChange={(event) => setTagId(event.target.value)}
-              className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-11 w-full min-w-0 rounded-md border border-input bg-white px-3 text-sm"
             >
               <option value="">Todas las etiquetas</option>
               {tags.map((tag) => (
@@ -171,7 +171,7 @@ export function ProductListMobile({
               aria-label="Filtrar por estado"
               value={status}
               onChange={(event) => setStatus(event.target.value as StatusFilter)}
-              className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-11 w-full min-w-0 rounded-md border border-input bg-white px-3 text-sm"
             >
               <option value="all">Todos los estados</option>
               <option value="visible">Visibles</option>

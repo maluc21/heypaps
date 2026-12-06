@@ -198,24 +198,24 @@ export function VariantManager({ productId, productVersion, currency, variants, 
                 className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2 sm:block">
+                    <p className="hidden text-xs font-semibold text-muted-foreground sm:block">
                       Variante {index + 1}
+                    </p>
+                    <p className="min-w-0 truncate text-sm font-bold">
+                      {variantLabel(variant.attributes)}
                     </p>
                     <Badge
                       className={
                         variant.active
-                          ? "sm:hidden bg-[#80EF80]"
-                          : "sm:hidden"
+                          ? "shrink-0 sm:hidden bg-[#80EF80]"
+                          : "shrink-0 sm:hidden"
                       }
                       variant={variant.active ? "default" : "secondary"}
                     >
                       {variant.active ? "Activa" : "Inactiva"}
                     </Badge>
                   </div>
-                  <p className="truncate text-sm font-bold">
-                    {variantLabel(variant.attributes)}
-                  </p>
                   <p className="text-xs text-muted-foreground">
                     {formatMoney(variant.final_price_cents, currency)}
                     {variant.final_price_cents !== variant.price_cents ? (
@@ -492,7 +492,7 @@ function VariantForm({
                   setType(event.target.value as AttributeTypeKey);
                 }
               }}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
             >
               <option value="" disabled>
                 Seleccionar Tipo
@@ -535,7 +535,7 @@ function VariantForm({
                 id="variant-value"
                 value=""
                 disabled
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-muted-foreground"
+                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-muted-foreground"
               >
                 <option value="">
                   Seleccionar Valor
@@ -549,7 +549,7 @@ function VariantForm({
                 id="variant-value"
                 value={pair.value}
                 onChange={(event) => setValue(event.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
               >
                 <option value="" disabled>
                   Seleccionar color
@@ -583,7 +583,7 @@ function VariantForm({
                   id="variant-weight-unit"
                   value={pair.unit ?? "kg"}
                   onChange={(event) => setUnit(event.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   {WEIGHT_UNITS.map((unit) => (
                     <option key={unit} value={unit}>
@@ -600,7 +600,7 @@ function VariantForm({
                 id="variant-value"
                 value={pair.value}
                 onChange={(event) => setValue(event.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
               >
                 <option value="" disabled>
                   Seleccionar valor
@@ -642,7 +642,7 @@ function VariantForm({
                   id="variant-size-unit"
                   value={pair.unit ?? "cm"}
                   onChange={(event) => setUnit(event.target.value)}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   {SIZE_UNITS.map((unit) => (
                     <option key={unit} value={unit}>
@@ -726,7 +726,7 @@ function VariantForm({
                   onChange={(e) =>
                     setForm({ ...form, discountType: e.target.value as DiscountType, discountValue: "" })
                   }
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
                   <option value="percent">Porcentaje (%)</option>
                   <option value="fixed">Fijo</option>

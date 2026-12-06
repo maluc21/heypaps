@@ -450,7 +450,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                     whatsapp: whatsappNumber ? `${dialCode}${whatsappNumber}` : "",
                   });
                 }}
-                className="min-h-11 min-w-0 rounded-md border border-input bg-background px-2 text-base"
+                className="min-h-11 min-w-0 rounded-md border border-input bg-white px-2 text-base"
               >
                 {PHONE_COUNTRIES.map((item, index) => (
                   <option key={`${item.name}-${index}`} value={item.dialCode}>
@@ -547,7 +547,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                 setCurrency(v);
                 persist({ currency: v });
               }}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+              className="min-h-11 w-full rounded-md border border-input bg-white px-3 text-base"
             >
               {CURRENCIES.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -568,7 +568,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                 setSecondaryCurrency(v);
                 persist({ secondaryCurrency: v });
               }}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+              className="min-h-11 w-full rounded-md border border-input bg-white px-3 text-base"
             >
               <option value="">Ninguna</option>
               {CURRENCIES.filter((c) => c.code !== currency).map((c) => (
@@ -670,7 +670,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                   setCountry(v);
                   persist({ country: v });
                 }}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+                className="min-h-11 w-full rounded-md border border-input bg-white px-3 text-base"
               >
                 {!country ? <option value="">Selecciona un país</option> : null}
                 {country && !PHONE_COUNTRIES.some((item) => item.name === country) ? (

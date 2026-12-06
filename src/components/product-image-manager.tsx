@@ -106,7 +106,7 @@ export function ProductImageManager({
                 onClick={() => handleRemove(filePath)}
                 aria-label={`Eliminar imagen ${index + 1}`}
                 title={`Eliminar imagen ${index + 1}`}
-                className="h-9 w-full gap-1 rounded-none border-t border-border px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="h-9 w-full gap-1 rounded-none border-0 border-t border-border bg-clip-border px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="size-3.5" />
                 Eliminar

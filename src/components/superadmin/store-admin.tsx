@@ -137,7 +137,7 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
                         value={store.plan_code}
                         disabled={busyId === store.id}
                         onChange={(e) => void changePlan(store, e.target.value)}
-                        className="rounded-md border border-input bg-background px-2 py-1 text-sm"
+                        className="rounded-md border border-input bg-white px-2 py-1 text-sm"
                       >
                         {initial.plans.map((plan) => (
                           <option key={plan.plan_code} value={plan.plan_code}>

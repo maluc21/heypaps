@@ -157,7 +157,7 @@ export function NewProductForm({
                 id="new-category"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
               >
                 <option value="">Sin categoría</option>
                 {categories.map((c) => (
@@ -174,7 +174,7 @@ export function NewProductForm({
                 id="new-tag"
                 value={tagId}
                 onChange={(e) => setTagId(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
               >
                 <option value="">Sin etiqueta</option>
                 {tags.map((t) => (
