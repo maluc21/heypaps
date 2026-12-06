@@ -2,6 +2,7 @@
 
 import { createServerClient } from "@/lib/supabase/server";
 import { invalidateProductCatalog, invalidateProductCatalogs } from "@/lib/catalog-cache";
+import { firstError, productUpdateSchema } from "@/lib/validation";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,6 +27,8 @@ export async function updateProduct(
   },
 ): Promise<ProductResult> {
   if (!UUID_RE.test(productId)) return { error: "Producto inválido." };
+  const invalid = firstError(productUpdateSchema, updates);
+  if (invalid) return { error: invalid };
 
   // null = conservar el valor actual (semántica parcial de update_product, migración 0005).
   // Nunca enviar valores por defecto: sobrescribirían imágenes, banderas y posición.

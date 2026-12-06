@@ -1,0 +1,94 @@
+/**
+ * Validación de entrada de las acciones de servidor (zod).
+ *
+ * El cliente ya limita estos campos, pero una acción de servidor es un endpoint
+ * público para cualquier usuario con sesión: sin tope, un nombre de 5 MB se
+ * guarda, se cachea y se sirve en el catálogo. Estos esquemas fijan topes
+ * razonables y devuelven un mensaje legible para el usuario.
+ */
+
+import { z } from "zod";
+
+export const MAX_NAME = 120;
+export const MAX_DESCRIPTION = 2000;
+export const MAX_SHORT = 120;
+
+const name = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} es obligatorio.`)
+    .max(MAX_NAME, `${label} admite hasta ${MAX_NAME} caracteres.`);
+
+const description = z
+  .string()
+  .max(MAX_DESCRIPTION, `La descripción admite hasta ${MAX_DESCRIPTION} caracteres.`);
+
+const shortText = (label: string) =>
+  z.string().max(MAX_SHORT, `${label} admite hasta ${MAX_SHORT} caracteres.`);
+
+/** Código de moneda ISO 4217 (HNL, USD…). */
+const currency = z.string().regex(/^[A-Z]{3}$/, "La moneda debe ser un código de 3 letras.");
+
+/** Usuario de una red social: sin barras, espacios ni signos que cambien la URL. */
+const socialHandle = z
+  .string()
+  .max(60, "El usuario de la red social admite hasta 60 caracteres.")
+  .regex(/^[\p{L}\p{N}._@-]+$/u, "El usuario de la red social tiene caracteres no válidos.");
+
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "El color debe ser hexadecimal (#RRGGBB).");
+
+export const storeSettingsSchema = z.object({
+  name: name("El nombre de la tienda"),
+  description: description.nullish(),
+  whatsapp: z.string().max(25, "El WhatsApp es demasiado largo.").nullish(),
+  currency: currency.optional(),
+  secondaryCurrency: currency.nullish(),
+  fxRate: z
+    .number()
+    .finite("La tasa de cambio no es válida.")
+    .positive("La tasa de cambio debe ser mayor que cero.")
+    .max(1_000_000, "La tasa de cambio es demasiado grande.")
+    .nullish(),
+  socialLinks: z.record(z.string().max(30), socialHandle).nullish(),
+  pricingMode: z.enum(["SHOW_ALL", "REQUEST_ALL", "CUSTOM"]).nullish(),
+  address: shortText("La dirección").nullish(),
+  city: shortText("La ciudad").nullish(),
+  country: shortText("El país").nullish(),
+  email: z.union([z.literal(""), z.email("El correo no es válido.").max(254)]).nullish(),
+});
+
+export const newStoreSchema = z.object({
+  name: name("El nombre de la tienda"),
+  description: description,
+  whatsapp: z.string().max(25, "El WhatsApp es demasiado largo."),
+  currency: currency,
+});
+
+export const categorySchema = z.object({
+  name: name("El nombre de la categoría"),
+  slug: z.string().max(MAX_NAME, "El identificador es demasiado largo."),
+});
+
+export const tagSchema = z.object({
+  name: name("El nombre de la etiqueta"),
+  color: hexColor.nullish().or(z.literal("")),
+});
+
+export const productUpdateSchema = z.object({
+  name: name("El nombre del producto").optional(),
+  description: description.optional(),
+  position: z.number().int().min(0).max(1_000_000).optional(),
+  images: z.array(z.string().max(500)).max(100, "Demasiadas imágenes.").optional(),
+});
+
+export const firstProductSchema = z.object({
+  name: name("El nombre del producto"),
+});
+
+/** Primer mensaje de error de un esquema, o null si los datos son válidos. */
+export function firstError(schema: z.ZodType, data: unknown): string | null {
+  const result = schema.safeParse(data);
+  if (result.success) return null;
+  return result.error.issues[0]?.message ?? "Datos no válidos.";
+}

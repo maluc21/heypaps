@@ -1,9 +1,9 @@
 /**
  * POST /api/upload-delete
  *
- * Borra una imagen: quita el archivo del DAM, purga la caché del CDN (borrar el
- * archivo no purga la caché), despeja las referencias del producto y descuenta
- * los bytes de la cuota de la tienda (plan §6.2, tarea 3.4).
+ * Borra una imagen: despeja las referencias del producto, descuenta los bytes de
+ * la cuota y borra el registro; después quita el archivo del DAM y purga la caché
+ * del CDN (borrar el archivo no purga la caché). Plan §6.2, tarea 3.4.
  */
 
 import { NextResponse } from "next/server";
@@ -84,18 +84,10 @@ export async function POST(request: Request) {
 
   const fileId = (registro as { file_id?: string }).file_id ?? "";
 
-  // Primero el DAM: si esto falla, la referencia sigue intacta y se puede
-  // reintentar sin dejar el producto apuntando a una imagen inexistente.
-  try {
-    await deleteFile(fileId, privateKey);
-    await purgeCache(imageKitUrl(filePath), privateKey);
-  } catch {
-    return NextResponse.json(
-      { error: "No se pudo borrar la imagen del DAM." },
-      { status: 502 },
-    );
-  }
-
+  // Primero la base, después el DAM. Si el orden fuera el inverso, un fallo entre
+  // los dos pasos dejaría al producto apuntando a una imagen ya borrada (imagen
+  // rota en el catálogo público). Así el peor caso es un archivo huérfano en el
+  // DAM, que el cron de limpieza barre pasada la hora de gracia.
   if (productId) {
     const { error: removeError } = await supabase.rpc("remove_product_image", {
       p_store_id: storeId,
@@ -127,6 +119,17 @@ export async function POST(request: Request) {
     );
   }
 
+  // Ya sin referencias ni registro. Si el DAM falla, no se le devuelve el error al
+  // usuario (la imagen ya no existe para él): el archivo queda sin registrar y el
+  // cron lo borra.
+  let damCleaned = true;
+  try {
+    await deleteFile(fileId, privateKey);
+    await purgeCache(imageKitUrl(filePath), privateKey);
+  } catch {
+    damCleaned = false;
+  }
+
   const freedBytes = Number((registro as { bytes?: number }).bytes ?? 0);
-  return NextResponse.json({ ok: true, fileId, filePath, freedBytes });
+  return NextResponse.json({ ok: true, fileId, filePath, freedBytes, damCleaned });
 }

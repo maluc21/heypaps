@@ -1,9 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { getPrivateKey, listFiles, deleteFile } from "@/lib/imagekit-admin";
+import { getPrivateKey, listFiles, listFolders, deleteFile } from "@/lib/imagekit-admin";
+import { isStaleOrphan, mapLimit, parseScan, unknownStoreFolders } from "@/lib/dam-cleanup";
 
-const ONE_HOUR_MS = 60 * 60 * 1000;
+/** Con cientos de carpetas el barrido tarda: 60 s es el máximo en todos los planes. */
+export const maxDuration = 60;
+
+const CONCURRENCY = 6;
 
 export async function GET(request: Request) {
   // Fail-closed: sin CRON_SECRET el endpoint no corre. Antes, con la variable ausente
@@ -29,49 +33,79 @@ export async function GET(request: Request) {
   }
 
   // service_role no tiene acceso a las tablas de negocio: el registro de archivos
-  // llega por una RPC propia (migración 0041). Si falla, se aborta: con una lista
-  // de registrados vacía por error, todo archivo de más de una hora parecería huérfano.
+  // llega por una RPC propia (migraciones 0041 y 0043). Si falla o la respuesta no
+  // se reconoce, se aborta: con una lista de registrados vacía por error, todo
+  // archivo de más de una hora parecería huérfano.
   const admin = getAdminClient();
-  const { data: scan, error: scanError } = await admin.rpc("cleanup_scan");
+  const { data: rawScan, error: scanError } = await admin.rpc("cleanup_scan");
+  const scan = scanError ? null : parseScan(rawScan);
 
-  if (scanError || !Array.isArray(scan)) {
+  if (!scan) {
     return NextResponse.json(
       { error: scanError?.message ?? "No se pudo leer el registro de archivos." },
       { status: 500 },
     );
   }
 
+  const now = Date.now();
   let scanned = 0;
   let deleted = 0;
   const errors: string[] = [];
 
-  for (const store of scan as Array<{ store_id: string; file_ids: string[] }>) {
-    const storeId = String(store.store_id);
-    const prefix = `/stores/${storeId}/`;
-
+  /** Borra los huérfanos de una carpeta; `registered` vacío = nada es legítimo ahí. */
+  async function sweepFolder(folder: string, registered: Set<string>) {
     let files;
     try {
-      files = await listFiles(prefix, privateKey);
+      files = await listFiles(folder, privateKey!);
     } catch (err) {
-      errors.push(`list ${storeId}: ${(err as Error).message}`);
-      continue;
+      errors.push(`list ${folder}: ${(err as Error).message}`);
+      return;
     }
-
-    const registeredIds = new Set((store.file_ids ?? []).map(String));
-
     for (const file of files) {
-      if (!file.fileId) continue;
-      if (registeredIds.has(file.fileId)) continue;
-      if (!file.createdAt) continue;
-      const age = Date.now() - new Date(file.createdAt).getTime();
-      if (age < ONE_HOUR_MS) continue; // gracia para subidas en curso
-
+      if (!isStaleOrphan(file, registered, now)) continue;
       scanned++;
-      const ok = await deleteFile(file.fileId, privateKey).catch(() => false);
+      const ok = await deleteFile(file.fileId, privateKey!).catch(() => false);
       if (ok) deleted++;
       else errors.push(`delete ${file.fileId}`);
     }
   }
 
-  return NextResponse.json({ scanned, deleted, errors });
+  // 1. Carpetas de las tiendas activas: se conserva lo que la base registró.
+  await mapLimit(scan.stores, CONCURRENCY, (store) =>
+    sweepFolder(`/stores/${store.storeId}/`, store.fileIds),
+  );
+
+  // 2. Carpetas de /stores/ que no son de ninguna tienda (restos de pruebas, subidas a
+  //    carpetas inventadas con una firma válida y nunca confirmadas). Las de tiendas
+  //    borradas sí son un id conocido y no se tocan.
+  let strayFolders: string[] = [];
+  try {
+    strayFolders = unknownStoreFolders(await listFolders("/stores/", privateKey), scan.knownStoreIds);
+  } catch (err) {
+    errors.push(`list /stores/: ${(err as Error).message}`);
+  }
+  await mapLimit(strayFolders, CONCURRENCY, (name) =>
+    sweepFolder(`/stores/${name}/`, new Set()),
+  );
+
+  // 3. Archivos sueltos directamente en /stores/.
+  await sweepFolder("/stores/", new Set());
+
+  // 4. Carpetas fuera de /stores/: solo se informan. En la raíz del DAM hay también
+  //    material que no es de las tiendas (muestras de ImageKit, semillas) y no se borra
+  //    nada que no sea claramente de la aplicación.
+  let unmanagedFolders: string[] = [];
+  try {
+    unmanagedFolders = (await listFolders("/", privateKey)).filter((n) => n !== "stores");
+  } catch (err) {
+    errors.push(`list /: ${(err as Error).message}`);
+  }
+
+  return NextResponse.json({
+    scanned,
+    deleted,
+    strayFolders: strayFolders.length,
+    unmanagedFolders,
+    errors,
+  });
 }

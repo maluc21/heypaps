@@ -2,6 +2,7 @@
 
 import { createServerClient } from "@/lib/supabase/server";
 import { invalidateProductCatalog, invalidateStoreCatalog } from "@/lib/catalog-cache";
+import { firstError, tagSchema, MAX_NAME } from "@/lib/validation";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -16,6 +17,8 @@ export async function createTag(
   if (!UUID_RE.test(storeId)) return { error: "Tienda inválida." };
   const trimmed = name.trim();
   if (!trimmed) return { error: "El nombre de la etiqueta es obligatorio." };
+  const invalid = firstError(tagSchema, { name: trimmed, color });
+  if (invalid) return { error: invalid };
 
   const supabase = await createServerClient();
   const { data, error } = await supabase.rpc("create_tag", {
@@ -35,6 +38,12 @@ export async function updateTag(
   updates: { name?: string; color?: string | null; position?: number; active?: boolean },
 ): Promise<{ error?: string }> {
   if (!UUID_RE.test(tagId)) return { error: "Etiqueta inválida." };
+  if ((updates.name ?? "").length > MAX_NAME) {
+    return { error: `El nombre admite hasta ${MAX_NAME} caracteres.` };
+  }
+  if (updates.color && !/^#[0-9a-fA-F]{6}$/.test(updates.color)) {
+    return { error: "El color debe ser hexadecimal (#RRGGBB)." };
+  }
 
   const supabase = await createServerClient();
   const { error } = await supabase.rpc("update_tag", {

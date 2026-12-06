@@ -3,6 +3,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { invalidateProductCatalog, invalidateStoreCatalog } from "@/lib/catalog-cache";
 import { normalizeSlug } from "@/lib/utils";
+import { categorySchema, firstError, MAX_NAME } from "@/lib/validation";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -16,6 +17,8 @@ export async function createCategory(
 ): Promise<CategoryResult> {
   if (!UUID_RE.test(storeId)) return { error: "Tienda inválida." };
   if (!name.trim()) return { error: "El nombre es obligatorio." };
+  const invalid = firstError(categorySchema, { name, slug });
+  if (invalid) return { error: invalid };
 
   const supabase = await createServerClient();
   const { data, error } = await supabase.rpc("create_category", {
@@ -35,6 +38,9 @@ export async function updateCategory(
   updates: { name?: string; slug?: string; active?: boolean; position?: number },
 ): Promise<{ error?: string }> {
   if (!UUID_RE.test(categoryId)) return { error: "Categoría inválida." };
+  if ((updates.name ?? "").length > MAX_NAME || (updates.slug ?? "").length > MAX_NAME) {
+    return { error: `Los textos admiten hasta ${MAX_NAME} caracteres.` };
+  }
 
   const supabase = await createServerClient();
   const { error } = await supabase.rpc("update_category", {

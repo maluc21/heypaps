@@ -358,20 +358,23 @@ begin
 end $$;
 
 -- -----------------------------------------------------------------------------
--- 1.6 No se puede borrar la última variante activa (trigger, como admin)
+-- 1.6 Un producto puede quedarse sin variantes (0028 quitó el guard de "última variante")
+--     Se borra dentro de un sub-bloque y se revierte con una excepción centinela:
+--     las pruebas siguientes necesitan que la variante siga existiendo.
 -- -----------------------------------------------------------------------------
 
 do $$
-declare
-  denied boolean := false;
 begin
   perform public.test_reset_role();
   begin
     delete from public.variants where id = 'a1000000-0000-0000-0000-000000000003';
+    if exists (select 1 from public.variants where id = 'a1000000-0000-0000-0000-000000000003') then
+      raise exception '1.6 FAIL: el borrado de la última variante no surtió efecto';
+    end if;
+    raise exception 'revertir-1.6';
   exception when others then
-    denied := true;
+    if sqlerrm <> 'revertir-1.6' then raise; end if;
   end;
-  if not denied then raise exception '1.6 FAIL: se borró la última variante activa'; end if;
 end $$;
 
 -- -----------------------------------------------------------------------------

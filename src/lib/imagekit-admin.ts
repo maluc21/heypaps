@@ -126,19 +126,20 @@ const LIST_PAGE_SIZE = 1000;
 /** Freno de seguridad: 50 000 archivos por carpeta. */
 const LIST_MAX_PAGES = 50;
 
-/** Lista los archivos de una carpeta del DAM (no recursiva), paginando. */
-export async function listFiles(
+/** Pagina el listado de una carpeta del DAM (no recursivo) filtrando por tipo. */
+async function listPaged(
   folderPath: string,
+  type: "file" | "folder",
   privateKey: string,
-): Promise<ImageKitFileListItem[]> {
+): Promise<Record<string, unknown>[]> {
   const normalized = folderPath.startsWith("/") ? folderPath : `/${folderPath}`;
-  const items: ImageKitFileListItem[] = [];
+  const items: Record<string, unknown>[] = [];
 
   for (let page = 0; page < LIST_MAX_PAGES; page++) {
-    // `type=file` excluye carpetas. `fileType` es otro filtro (image / non-image /
-    // all): pasarle "file" devuelve HTTP 400.
+    // `type` filtra archivos o carpetas. `fileType` es otro filtro (image /
+    // non-image / all): pasarle "file" devuelve HTTP 400.
     const url =
-      `/v1/files?path=${encodeURIComponent(normalized)}&type=file` +
+      `/v1/files?path=${encodeURIComponent(normalized)}&type=${type}` +
       `&limit=${LIST_PAGE_SIZE}&skip=${page * LIST_PAGE_SIZE}`;
     const res = await imageKitRequest(url, { method: "GET", privateKey });
     if (!res.ok) {
@@ -149,19 +150,35 @@ export async function listFiles(
       ? data
       : (data as { data?: unknown[] })?.data ?? []) as Record<string, unknown>[];
 
-    for (const f of list) {
-      items.push({
-        fileId: String(f.fileId ?? f.id ?? ""),
-        filePath: String(f.filePath ?? f.path ?? ""),
-        createdAt: f.createdAt ? String(f.createdAt) : undefined,
-      });
-    }
+    items.push(...list);
     if (list.length < LIST_PAGE_SIZE) return items;
   }
 
   // Más de LIST_MAX_PAGES páginas: devolver lo parcial haría pasar por huérfano
   // lo que no se alcanzó a ver. Mejor fallar.
   throw new Error("ImageKit list excedió el máximo de páginas");
+}
+
+/** Lista los archivos de una carpeta del DAM (no recursiva), paginando. */
+export async function listFiles(
+  folderPath: string,
+  privateKey: string,
+): Promise<ImageKitFileListItem[]> {
+  const list = await listPaged(folderPath, "file", privateKey);
+  return list.map((f) => ({
+    fileId: String(f.fileId ?? f.id ?? ""),
+    filePath: String(f.filePath ?? f.path ?? ""),
+    createdAt: f.createdAt ? String(f.createdAt) : undefined,
+  }));
+}
+
+/** Nombres de las subcarpetas directas de una carpeta del DAM. */
+export async function listFolders(
+  folderPath: string,
+  privateKey: string,
+): Promise<string[]> {
+  const list = await listPaged(folderPath, "folder", privateKey);
+  return list.map((f) => String(f.name ?? "")).filter(Boolean);
 }
 
 /** Clave privada configurada, o null si el proyecto no habilitó subidas. */

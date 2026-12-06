@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { parseAmountToCents } from "@/lib/money";
 import { invalidateStoreCatalog } from "@/lib/catalog-cache";
+import { firstError, firstProductSchema, newStoreSchema, storeSettingsSchema } from "@/lib/validation";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,6 +28,8 @@ export async function createStore(formData: FormData): Promise<StoreResult> {
   if (!slug || !name) {
     return { error: "Nombre de tienda y slug son obligatorios." };
   }
+  const invalid = firstError(newStoreSchema, { name, description, whatsapp, currency });
+  if (invalid) return { error: invalid };
 
   const supabase = await createServerClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -91,6 +94,8 @@ export async function createFirstProduct(
   if (!UUID_RE.test(storeId) || !name || priceCents === null || priceCents <= 0) {
     return { error: "Datos del producto incompletos o precio no válido (usa 450 o 450.50)." };
   }
+  const invalid = firstError(firstProductSchema, { name });
+  if (invalid) return { error: invalid };
 
   const supabase = await createServerClient();
   const { data, error } = await supabase.rpc("create_product_with_variant", {
@@ -149,6 +154,8 @@ export async function updateStoreSettings(
   if (!UUID_RE.test(storeId)) {
     return { error: "Tienda inválida." };
   }
+  const invalid = firstError(storeSettingsSchema, settings);
+  if (invalid) return { error: invalid };
 
   const supabase = await createServerClient();
   const identification =
