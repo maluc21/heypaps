@@ -121,27 +121,49 @@ export type ImageKitFileListItem = {
   createdAt?: string;
 };
 
-/** Lista los archivos de una carpeta del DAM (no recursiva). */
+/** Tope de archivos por página de la API de listado de ImageKit. */
+const LIST_PAGE_SIZE = 1000;
+/** Freno de seguridad: 50 000 archivos por carpeta. */
+const LIST_MAX_PAGES = 50;
+
+/** Lista los archivos de una carpeta del DAM (no recursiva), paginando. */
 export async function listFiles(
   folderPath: string,
   privateKey: string,
 ): Promise<ImageKitFileListItem[]> {
   const normalized = folderPath.startsWith("/") ? folderPath : `/${folderPath}`;
-  const url = `/v1/files?path=${encodeURIComponent(normalized)}&fileType=file&limit=1000`;
-  const res = await imageKitRequest(url, { method: "GET", privateKey });
-  if (!res.ok) {
-    throw new Error(`ImageKit list falló con HTTP ${res.status}`);
+  const items: ImageKitFileListItem[] = [];
+
+  for (let page = 0; page < LIST_MAX_PAGES; page++) {
+    // `type=file` excluye carpetas. `fileType` es otro filtro (image / non-image /
+    // all): pasarle "file" devuelve HTTP 400.
+    const url =
+      `/v1/files?path=${encodeURIComponent(normalized)}&type=file` +
+      `&limit=${LIST_PAGE_SIZE}&skip=${page * LIST_PAGE_SIZE}`;
+    const res = await imageKitRequest(url, { method: "GET", privateKey });
+    if (!res.ok) {
+      throw new Error(`ImageKit list falló con HTTP ${res.status}`);
+    }
+    const data = (await res.json()) as unknown;
+    const list = (Array.isArray(data)
+      ? data
+      : (data as { data?: unknown[] })?.data ?? []) as Record<string, unknown>[];
+
+    for (const f of list) {
+      items.push({
+        fileId: String(f.fileId ?? f.id ?? ""),
+        filePath: String(f.filePath ?? f.path ?? ""),
+        createdAt: f.createdAt ? String(f.createdAt) : undefined,
+      });
+    }
+    if (list.length < LIST_PAGE_SIZE) return items;
   }
-  const data = (await res.json()) as unknown;
-  const list = Array.isArray(data)
-    ? data
-    : (data as { data?: unknown[] })?.data ?? [];
-  return (list as Record<string, unknown>[]).map((f) => ({
-    fileId: String(f.fileId ?? f.id ?? ""),
-    filePath: String(f.filePath ?? f.path ?? ""),
-    createdAt: f.createdAt ? String(f.createdAt) : undefined,
-  }));
+
+  // Más de LIST_MAX_PAGES páginas: devolver lo parcial haría pasar por huérfano
+  // lo que no se alcanzó a ver. Mejor fallar.
+  throw new Error("ImageKit list excedió el máximo de páginas");
 }
+
 /** Clave privada configurada, o null si el proyecto no habilitó subidas. */
 export function getPrivateKey(): string | null {
   return getEnv().IMAGEKIT_PRIVATE_KEY ?? null;
