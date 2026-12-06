@@ -40,7 +40,7 @@ export function ProductImageManager({
     const list = Array.from(files);
 
     if (list.length > slotsLeft) {
-      toast.error(`Tu plan permite ${maxImages} imágenes por producto.`);
+      toast.error(`El máximo permitido es ${maxImages} imágenes por producto.`);
       return;
     }
 
@@ -163,7 +163,7 @@ export function ProductImageManager({
       ) : null}
       {slotsLeft === 0 && images.length > 0 ? (
         <p className="text-xs text-muted-foreground">
-          Llegaste al máximo de imágenes de tu plan.
+          Máximo de {maxImages} imágenes por producto alcanzado.
         </p>
       ) : null}
     </div>

@@ -92,11 +92,13 @@ export type PlanLimits = {
   remove_brand: boolean;
 };
 
+export const MAX_PRODUCT_IMAGES_PER_PRODUCT = 5;
+
 export const DEFAULT_PLAN_LIMITS: Record<string, PlanLimits> = {
   free: {
     plan_code: "free",
     max_products: 30,
-    max_images_per_product: 6,
+    max_images_per_product: MAX_PRODUCT_IMAGES_PER_PRODUCT,
     max_storage_bytes: 40 * 1024 * 1024,
     custom_domain: false,
     remove_brand: false,
@@ -104,7 +106,7 @@ export const DEFAULT_PLAN_LIMITS: Record<string, PlanLimits> = {
   pro: {
     plan_code: "pro",
     max_products: 200,
-    max_images_per_product: 6,
+    max_images_per_product: MAX_PRODUCT_IMAGES_PER_PRODUCT,
     max_storage_bytes: 500 * 1024 * 1024,
     custom_domain: true,
     remove_brand: true,
@@ -115,11 +117,19 @@ export async function getPlanLimits(
   planCode: string,
   fetcher?: () => Promise<PlanLimits | null>
 ): Promise<PlanLimits> {
-  const cacheKey = `plan_limits:v2:${planCode}`;
+  const cacheKey = `plan_limits:v3:${planCode}`;
   return cached(cacheKey, 3600, async () => {
     if (fetcher) {
       const fromDb = await fetcher();
-      if (fromDb) return fromDb;
+      if (fromDb) {
+        return {
+          ...fromDb,
+          max_images_per_product: Math.min(
+            fromDb.max_images_per_product,
+            MAX_PRODUCT_IMAGES_PER_PRODUCT,
+          ),
+        };
+      }
     }
     return DEFAULT_PLAN_LIMITS[planCode] ?? DEFAULT_PLAN_LIMITS.free;
   });

@@ -222,9 +222,9 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
               ),
             ];
             return (
-              <div key={name} className="space-y-2">
+              <div key={name} className="space-y-1">
                 <p className="text-sm font-medium">{name}</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {values.map((value) => {
                     const candidate = findAvailableVariant(variants, selected, name, value);
                     const isSelected = selected ? valueFor(selected, name) === value : false;
@@ -235,10 +235,10 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                         onClick={() => candidate && setSelectedId(candidate.id)}
                         disabled={!candidate}
                         aria-pressed={isSelected}
-                        className={`flex min-h-11 items-center rounded-full border px-4 py-2 text-sm transition-colors ${
+                        className={`flex min-h-9 items-center rounded-full px-2.5 py-1 text-sm transition-colors ${
                           isSelected
-                            ? "border-border bg-muted text-foreground"
-                            : "border-border"
+                            ? "bg-muted text-foreground"
+                            : "hover:bg-muted/60"
                         } disabled:cursor-not-allowed disabled:opacity-40`}
                       >
                         {name.toLowerCase() === "color" && COLOR_HEX[value] ? (

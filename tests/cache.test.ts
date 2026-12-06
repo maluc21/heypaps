@@ -63,6 +63,12 @@ describe("límites de plan cacheados", () => {
     expect(limits.max_products).toBe(99);
   });
 
+  it("limita a cinco las imágenes aunque la base de datos permita más", async () => {
+    const fromDb = { ...DEFAULT_PLAN_LIMITS.free, max_images_per_product: 8 };
+    const limits = await getPlanLimits("free", async () => fromDb);
+    expect(limits.max_images_per_product).toBe(5);
+  });
+
   it("cae a free cuando el plan es desconocido", async () => {
     const limits = await getPlanLimits("inexistente");
     expect(limits.plan_code).toBe("free");

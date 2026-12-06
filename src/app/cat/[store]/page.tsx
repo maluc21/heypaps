@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { headers } from "next/headers";
 import { Search } from "lucide-react";
 import { CatalogGrid } from "@/components/public/catalog-grid";
+import { CategoryFilterSelect } from "@/components/public/category-filter-select";
 import { WhatsAppButton } from "@/components/public/whatsapp-button";
 import { SocialIcon } from "@/components/social-icons";
 import { getCatalog } from "@/lib/catalog";
@@ -122,7 +123,12 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
   const { store, categories, tags, products, pagination } = data;
   const totalPages = Math.max(1, Math.ceil(pagination.total / PAGE_SIZE));
 
-  const catalogUrl = `/cat/${storeSlug}`;
+  const host = (await headers()).get("host");
+  const catalogUrl = publicUrl({
+    host,
+    appUrl: getEnv().NEXT_PUBLIC_APP_URL,
+    storeSlug,
+  });
   const whatsappMessage = buildCatalogMessage({
     storeName: store.name,
     catalogUrl,
@@ -251,36 +257,13 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
           <div className="space-y-2">
             {categories.length > 0 ? (
               <>
-                <form
-                  action={`/cat/${storeSlug}`}
-                  aria-label="Filtrar por categoría"
-                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:hidden"
-                >
-                  {tag ? <input type="hidden" name="e" value={tag} /> : null}
-                  {query ? <input type="hidden" name="q" value={query} /> : null}
-                  <label className="sr-only" htmlFor="catalog-category">
-                    Categoría
-                  </label>
-                  <select
-                    id="catalog-category"
-                    name="c"
-                    defaultValue={category ?? ""}
-                    className="h-11 min-w-0 rounded-lg border border-input bg-card px-3 text-sm text-foreground"
-                  >
-                    <option value="">Todas las categorías</option>
-                    {categories.map((categoryOption) => (
-                      <option key={categoryOption.slug} value={categoryOption.slug}>
-                        {categoryOption.name}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="submit"
-                    className="min-h-11 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    Aplicar
-                  </button>
-                </form>
+                <CategoryFilterSelect
+                  storeSlug={storeSlug}
+                  categories={categories}
+                  category={category}
+                  tag={tag}
+                  query={query || null}
+                />
 
                 <nav
                   aria-label="Categorías"

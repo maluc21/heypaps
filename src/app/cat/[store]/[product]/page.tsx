@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -53,22 +54,41 @@ export default async function PublicProductPage({ params }: PageProps) {
 
   if (!data?.product || !data.store || !catalog?.store) notFound();
 
-  const productUrl = `/cat/${storeSlug}/${productSlug}`;
+  const host = (await headers()).get("host");
+  const productUrl = publicUrl({
+    host,
+    appUrl: getEnv().NEXT_PUBLIC_APP_URL,
+    storeSlug,
+    path: `/${productSlug}`,
+  });
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 pb-10">
-      <header className="sticky top-0 z-10 -mx-4 flex items-center gap-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
-        <Link
-          href={`/cat/${storeSlug}`}
-          aria-label="Volver al catálogo"
-          className="flex min-h-11 shrink-0 items-center rounded-lg border border-border px-3 text-sm"
-        >
-          ← Catálogo
-        </Link>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {data.store.name}
-        </span>
-        <CopyLinkButton className="min-h-11 shrink-0 rounded-lg border border-border px-3 text-sm text-muted-foreground" />
+      <header className="sticky top-0 z-10 -mx-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
+        <div className="grid h-11 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+          <Link
+            href={`/cat/${storeSlug}`}
+            aria-label="Volver al catálogo"
+            className="flex min-h-11 min-w-0 items-center justify-self-start rounded-lg border border-border px-2 text-xs sm:text-sm"
+          >
+            ← Catálogo
+          </Link>
+          <div className="flex max-w-[88px] min-w-0 flex-col items-center justify-center">
+            {data.store.logo ? (
+              <Image
+                src={data.store.logo}
+                alt=""
+                width={20}
+                height={20}
+                className="size-5 shrink-0 rounded-full object-cover"
+              />
+            ) : null}
+            <span className="max-w-full truncate text-[10px] font-medium leading-3">
+              {data.store.name}
+            </span>
+          </div>
+          <CopyLinkButton className="min-h-11 min-w-0 justify-self-end whitespace-nowrap rounded-lg border border-border px-2 text-xs text-muted-foreground" />
+        </div>
       </header>
 
       <main className="flex-1 pt-4">
