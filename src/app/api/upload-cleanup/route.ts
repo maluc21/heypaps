@@ -1,8 +1,14 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { getPrivateKey, listFiles, listFolders, deleteFile } from "@/lib/imagekit-admin";
-import { isStaleOrphan, mapLimit, parseScan, unknownStoreFolders } from "@/lib/dam-cleanup";
+import { getPrivateKey, listFiles, listFolders, deleteFile, deleteFolder } from "@/lib/imagekit-admin";
+import {
+  isDeletableStrayFolder,
+  isStaleOrphan,
+  mapLimit,
+  parseScan,
+  unknownStoreFolders,
+} from "@/lib/dam-cleanup";
 
 /** Con cientos de carpetas el barrido tarda: 60 s es el máximo en todos los planes. */
 export const maxDuration = 60;
@@ -59,27 +65,52 @@ export async function GET(request: Request) {
   let scanned = 0;
   let deleted = 0;
   let skipped = 0;
+  let foldersDeleted = 0;
   const errors: string[] = [];
 
-  /** Borra los huérfanos de una carpeta; `registered` vacío = nada es legítimo ahí. */
-  async function sweepFolder(folder: string, registered: Set<string>) {
+  /**
+   * Borra los huérfanos de una carpeta; `registered` vacío = nada es legítimo ahí.
+   * Devuelve cuántos archivos quedan en la carpeta, o null si no se pudo revisar.
+   */
+  async function sweepFolder(folder: string, registered: Set<string>): Promise<number | null> {
     if (outOfTime()) {
       skipped++;
-      return;
+      return null;
     }
     let files;
     try {
       files = await listFiles(folder, privateKey!);
     } catch (err) {
       errors.push(`list ${folder}: ${(err as Error).message}`);
-      return;
+      return null;
     }
+    let remaining = files.length;
     for (const file of files) {
       if (!isStaleOrphan(file, registered, now)) continue;
       scanned++;
       const ok = await deleteFile(file.fileId, privateKey!).catch(() => false);
-      if (ok) deleted++;
-      else errors.push(`delete ${file.fileId}`);
+      if (ok) {
+        deleted++;
+        remaining--;
+      } else errors.push(`delete ${file.fileId}`);
+    }
+    return remaining;
+  }
+
+  /**
+   * Barre una carpeta sin tienda y, si queda vacía (sin archivos ni subcarpetas) y se
+   * llama como un id de tienda, la borra. Una subida en curso deja un archivo reciente,
+   * así que una carpeta con actividad nunca cuenta como vacía.
+   */
+  async function sweepStrayFolder(name: string) {
+    const folder = `/stores/${name}/`;
+    const remaining = await sweepFolder(folder, new Set());
+    if (remaining !== 0 || !isDeletableStrayFolder(name) || outOfTime()) return;
+    try {
+      if ((await listFolders(folder, privateKey!)).length > 0) return;
+      if (await deleteFolder(folder, privateKey!)) foldersDeleted++;
+    } catch (err) {
+      errors.push(`folder ${folder}: ${(err as Error).message}`);
     }
   }
 
@@ -100,9 +131,7 @@ export async function GET(request: Request) {
   // En orden aleatorio: si una corrida se queda sin tiempo, la siguiente no vuelve a
   // empezar por las mismas carpetas y el barrido avanza.
   strayFolders.sort(() => Math.random() - 0.5);
-  await mapLimit(strayFolders, CONCURRENCY, (name) =>
-    sweepFolder(`/stores/${name}/`, new Set()),
-  );
+  await mapLimit(strayFolders, CONCURRENCY, sweepStrayFolder);
 
   // 3. Archivos sueltos directamente en /stores/.
   await sweepFolder("/stores/", new Set());
@@ -121,6 +150,7 @@ export async function GET(request: Request) {
     scanned,
     deleted,
     strayFolders: strayFolders.length,
+    foldersDeleted,
     unmanagedFolders,
     // Carpetas que no se alcanzaron a revisar por falta de tiempo (se retoman en la próxima corrida).
     skipped,

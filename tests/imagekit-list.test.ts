@@ -94,3 +94,21 @@ describe("límite de tasa (HTTP 429)", () => {
     }
   });
 });
+
+describe("deleteFolder", () => {
+  it("envía DELETE /v1/folder con la ruta normalizada y tolera 404", async () => {
+    const { deleteFolder } = await import("@/lib/imagekit-admin");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response("", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await deleteFolder("stores/abc", "k")).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.imagekit.io/v1/folder");
+    expect(init.method).toBe("DELETE");
+    expect(JSON.parse(String(init.body))).toEqual({ folderPath: "/stores/abc/" });
+    expect(await deleteFolder("/stores/abc/", "k")).toBe(false);
+  });
+});

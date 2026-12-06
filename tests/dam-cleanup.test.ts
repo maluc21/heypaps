@@ -70,3 +70,13 @@ describe("mapLimit", () => {
     expect(peak).toBeLessThanOrEqual(2);
   });
 });
+
+describe("isDeletableStrayFolder", () => {
+  it("solo acepta nombres con forma de id de tienda", async () => {
+    const { isDeletableStrayFolder } = await import("@/lib/dam-cleanup");
+    expect(isDeletableStrayFolder("739b95f6-0915-4b41-8a83-b5f77d915007")).toBe(true);
+    for (const name of ["perf", "..", "a/b", "", "739b95f6-0915-4b41-8a83-b5f77d91500"]) {
+      expect(isDeletableStrayFolder(name)).toBe(false);
+    }
+  });
+});

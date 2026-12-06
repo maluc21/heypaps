@@ -90,3 +90,14 @@ export async function mapLimit<T, R>(
   await Promise.all(workers);
   return results;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * ¿Se puede borrar esta carpeta de /stores/ si está vacía? Solo las que se llaman
+ * como un id de tienda (uuid): son restos de tiendas desaparecidas. Cualquier otro
+ * nombre se deja y se informa, porque no es claramente de la aplicación.
+ */
+export function isDeletableStrayFolder(name: string): boolean {
+  return UUID_RE.test(name);
+}

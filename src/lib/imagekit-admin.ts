@@ -124,6 +124,26 @@ export async function deleteFile(fileId: string, privateKey: string): Promise<bo
 }
 
 /**
+ * Borra una carpeta del DAM con TODO su contenido. Quien la llame debe haber
+ * comprobado antes que está vacía. Devuelve false si ya no existía.
+ */
+export async function deleteFolder(folderPath: string, privateKey: string): Promise<boolean> {
+  const normalized = folderPath.startsWith("/") ? folderPath : `/${folderPath}`;
+  const res = await imageKitRequest("/v1/folder", {
+    method: "DELETE",
+    privateKey,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ folderPath: normalized.endsWith("/") ? normalized : `${normalized}/` }),
+    retries: RATE_LIMIT_RETRIES,
+  });
+  if (res.status === 404) return false;
+  if (!res.ok) {
+    throw new Error(`ImageKit delete folder falló con HTTP ${res.status}`);
+  }
+  return true;
+}
+
+/**
  * Purga la caché del CDN para una URL. Borrar el archivo no purga la caché:
  * sin este paso la imagen seguiría sirviéndose desde el CDN.
  */
