@@ -37,6 +37,7 @@ type Product = {
   paused: boolean;
   category_id: string | null;
   tag_id: string | null;
+  mode?: string;
   variants: Variant[];
 };
 
@@ -227,6 +228,11 @@ export function ProductListMobile({
                 <CardContent className="space-y-2 px-3">
                   <h3 className="wrap-break-word text-base font-semibold leading-tight">
                     {product.name}
+                    {product.mode === "SIMPLE" ? (
+                      <Badge variant="outline" className="ml-2 bg-white align-middle font-normal">
+                        Sencillo
+                      </Badge>
+                    ) : null}
                   </h3>
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <p className="shrink-0 font-medium">

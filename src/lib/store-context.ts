@@ -22,6 +22,7 @@ export type CurrentStore = {
   plan_code: string;
   status: "draft" | "published" | "suspended";
   pricing_mode?: string | null;
+  default_product_mode?: string | null;
   role: "owner" | "editor" | "viewer";
 };
 

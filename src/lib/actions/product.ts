@@ -3,6 +3,7 @@
 import { createServerClient } from "@/lib/supabase/server";
 import { invalidateProductCatalog, invalidateProductCatalogs } from "@/lib/catalog-cache";
 import { firstError, productUpdateSchema } from "@/lib/validation";
+import { isProductMode, type ProductMode } from "@/lib/catalog-mode";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -60,6 +61,34 @@ export async function updateProduct(
   // El catálogo público se cachea por tag: sin invalidarlo, una foto nueva o
   // un producto recién mostrado no aparecerían en la tienda (plan §6.1).
   await invalidateProductCatalog(supabase, productId);
+
+  return { ok: true };
+}
+
+/**
+ * Cambia el modo de un producto. Sencillo -> Completo siempre; Completo ->
+ * Sencillo solo si no tiene datos avanzados (lo valida la RPC, migración 0044).
+ */
+export async function setProductMode(
+  productId: string,
+  expectedVersion: number,
+  mode: ProductMode,
+): Promise<ProductResult> {
+  if (!UUID_RE.test(productId)) return { error: "Producto inválido." };
+  if (!isProductMode(mode)) return { error: "Modo de producto inválido." };
+
+  const supabase = await createServerClient();
+  const { error } = await supabase.rpc("set_product_mode", {
+    p_product_id: productId,
+    p_mode: mode,
+    p_expected_version: expectedVersion,
+  });
+
+  if (error) {
+    const isConflict = error.code === "45000" || String(error.message).includes("conflicto");
+    if (isConflict) return { error: "CONFLICT" };
+    return { error: error.message ?? "No se pudo cambiar el modo del producto." };
+  }
 
   return { ok: true };
 }

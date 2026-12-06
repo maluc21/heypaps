@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
+import { toProductMode } from "@/lib/catalog-mode";
 import { getPlanLimits } from "@/lib/cache";
 import { NewProductForm } from "@/components/new-product-form";
 import { PanelShell } from "@/components/panel-shell";
@@ -57,6 +58,7 @@ export default async function NewProductPage() {
         maxProducts={plan.max_products}
         currentProducts={productCount ?? 0}
         pricingMode={store.pricing_mode ?? "SHOW_ALL"}
+        defaultMode={toProductMode(store.default_product_mode)}
       />
     </PanelShell>
   );

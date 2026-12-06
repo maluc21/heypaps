@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
 import { parseAmountToCents } from "@/lib/money";
 import { invalidateStoreCatalog } from "@/lib/catalog-cache";
+import { toProductMode } from "@/lib/catalog-mode";
 import { firstError, firstProductSchema, newStoreSchema, storeSettingsSchema } from "@/lib/validation";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,11 +25,18 @@ export async function createStore(formData: FormData): Promise<StoreResult> {
   const description = String(formData.get("description") ?? "").trim();
   const whatsapp = normalizeE164(String(formData.get("whatsapp") ?? ""));
   const currency = String(formData.get("currency") ?? "HNL");
+  const defaultProductMode = String(formData.get("default_product_mode") ?? "") || undefined;
 
   if (!slug || !name) {
     return { error: "Nombre de tienda y slug son obligatorios." };
   }
-  const invalid = firstError(newStoreSchema, { name, description, whatsapp, currency });
+  const invalid = firstError(newStoreSchema, {
+    name,
+    description,
+    whatsapp,
+    currency,
+    defaultProductMode,
+  });
   if (invalid) return { error: invalid };
 
   const supabase = await createServerClient();
@@ -44,6 +52,7 @@ export async function createStore(formData: FormData): Promise<StoreResult> {
     p_whatsapp_e164: whatsapp === "" ? null : whatsapp,
     p_currency: currency,
     p_appearance: {},
+    p_default_product_mode: defaultProductMode ?? null,
   });
 
   if (error) {
@@ -90,6 +99,7 @@ export async function createFirstProduct(
   const name = String(formData.get("name") ?? "").trim();
   // El precio llega en unidades monetarias (ej. "450.50"); la conversión a centavos ocurre aquí.
   const priceCents = parseAmountToCents(String(formData.get("price") ?? ""));
+  const mode = toProductMode(formData.get("mode"));
 
   if (!UUID_RE.test(storeId) || !name || priceCents === null || priceCents <= 0) {
     return { error: "Datos del producto incompletos o precio no válido (usa 450 o 450.50)." };
@@ -115,6 +125,7 @@ export async function createFirstProduct(
     p_discount_value: 0,
     p_stock: null,
     p_image_file_id: null,
+    p_mode: mode,
   });
 
   if (error) {
@@ -140,6 +151,8 @@ export type StoreSettings = {
   fxRate?: number | null;
   socialLinks?: Record<string, string>;
   pricingMode?: string;
+  /** Modo marcado por defecto al crear un producto. undefined = no cambiar. */
+  defaultProductMode?: "SIMPLE" | "COMPLETE";
   address?: string | null;
   city?: string | null;
   country?: string | null;
@@ -185,6 +198,7 @@ export async function updateStoreSettings(
     p_social_links: settings.socialLinks ?? null,
     p_pricing_mode: settings.pricingMode ?? null,
     p_identification: identification,
+    p_default_product_mode: settings.defaultProductMode ?? null,
   });
 
   if (error) {

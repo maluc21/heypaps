@@ -35,6 +35,7 @@ export type Product = {
   version: number;
   category_id: string | null;
   tag_id: string | null;
+  mode?: string;
   variants: Variant[];
 };
 
@@ -329,6 +330,11 @@ export function ProductsTable({
                           >
                             {p.name}
                           </Link>
+                          {p.mode === "SIMPLE" ? (
+                            <Badge variant="outline" className="ml-2 bg-white align-middle font-normal">
+                              Sencillo
+                            </Badge>
+                          ) : null}
                         </td>
                         <td className="p-3">{categoryNames.get(p.category_id ?? "") ?? "—"}</td>
                         <td className="p-3">

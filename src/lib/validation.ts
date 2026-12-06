@@ -62,6 +62,7 @@ export const storeSettingsSchema = z.object({
     .nullish(),
   socialLinks: z.record(z.string().max(30), socialHandle).nullish(),
   pricingMode: z.enum(["SHOW_ALL", "REQUEST_ALL", "CUSTOM"]).nullish(),
+  defaultProductMode: z.enum(["SIMPLE", "COMPLETE"]).nullish(),
   address: shortText("La dirección").nullish(),
   city: shortText("La ciudad").nullish(),
   country: shortText("El país").nullish(),
@@ -73,6 +74,10 @@ export const newStoreSchema = z.object({
   description: description,
   whatsapp: whatsappNumber,
   currency: currency,
+  // Opcional: sin valor la tienda empieza en Completo (el onboarding siempre lo envía).
+  defaultProductMode: z
+    .enum(["SIMPLE", "COMPLETE"], "El modo de producto no es válido.")
+    .optional(),
 });
 
 export const categorySchema = z.object({

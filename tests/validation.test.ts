@@ -55,6 +55,16 @@ describe("otros esquemas", () => {
     expect(firstError(newStoreSchema, { ...ok, currency: "XX" })).not.toBeNull();
   });
 
+  it("newStoreSchema: modo inicial de productos", () => {
+    const ok = { name: "T", description: "", whatsapp: "", currency: "HNL" };
+    expect(firstError(newStoreSchema, { ...ok, defaultProductMode: "SIMPLE" })).toBeNull();
+    expect(firstError(newStoreSchema, { ...ok, defaultProductMode: "COMPLETE" })).toBeNull();
+    expect(firstError(newStoreSchema, { ...ok, defaultProductMode: "otro" })).not.toBeNull();
+    expect(
+      firstError(storeSettingsSchema, { name: "T", defaultProductMode: "otro" }),
+    ).not.toBeNull();
+  });
+
   it("WhatsApp: vacío o de 7 a 15 dígitos", () => {
     const ok = { name: "T", description: "", whatsapp: "", currency: "HNL" };
     for (const whatsapp of ["", "+5041234567", "1234567", "+" + "1".repeat(15)]) {

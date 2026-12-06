@@ -33,6 +33,8 @@ import {
   InventoryModeOptions,
   type InventoryMode,
 } from "@/components/inventory-mode-options";
+import { ProductModeSection } from "@/components/product-mode-section";
+import { toProductMode } from "@/lib/catalog-mode";
 import { stockToStorage } from "@/lib/variants";
 import {
   PRODUCT_STATUS_OPTIONS,
@@ -50,6 +52,7 @@ type Product = {
   paused: boolean;
   featured: boolean;
   show_price: boolean;
+  mode?: string;
   position: number;
   version: number;
   images: string[];
@@ -119,6 +122,8 @@ export function ProductEditorForm({
   pricingMode = "SHOW_ALL",
 }: ProductEditorFormProps) {
   const router = useRouter();
+  const mode = toProductMode(product.mode);
+  const isSimple = mode === "SIMPLE";
   const tagItems = [
     { value: NO_TAG_VALUE, label: tagOptionContent("Sin etiqueta", null) },
     ...tags.map((t) => ({ value: t.id, label: tagOptionContent(t.name, t.color) })),
@@ -165,7 +170,8 @@ export function ProductEditorForm({
 
   const save = async () => {
     let baseStock = baseVariant?.stock ?? null;
-    if (!hasVariantInventory) {
+    // Sencillo no edita inventario: se conserva el valor actual.
+    if (!isSimple && !hasVariantInventory) {
       try {
         baseStock = stockToStorage(stockQuantity, inventoryMode !== "global");
       } catch (error) {
@@ -178,10 +184,12 @@ export function ProductEditorForm({
     const res = await updateProduct(product.id, product.version, {
       name,
       description,
-      active: productStatus !== "hidden",
-      paused: productStatus === "unavailable",
+      // Sencillo no muestra estado ni visibilidad de precio: no se envían para
+      // conservar lo que haya (update_product trata null como "conservar").
+      active: isSimple ? undefined : productStatus !== "hidden",
+      paused: isSimple ? undefined : productStatus === "unavailable",
       images,
-      showPrice: pricingMode === "CUSTOM" ? showPrice : undefined,
+      showPrice: !isSimple && pricingMode === "CUSTOM" ? showPrice : undefined,
     });
     if (res.error === "CONFLICT") {
       toast.error("El producto cambió en otra pestaña. Recarga.");
@@ -302,11 +310,14 @@ export function ProductEditorForm({
           </div>
         </div>
 
-        <div className="space-y-4 lg:col-start-1 lg:row-start-2">
+        <div
+          className={`space-y-4 lg:col-start-1 lg:row-start-2 ${isSimple ? "max-lg:order-2" : ""}`}
+        >
           <Card>
             <CardHeader className="items-center gap-3 has-data-[slot=card-action]:grid-cols-1 sm:gap-2 sm:has-data-[slot=card-action]:grid-cols-[1fr_auto]">
               <CardTitle className="min-w-0 wrap-break-word">{name}</CardTitle>
               <CardAction className="col-start-1 row-span-1 row-start-2 grid w-full grid-cols-[repeat(auto-fit,minmax(0,1fr))] items-stretch gap-2 justify-self-stretch sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:self-center sm:justify-self-end">
+                {isSimple ? null : (
                 <div className="min-w-0 sm:w-44 sm:max-w-full">
                   <Label htmlFor="product-status-desktop" className="sr-only">
                     Estado del producto
@@ -349,6 +360,7 @@ export function ProductEditorForm({
                     </Select>
                   </div>
                 </div>
+                )}
                 {storeSlug ? (
                   <Button
                     render={
@@ -378,7 +390,7 @@ export function ProductEditorForm({
                 <Label htmlFor="description">Descripción</Label>
                 <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
               </div>
-              {pricingMode === "CUSTOM" ? (
+              {isSimple ? null : pricingMode === "CUSTOM" ? (
                 <div
                   role="radiogroup"
                   aria-label="Visibilidad del precio"
@@ -494,6 +506,7 @@ export function ProductEditorForm({
                   ))}
                 </select>
               </div>
+              {isSimple ? null : (
               <div className="space-y-2">
                 <Label htmlFor="tag">Etiqueta</Label>
                 <Select
@@ -518,7 +531,8 @@ export function ProductEditorForm({
                   </SelectContent>
                 </Select>
               </div>
-              {!hasVariantInventory && (
+              )}
+              {!isSimple && !hasVariantInventory && (
                 <InventoryModeOptions
                   idPrefix="product-inventory-mode"
                   value={inventoryMode}
@@ -551,7 +565,7 @@ export function ProductEditorForm({
                   ) : null}
                 </InventoryModeOptions>
               )}
-              {hasVariantInventory && (
+              {!isSimple && hasVariantInventory && (
                 <div className="space-y-2">
                   <div className="rounded-xl border border-border bg-muted/40 p-3">
                     <p className="text-sm font-semibold">Inventario por variantes</p>
@@ -563,18 +577,29 @@ export function ProductEditorForm({
               )}
             </CardContent>
           </Card>
-          <div id="variant-manager" className="scroll-mt-20">
-            <VariantManager
-              productId={product.id}
-              productVersion={product.version}
-              currency={currency}
-              variants={product.variants}
-              pricingMode={pricingMode}
-            />
-          </div>
+          {isSimple ? null : (
+            <div id="variant-manager" className="scroll-mt-20">
+              <VariantManager
+                productId={product.id}
+                productVersion={product.version}
+                currency={currency}
+                variants={product.variants}
+                pricingMode={pricingMode}
+              />
+            </div>
+          )}
+          <ProductModeSection
+            productId={product.id}
+            productVersion={product.version}
+            mode={mode}
+            product={product}
+            pricingMode={pricingMode}
+          />
         </div>
 
-        <div className="lg:col-start-2 lg:row-start-2">
+        <div
+          className={`lg:col-start-2 lg:row-start-2 ${isSimple ? "max-lg:order-1" : ""}`}
+        >
           <Card>
             <CardHeader>
               <CardTitle>Imágenes</CardTitle>
@@ -595,7 +620,7 @@ export function ProductEditorForm({
             </CardContent>
           </Card>
         </div>
-        <Button onClick={save} disabled={saving} className="sticky bottom-[calc(env(safe-area-inset-bottom)+0.25rem)] z-30 w-full shadow-lg lg:hidden">
+        <Button onClick={save} disabled={saving} className={`sticky bottom-[calc(env(safe-area-inset-bottom)+0.25rem)] z-30 w-full shadow-lg lg:hidden ${isSimple ? "max-lg:order-3" : ""}`}>
           {saving ? "Guardando…" : "Guardar"}
         </Button>
       </div>

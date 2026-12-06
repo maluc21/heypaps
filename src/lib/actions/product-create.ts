@@ -4,6 +4,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { parseAmountToCents, amountError } from "@/lib/money";
 import { normalizeSlug } from "@/lib/utils";
 import { invalidateProductCatalog } from "@/lib/catalog-cache";
+import { isProductMode, type ProductMode } from "@/lib/catalog-mode";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -16,6 +17,8 @@ export type CreateProductInput = {
   tagId?: string | null;
   stock?: string;
   madeToOrder?: boolean;
+  /** Sencillo: sin etiqueta ni inventario (los fuerza el servidor). */
+  mode?: ProductMode;
 };
 
 export type CreateProductResult = {
@@ -47,8 +50,15 @@ export async function createProduct(
     return { error: amountError(input.price) ?? "El precio debe ser mayor que cero (usa 450 o 450.50)." };
   }
 
+  if (input.mode !== undefined && !isProductMode(input.mode)) {
+    return { error: "Modo de producto inválido." };
+  }
+  const mode: ProductMode = input.mode ?? "COMPLETE";
+  const isSimple = mode === "SIMPLE";
+
   let stock: number | null = null;
-  if (!input.madeToOrder) {
+  // Sencillo siempre es "por encargo": sin inventario, aunque el cliente envíe stock.
+  if (!isSimple && !input.madeToOrder) {
     const raw = (input.stock ?? "").trim();
     if (raw === "") {
       return { error: "Indica la cantidad de unidades de producto." };
@@ -63,7 +73,7 @@ export async function createProduct(
   if (input.categoryId && !UUID_RE.test(input.categoryId)) {
     return { error: "Categoría inválida." };
   }
-  if (input.tagId && !UUID_RE.test(input.tagId)) {
+  if (!isSimple && input.tagId && !UUID_RE.test(input.tagId)) {
     return { error: "Etiqueta inválida." };
   }
 
@@ -74,7 +84,7 @@ export async function createProduct(
     p_name: name,
     p_description: input.description ?? "",
     p_category_id: input.categoryId || null,
-    p_tag_id: input.tagId || null,
+    p_tag_id: isSimple ? null : input.tagId || null,
     p_attributes: [],
     p_images: [],
     p_position: 0,
@@ -85,6 +95,7 @@ export async function createProduct(
     p_discount_value: 0,
     p_stock: stock,
     p_image_file_id: null,
+    p_mode: mode,
   });
 
   if (error) {

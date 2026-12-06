@@ -28,6 +28,8 @@ import {
 import { Check, TriangleAlert } from "lucide-react";
 import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 import { StoreLogoManager } from "@/components/store-logo-manager";
+import { ProductModeCards, ProductModeComparison } from "@/components/product-mode-comparison";
+import { toProductMode, type ProductMode } from "@/lib/catalog-mode";
 import { SocialIcon, type SocialPlatform as SocialPlatformKey } from "@/components/social-icons";
 import {
   publishStore,
@@ -50,6 +52,7 @@ export type StoreSettingsData = {
   status: "draft" | "published" | "suspended";
   appearance: Record<string, unknown> | null;
   pricing_mode: string;
+  default_product_mode?: string | null;
   address: string | null;
   city: string | null;
   country: string | null;
@@ -231,6 +234,9 @@ export function StoreSettingsForm({ store, role }: Props) {
   const [logo, setLogo] = useState(store.logo_file_id);
   const [slug, setSlug] = useState(store.slug);
   const [pricingMode, setPricingMode] = useState(store.pricing_mode ?? "SHOW_ALL");
+  const [defaultProductMode, setDefaultProductMode] = useState<ProductMode>(
+    toProductMode(store.default_product_mode),
+  );
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const savingRef = useRef(false);
@@ -256,6 +262,7 @@ export function StoreSettingsForm({ store, role }: Props) {
     fxRate: string;
     socialLinks: Record<SocialPlatform, string>;
     pricingMode: string;
+    defaultProductMode: ProductMode;
     address: string;
     city: string;
     country: string;
@@ -277,6 +284,7 @@ export function StoreSettingsForm({ store, role }: Props) {
     const nextFxRate = overrides.fxRate ?? fxRate;
     const nextSocial = overrides.socialLinks ?? socialLinks;
     const nextPricingMode = overrides.pricingMode ?? pricingMode;
+    const nextDefaultProductMode = overrides.defaultProductMode ?? defaultProductMode;
 
     if (!nextName.trim()) {
       toast.error("El nombre de la tienda es obligatorio.");
@@ -316,6 +324,7 @@ export function StoreSettingsForm({ store, role }: Props) {
     if (overrides.fxRate !== undefined) setFxRate(overrides.fxRate);
     if (overrides.socialLinks !== undefined) setSocialLinks(overrides.socialLinks);
     if (overrides.pricingMode !== undefined) setPricingMode(overrides.pricingMode);
+    if (overrides.defaultProductMode !== undefined) setDefaultProductMode(overrides.defaultProductMode);
 
     const socialLinksObj = SOCIAL_PLATFORMS.reduce((acc, p) => {
       const val = nextSocial[p.key]?.trim();
@@ -336,6 +345,7 @@ export function StoreSettingsForm({ store, role }: Props) {
       fxRate: nextSecondary ? Number(nextFxRate) : null,
       socialLinks: Object.keys(socialLinksObj).length > 0 ? socialLinksObj : undefined,
       pricingMode: nextPricingMode,
+      defaultProductMode: nextDefaultProductMode,
     };
 
     savingRef.current = true;
@@ -689,6 +699,37 @@ export function StoreSettingsForm({ store, role }: Props) {
               ))}
             </div>
           </fieldset>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Tipo de producto al crear</CardTitle>
+          <CardDescription>
+            Define cuál opción viene marcada en &ldquo;Nuevo producto&rdquo;. Puedes mezclar
+            productos sencillos y completos en el mismo catálogo, y no cambia los
+            productos que ya tienes.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <fieldset disabled={!isOwner || saving} className="space-y-3">
+            <ProductModeCards
+              idPrefix="settings-default-mode"
+              value={defaultProductMode}
+              onChange={(mode) => {
+                setDefaultProductMode(mode);
+                persist({ defaultProductMode: mode });
+              }}
+            />
+          </fieldset>
+          <details className="group rounded-xl border border-border bg-white">
+            <summary className="cursor-pointer list-none px-3 py-2 text-sm font-medium">
+              Ver qué incluye cada tipo
+            </summary>
+            <div className="px-3 pb-3">
+              <ProductModeComparison />
+            </div>
+          </details>
         </CardContent>
       </Card>
 

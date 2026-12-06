@@ -12,8 +12,10 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ProductModeCards, ProductModeComparison } from "@/components/product-mode-comparison";
+import type { ProductMode } from "@/lib/catalog-mode";
 
-type Step = "tienda" | "producto" | "listo";
+type Step = "tienda" | "modo" | "producto" | "listo";
 
 // Base UI renderiza en <SelectValue> la etiqueta del item seleccionado, y
 // solo si el Select recibe la lista de items. Sin esto el trigger muestra el
@@ -85,23 +87,46 @@ export default function OnboardingPage() {
   const whatsappDialDigits = whatsappCode.replace(/\D/g, "").length;
   const whatsappTotalDigits = whatsappDialDigits + whatsappNumber.length;
 
+  // Sin valor inicial a propósito: el usuario tiene que elegir.
+  const [productMode, setProductMode] = useState<ProductMode | null>(null);
+  const [creatingStore, setCreatingStore] = useState(false);
+
   const [productName, setProductName] = useState("");
   const [price, setPrice] = useState("");
   const priceCents = parseAmountToCents(price);
 
   const slugFromName = () => normalizeSlug(name);
 
-  const handleCreateStore = async (e: React.FormEvent<HTMLFormElement>) => {
+  // Paso 1: valida los datos de la tienda y pasa a elegir el modo. La tienda se
+  // crea al confirmar el modo, en una sola llamada.
+  const handleStoreDetails = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (whatsappTotalDigits < WHATSAPP_MIN_DIGITS || whatsappTotalDigits > WHATSAPP_MAX_DIGITS) {
       toast.error(`El número de WhatsApp, con el código de país, debe tener entre ${WHATSAPP_MIN_DIGITS} y ${WHATSAPP_MAX_DIGITS} dígitos.`);
       return;
     }
-    const formData = new FormData(e.currentTarget);
+    setStep("modo");
+  };
+
+  // Paso 2: con el modo elegido se crea la tienda.
+  const handleCreateStore = async () => {
+    if (!productMode) {
+      toast.error("Elige cómo quieres crear tus productos.");
+      return;
+    }
+    const formData = new FormData();
+    formData.set("name", name);
+    formData.set("slug", slug);
     formData.set("whatsapp", `${whatsappCode}${whatsappNumber}`);
+    formData.set("currency", currency);
+    formData.set("default_product_mode", productMode);
+    setCreatingStore(true);
     const result = await createStore(formData);
+    setCreatingStore(false);
     if (result.error) {
       toast.error(result.error);
+      // Los errores típicos (enlace en uso, datos inválidos) se corrigen en el paso 1.
+      setStep("tienda");
       return;
     }
     if (result.storeId) {
@@ -138,6 +163,7 @@ export default function OnboardingPage() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     formData.set("store_id", storeId);
+    formData.set("mode", productMode ?? "COMPLETE");
     const result = await createFirstProduct(formData);
     if (result.error) {
       toast.error(result.error);
@@ -148,20 +174,22 @@ export default function OnboardingPage() {
 
   return (
     <div className="flex min-h-dvh w-full items-center justify-center bg-muted px-3 py-4 sm:px-4">
-      <Card className="w-full max-w-md space-y-4">
+      <Card className={`w-full space-y-4 ${step === "modo" ? "max-w-lg" : "max-w-md"}`}>
         <CardHeader className="text-center">
           <CardTitle>Crea tu Catálogo</CardTitle>
           <CardDescription>
             {step === "tienda"
               ? "Completa los datos para comenzar."
-              : step === "producto"
-                ? "Añade tu primer producto."
-                : "Tu tienda está lista."}
+              : step === "modo"
+                ? "Elige cómo quieres crear tus productos."
+                : step === "producto"
+                  ? "Añade tu primer producto."
+                  : "Tu tienda está lista."}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {step === "tienda" && (
-            <form onSubmit={handleCreateStore} className="space-y-4">
+            <form onSubmit={handleStoreDetails} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Nombre</Label>
                 <Input
@@ -243,6 +271,37 @@ export default function OnboardingPage() {
               <input type="hidden" name="currency" value={currency} />
               <Button type="submit" className="w-full">Continuar</Button>
             </form>
+          )}
+          {step === "modo" && (
+            <div className="space-y-4">
+              <ProductModeCards
+                idPrefix="onboarding-mode"
+                value={productMode}
+                onChange={setProductMode}
+              />
+              <ProductModeComparison />
+              <p className="text-xs text-muted-foreground">
+                Puedes mezclar productos sencillos y completos en el mismo catálogo. Esta
+                opción solo define con cuál empiezas y puedes cambiarla después en Ajustes.
+              </p>
+              <Button
+                type="button"
+                onClick={handleCreateStore}
+                disabled={!productMode || creatingStore}
+                className="w-full"
+              >
+                {creatingStore ? "Creando…" : "Continuar"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setStep("tienda")}
+                disabled={creatingStore}
+                className="w-full"
+              >
+                Volver
+              </Button>
+            </div>
           )}
           {step === "producto" && (
             <form onSubmit={handleCreateProduct} className="space-y-4">

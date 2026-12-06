@@ -19,7 +19,9 @@ import {
   InventoryModeOptions,
   type InventoryMode,
 } from "@/components/inventory-mode-options";
+import { ProductModeCards } from "@/components/product-mode-comparison";
 import { createProduct } from "@/lib/actions/product-create";
+import type { ProductMode } from "@/lib/catalog-mode";
 
 export type ProductOption = {
   id: string;
@@ -34,6 +36,8 @@ type Props = {
   maxProducts: number;
   currentProducts: number;
   pricingMode?: string;
+  /** Modo marcado al abrir el formulario (preferencia de la tienda). */
+  defaultMode?: ProductMode;
 };
 
 export function NewProductForm({
@@ -44,6 +48,7 @@ export function NewProductForm({
   maxProducts,
   currentProducts,
   pricingMode = "SHOW_ALL",
+  defaultMode = "COMPLETE",
 }: Props) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -51,6 +56,8 @@ export function NewProductForm({
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [tagId, setTagId] = useState("");
+  const [mode, setMode] = useState<ProductMode>(defaultMode);
+  const isSimple = mode === "SIMPLE";
   const [inventoryMode, setInventoryMode] = useState<InventoryMode>("none");
   const [stockQuantity, setStockQuantity] = useState("");
   const [saving, setSaving] = useState(false);
@@ -71,9 +78,10 @@ export function NewProductForm({
       description,
       price: pricingMode === "REQUEST_ALL" ? price || "0" : price,
       categoryId: categoryId || null,
-      tagId: tagId || null,
-      stock: inventoryMode === "global" ? stockQuantity : undefined,
-      madeToOrder: inventoryMode !== "global",
+      tagId: isSimple ? null : tagId || null,
+      stock: !isSimple && inventoryMode === "global" ? stockQuantity : undefined,
+      madeToOrder: isSimple || inventoryMode !== "global",
+      mode,
     });
     setSaving(false);
 
@@ -81,13 +89,14 @@ export function NewProductForm({
       toast.error(res.error);
       return;
     }
+    const goToVariants = !isSimple && inventoryMode === "variants";
     toast.success(
-      inventoryMode === "variants"
+      goToVariants
         ? "Producto creado. Agrega variantes para asignar inventario a cada una."
         : "Producto creado. Añade sus fotos.",
     );
     router.push(
-      inventoryMode === "variants"
+      goToVariants
         ? `/products/${res.slug}#variant-manager`
         : `/products/${res.slug}`,
     );
@@ -110,6 +119,21 @@ export function NewProductForm({
           <CardTitle className="truncate">{name.trim() || "Detalles"}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label>Tipo de producto</Label>
+            <ProductModeCards
+              idPrefix="new-product-mode"
+              value={mode}
+              onChange={setMode}
+              compact
+            />
+            <p className="text-xs text-muted-foreground">
+              {isSimple
+                ? "Nombre, descripción, precio, categoría e imágenes. Podrás activar más opciones después."
+                : "Con todas las opciones: etiqueta, inventario, variantes y más."}
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="new-name">Nombre</Label>
             <Input
@@ -150,7 +174,7 @@ export function NewProductForm({
             ) : null}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className={isSimple ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-3 sm:grid-cols-2"}>
             <div className="space-y-2">
               <Label htmlFor="new-category">Categoría</Label>
               <select
@@ -168,6 +192,7 @@ export function NewProductForm({
               </select>
             </div>
 
+            {isSimple ? null : (
             <div className="space-y-2">
               <Label htmlFor="new-tag">Etiqueta</Label>
               <select
@@ -184,8 +209,10 @@ export function NewProductForm({
                 ))}
               </select>
             </div>
+            )}
           </div>
 
+          {isSimple ? null : (
           <InventoryModeOptions
             idPrefix="new-inventory-mode"
             value={inventoryMode}
@@ -206,6 +233,7 @@ export function NewProductForm({
               </div>
             ) : null}
           </InventoryModeOptions>
+          )}
         </CardContent>
         <CardFooter className="sticky bottom-0 z-30 gap-2 border-t bg-card pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:static">
           <Button
