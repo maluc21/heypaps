@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { variantLabel } from "@/lib/variants";
-import { Edit, ExternalLink, Plus, Search } from "lucide-react";
+import { Edit, ExternalLink, FolderOpen, Plus, Search } from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
 
 type FilterOption = {
@@ -77,6 +77,11 @@ export function ProductListMobile({
       return true;
     });
   }, [products, query, categoryId, tagId, status]);
+
+  const categoryNames = useMemo(
+    () => new Map(categories.map((category) => [category.id, category.name])),
+    [categories],
+  );
 
   const hasFilters =
     query.trim() !== "" || categoryId !== "" || tagId !== "" || status !== "all";
@@ -213,6 +218,9 @@ export function ProductListMobile({
         <div className="space-y-3">
           {filteredProducts.map((product) => {
             const labels = variantLabels(product);
+            const categoryName = product.category_id
+              ? categoryNames.get(product.category_id)
+              : undefined;
 
             return (
               <Card key={product.id}>
@@ -221,10 +229,22 @@ export function ProductListMobile({
                     {product.name}
                   </h3>
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <p className="font-medium">
+                    <p className="shrink-0 font-medium">
                       {formatMoney(getPrice(product), currency)}
                     </p>
-                    <ProductStatusBadge product={product} />
+                    <div className="flex min-w-0 items-center justify-end gap-1.5">
+                      {categoryName ? (
+                        <Badge
+                          variant="outline"
+                          className="min-w-0 max-w-40 justify-start bg-white font-normal"
+                          title={`Categoría: ${categoryName}`}
+                        >
+                          <FolderOpen aria-hidden="true" />
+                          <span className="truncate">{categoryName}</span>
+                        </Badge>
+                      ) : null}
+                      <ProductStatusBadge product={product} />
+                    </div>
                   </div>
                   {labels.length > 0 ? (
                     <ul
@@ -233,7 +253,7 @@ export function ProductListMobile({
                     >
                       {labels.map((label, index) => (
                         <li key={`${label}-${index}`}>
-                          <Badge variant="secondary" className="font-normal">
+                          <Badge variant="secondary" className="bg-[#f9f9f9] font-normal">
                             {label}
                           </Badge>
                         </li>
