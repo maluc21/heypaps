@@ -35,7 +35,7 @@ function NavigationItems({ pathname }: { pathname: string | null }) {
         className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
           isActive
             ? "bg-[#f5f5f5] text-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            : "text-muted-foreground hover:bg-[#f5f5f5] hover:text-foreground"
         }`}
       >
         <Icon className="size-4" />
