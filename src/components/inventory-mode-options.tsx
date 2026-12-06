@@ -69,7 +69,7 @@ export function InventoryModeOptions({
                       onChange={() => onChange(option.value)}
                       className="peer sr-only"
                     />
-                    <span className="block h-full rounded-xl border border-border bg-background p-3 transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                    <span className="block h-full rounded-xl border border-border bg-white p-3 transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                       <span className="block text-sm font-semibold leading-tight">
                         {option.title}
                       </span>

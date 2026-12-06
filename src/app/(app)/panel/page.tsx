@@ -205,7 +205,7 @@ function UsageProgress({ value, label }: { value: number; label: string }) {
       className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
     >
       <div
-        className="h-full rounded-full bg-black transition-[width] dark:bg-gray-100"
+        className="h-full rounded-full bg-[#80EF80] transition-[width]"
         style={{ width: `${value}%` }}
       />
     </div>
