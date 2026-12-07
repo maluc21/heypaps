@@ -11,7 +11,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { deleteUploadedImage, uploadImage } from "@/lib/image-upload";
 import { MAX_IMAGE_CAPTION } from "@/lib/image-captions";
 import { Trash2 } from "lucide-react";
@@ -109,15 +109,17 @@ export function ProductImageManager({
                 />
               </div>
               <div className="space-y-1 border-t border-border p-1.5">
-                <Input
+                <Textarea
                   value={captions[filePath] ?? ""}
                   maxLength={MAX_IMAGE_CAPTION}
                   placeholder="Texto breve (opcional)"
                   aria-label={`Texto de la imagen ${index + 1}`}
                   onChange={(e) =>
-                    onCaptionsChange({ ...captions, [filePath]: e.target.value })
+                    // Es una frase corta: sin saltos de línea.
+                    onCaptionsChange({ ...captions, [filePath]: e.target.value.replace(/[\r\n]+/g, " ") })
                   }
-                  className="h-8 rounded-sm px-2 text-xs"
+                  // Alto fijo para ver completos los 100 caracteres, con letra pequeña.
+                  className="field-sizing-fixed h-24 min-h-0 resize-none rounded-sm px-1.5 py-1 text-[11px] leading-tight md:text-[11px]"
                 />
                 {(captions[filePath] ?? "").length >= MAX_IMAGE_CAPTION - 20 ? (
                   <p
