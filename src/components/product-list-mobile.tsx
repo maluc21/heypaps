@@ -313,7 +313,7 @@ export function ProductListMobile({
                       title="Abrir producto público en una pestaña nueva"
                     >
                       <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate">Ver producto</span>
+                      <span className="truncate">Ver</span>
                     </Button>
                   </div>
                 </CardContent>
