@@ -8,6 +8,7 @@
  */
 
 import { z } from "zod";
+import { MAX_IMAGE_CAPTION } from "@/lib/image-captions";
 import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 
 export const MAX_NAME = 120;
@@ -95,6 +96,12 @@ export const productUpdateSchema = z.object({
   description: description.optional(),
   position: z.number().int().min(0).max(1_000_000).optional(),
   images: z.array(z.string().max(500)).max(100, "Demasiadas imágenes.").optional(),
+  imageCaptions: z
+    .record(
+      z.string().max(500),
+      z.string().max(MAX_IMAGE_CAPTION, `El texto de una foto admite hasta ${MAX_IMAGE_CAPTION} caracteres.`),
+    )
+    .optional(),
 });
 
 export const firstProductSchema = z.object({

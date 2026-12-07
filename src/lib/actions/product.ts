@@ -24,6 +24,8 @@ export async function updateProduct(
     position?: number;
     /** Array completo de fileIds. `[]` quita todas; undefined conserva. */
     images?: string[];
+    /** Textos de las fotos por ruta. undefined conserva los guardados. */
+    imageCaptions?: Record<string, string>;
     showPrice?: boolean;
   },
 ): Promise<ProductResult> {
@@ -35,6 +37,8 @@ export async function updateProduct(
   // Nunca enviar valores por defecto: sobrescribirían imágenes, banderas y posición.
   const supabase = await createServerClient();
   const { error } = await supabase.rpc("update_product", {
+    // Solo se envía si cambió: así guardar sin textos no depende de la migración 0046.
+    ...(updates.imageCaptions ? { p_image_captions: updates.imageCaptions } : {}),
     p_product_id: productId,
     p_name: updates.name ?? null,
     p_description: updates.description ?? null,

@@ -36,6 +36,7 @@ import {
 import { ProductModeSection } from "@/components/product-mode-section";
 import { toProductMode } from "@/lib/catalog-mode";
 import { stockToStorage } from "@/lib/variants";
+import { normalizeImageCaptions } from "@/lib/image-captions";
 import {
   PRODUCT_STATUS_OPTIONS,
   type ProductStatus,
@@ -66,6 +67,8 @@ type Product = {
   position: number;
   version: number;
   images: string[];
+  /** Texto corto por foto, con la ruta de la foto como clave (migración 0046). */
+  image_captions?: Record<string, string> | null;
   category_id: string | null;
   tag_id: string | null;
   variants: EditableVariant[];
@@ -159,6 +162,9 @@ export function ProductEditorForm({
   );
   const [showPrice, setShowPrice] = useState(product.show_price ?? true);
   const [images, setImages] = useState<string[]>(product.images ?? []);
+  const [captions, setCaptions] = useState<Record<string, string>>(
+    product.image_captions ?? {},
+  );
   const [categoryId, setCategoryId] = useState<string>(product.category_id ?? "");
   const [tagId, setTagId] = useState<string>(product.tag_id ?? "");
   const [inventoryMode, setInventoryMode] = useState<InventoryMode>(
@@ -189,12 +195,19 @@ export function ProductEditorForm({
     productStatus,
     showPrice,
     images,
+    // Sin vacíos ni textos de fotos borradas: escribir y borrar un texto no es un cambio.
+    captions: normalizeImageCaptions(captions, images),
     basePrice,
     inventoryMode,
     stockQuantity,
   });
   const [savedSnapshot, setSavedSnapshot] = useState(formSnapshot);
   useUnsavedChanges(formSnapshot !== savedSnapshot);
+
+  const normalizedCaptions = normalizeImageCaptions(captions, images);
+  const captionsChanged =
+    JSON.stringify(normalizedCaptions) !==
+    JSON.stringify(normalizeImageCaptions(product.image_captions, product.images ?? []));
 
   const save = async () => {
     let baseStock = baseVariant?.stock ?? null;
@@ -219,6 +232,8 @@ export function ProductEditorForm({
       active: isSimple ? (isPendingCopy ? true : undefined) : productStatus !== "hidden",
       paused: isSimple ? undefined : productStatus === "unavailable",
       images,
+      // Solo si cambiaron: guardar sin tocar los textos no los envía.
+      imageCaptions: captionsChanged ? normalizedCaptions : undefined,
       showPrice: !isSimple && pricingMode === "CUSTOM" ? showPrice : undefined,
     });
     if (res.error === "CONFLICT") {
@@ -660,8 +675,10 @@ export function ProductEditorForm({
                 storeId={product.store_id}
                 productId={product.id}
                 images={images}
+                captions={captions}
                 maxImages={maxImages}
                 onChange={setImages}
+                onCaptionsChange={setCaptions}
               />
             </CardContent>
           </Card>

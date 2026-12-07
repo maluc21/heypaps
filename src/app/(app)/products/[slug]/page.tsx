@@ -22,6 +22,7 @@ type Product = {
   position: number;
   version: number;
   images: string[];
+  image_captions?: Record<string, string> | null;
   category_id: string | null;
   tag_id: string | null;
   variants: EditableVariant[];

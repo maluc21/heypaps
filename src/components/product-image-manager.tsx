@@ -11,23 +11,30 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { deleteUploadedImage, uploadImage } from "@/lib/image-upload";
+import { MAX_IMAGE_CAPTION } from "@/lib/image-captions";
 import { Trash2 } from "lucide-react";
 
 type Props = {
   storeId: string;
   productId: string;
   images: string[];
+  /** Texto corto de cada foto, con la ruta de la foto como clave. */
+  captions: Record<string, string>;
   maxImages: number;
   onChange: (images: string[]) => void;
+  onCaptionsChange: (captions: Record<string, string>) => void;
 };
 
 export function ProductImageManager({
   storeId,
   productId,
   images,
+  captions,
   maxImages,
   onChange,
+  onCaptionsChange,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -72,6 +79,9 @@ export function ProductImageManager({
     try {
       await deleteUploadedImage(storeId, filePath, productId);
       onChange(images.filter((id) => id !== filePath));
+      onCaptionsChange(
+        Object.fromEntries(Object.entries(captions).filter(([key]) => key !== filePath)),
+      );
       toast.success("Imagen borrada.");
     } catch (err) {
       toast.error(String((err as Error)?.message ?? "No se pudo borrar la imagen."));
@@ -97,6 +107,26 @@ export function ProductImageManager({
                   sizes="(min-width: 1024px) 30vw, 45vw"
                   className="object-cover"
                 />
+              </div>
+              <div className="space-y-1 border-t border-border p-1.5">
+                <Input
+                  value={captions[filePath] ?? ""}
+                  maxLength={MAX_IMAGE_CAPTION}
+                  placeholder="Texto breve (opcional)"
+                  aria-label={`Texto de la imagen ${index + 1}`}
+                  onChange={(e) =>
+                    onCaptionsChange({ ...captions, [filePath]: e.target.value })
+                  }
+                  className="h-8 px-2 text-xs"
+                />
+                {(captions[filePath] ?? "").length >= MAX_IMAGE_CAPTION - 20 ? (
+                  <p
+                    aria-live="polite"
+                    className="text-right text-[10px] leading-none text-muted-foreground"
+                  >
+                    {(captions[filePath] ?? "").length}/{MAX_IMAGE_CAPTION}
+                  </p>
+                ) : null}
               </div>
               <Button
                 type="button"
@@ -126,7 +156,7 @@ export function ProductImageManager({
               >
                 +
               </button>
-              <div aria-hidden="true" className="h-9 border-t border-dashed border-border" />
+              <div aria-hidden="true" className="h-[5.125rem] border-t border-dashed border-border" />
             </li>
           ) : null}
         </ul>

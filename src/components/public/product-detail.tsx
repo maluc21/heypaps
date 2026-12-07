@@ -9,8 +9,8 @@
  */
 
 import Image from "next/image";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useRef, useState, type TouchEvent } from "react";
+import { ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { useId, useMemo, useRef, useState, type TouchEvent } from "react";
 import { formatMoney } from "@/lib/utils";
 import {
   buildProductMessage,
@@ -71,6 +71,12 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
 
   const gallery = product.images.length > 0 ? product.images : [];
   const [activeImage, setActiveImage] = useState(0);
+  // Texto corto de la foto activa. En móvil se oculta por defecto y el botón ⓘ lo
+  // muestra; el estado se recuerda al pasar de una foto a otra.
+  const [captionsOpen, setCaptionsOpen] = useState(false);
+  const captionId = useId();
+  const activeSrc = gallery[activeImage];
+  const caption = activeSrc ? product.image_captions?.[activeSrc] : undefined;
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   function handleGalleryTouchStart(event: TouchEvent<HTMLDivElement>) {
@@ -128,7 +134,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
           {gallery[activeImage] ? (
             <Image
               src={gallery[activeImage]}
-              alt={product.name}
+              alt={caption ?? product.name}
               fill
               sizes="(max-width: 640px) 100vw, 480px"
               className="object-cover"
@@ -137,6 +143,34 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
           ) : (
             <ProductPlaceholder name={product.name} />
           )}
+          {caption ? (
+            <>
+              <div
+                id={captionId}
+                className={`pointer-events-none absolute inset-x-0 bottom-0 z-[5] bg-linear-to-t from-black/70 via-black/40 to-transparent pb-3 pl-3 pr-14 pt-10 sm:pr-3 ${
+                  captionsOpen ? "block" : "hidden"
+                } sm:block`}
+              >
+                <p className="line-clamp-2 text-sm leading-snug text-white">{caption}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCaptionsOpen((open) => !open)}
+                aria-expanded={captionsOpen}
+                aria-controls={captionId}
+                aria-label={captionsOpen ? "Ocultar texto de la foto" : "Mostrar texto de la foto"}
+                className="absolute bottom-1 right-2 z-10 grid size-11 place-items-center rounded-full text-white sm:hidden"
+              >
+                <span
+                  className={`grid size-8 place-items-center rounded-full transition-colors ${
+                    captionsOpen ? "bg-white/25" : "bg-black/55"
+                  }`}
+                >
+                  <Info className="size-5" aria-hidden="true" />
+                </span>
+              </button>
+            </>
+          ) : null}
           {gallery.length > 1 ? (
             <>
               <button

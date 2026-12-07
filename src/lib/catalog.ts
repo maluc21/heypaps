@@ -90,6 +90,8 @@ export type PublicProduct = {
   name: string;
   description: string | null;
   images: string[];
+  /** Texto corto por foto, con la ruta de la foto como clave (migración 0046). */
+  image_captions?: Record<string, string>;
   active: boolean;
   status: string;
   price_from: number | null;
