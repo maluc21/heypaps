@@ -728,8 +728,7 @@ export function StoreSettingsForm({ store, role }: Props) {
           <CardTitle>Tipo de producto al crear</CardTitle>
           <CardDescription>
             Define cuál opción viene marcada en &ldquo;Nuevo producto&rdquo;. Puedes mezclar
-            productos sencillos y completos en el mismo catálogo, y no cambia los
-            productos que ya tienes.
+            productos sencillos y completos en el mismo catálogo.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
