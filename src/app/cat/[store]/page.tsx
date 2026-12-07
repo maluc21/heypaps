@@ -136,7 +136,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-4 pb-10">
-      <header className="sticky top-0 z-30 -mx-4 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
+      <header className="sticky top-0 z-30 -mx-4 border-b border-border bg-background/95 px-4 py-1 backdrop-blur">
         <div className="flex min-h-11 items-center gap-3">
           {store.logo ? (
             <Image
@@ -204,7 +204,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
         ) : null}
 
         {categories.length > 0 || tags.length > 0 ? (
-          <div className="sticky top-16 z-20 bg-background/95 px-0 pt-3 pb-3 border-b border-border backdrop-blur-sm">
+          <div className="sticky top-16 z-20 bg-background/95 px-0 pt-1.5 pb-1.5 border-b border-border backdrop-blur-sm">
             <CatalogFilters
               storeSlug={storeSlug}
               categories={categories}
