@@ -5,6 +5,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { parseAmountToCents } from "@/lib/money";
 import { invalidateStoreCatalog } from "@/lib/catalog-cache";
 import { toProductMode } from "@/lib/catalog-mode";
+import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
 import { firstError, firstProductSchema, newStoreSchema, storeSettingsSchema } from "@/lib/validation";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -159,6 +160,18 @@ export type StoreSettings = {
   email?: string | null;
 };
 
+/** Enlaces ya validados por el esquema, guardados en su forma canónica (https://red.com/usuario). */
+function normalizedSocialLinks(links: Record<string, string> | undefined): Record<string, string> | null {
+  if (!links) return null;
+  const out: Record<string, string> = {};
+  for (const [platform, value] of Object.entries(links)) {
+    if (!isSocialPlatform(platform)) continue;
+    const result = normalizeSocialLink(platform, value);
+    if (result.ok && result.value) out[platform] = result.value;
+  }
+  return out;
+}
+
 /** Datos visibles de la tienda para el panel. */
 export async function updateStoreSettings(
   storeId: string,
@@ -195,7 +208,7 @@ export async function updateStoreSettings(
     p_currency: settings.currency ?? "HNL",
     p_secondary_currency: settings.secondaryCurrency ?? null,
     p_fx_rate: settings.fxRate ?? null,
-    p_social_links: settings.socialLinks ?? null,
+    p_social_links: normalizedSocialLinks(settings.socialLinks),
     p_pricing_mode: settings.pricingMode ?? null,
     p_identification: identification,
     p_default_product_mode: settings.defaultProductMode ?? null,

@@ -46,6 +46,20 @@ describe("storeSettingsSchema", () => {
       expect(firstError(storeSettingsSchema, { ...base, socialLinks: { instagram: handle } })).not.toBeNull();
     }
   });
+
+  it("acepta enlaces de perfil y los rechaza nombrando la red afectada", () => {
+    expect(
+      firstError(storeSettingsSchema, {
+        ...base,
+        socialLinks: { instagram: "https://www.instagram.com/mi.tienda/", tiktok: "https://tiktok.com/@mi.tienda" },
+      }),
+    ).toBeNull();
+    expect(
+      firstError(storeSettingsSchema, { ...base, socialLinks: { facebook: "https://instagram.com/mi.tienda" } }),
+    ).toMatch(/^Facebook: el enlace no es de Facebook/);
+    expect(firstError(storeSettingsSchema, { ...base, socialLinks: { youtube: "no es un enlace" } })).toMatch(/^YouTube:/);
+    expect(firstError(storeSettingsSchema, { ...base, socialLinks: { orkut: "tuusuario" } })).toMatch(/no reconocida/);
+  });
 });
 
 describe("otros esquemas", () => {

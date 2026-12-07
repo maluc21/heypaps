@@ -27,7 +27,7 @@ export default async function PanelLayout({
   return (
     <UnsavedChangesProvider>
       <div className="flex min-h-dvh flex-col">
-        <TopBar storeName={store?.name || "Catálogo"} />
+        <TopBar storeName={store?.name || "Catálogo"} logo={store?.logo_file_id ?? null} />
         <main className="flex-1 overflow-auto">{children}</main>
         <AppToaster />
       </div>

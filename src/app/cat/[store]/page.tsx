@@ -10,6 +10,7 @@ import { CategoryFilterSelect } from "@/components/public/category-filter-select
 import { WhatsAppButton } from "@/components/public/whatsapp-button";
 import { SocialIcon } from "@/components/social-icons";
 import { getCatalog } from "@/lib/catalog";
+import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
 import { buildCatalogMessage } from "@/lib/whatsapp";
 import { publicUrl } from "@/lib/public-url";
 import { getEnv } from "@/lib/env";
@@ -89,19 +90,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-const SOCIAL_URLS = {
-  instagram: (handle: string) => `https://instagram.com/${handle.replace(/^@/, "")}`,
-  facebook: (handle: string) => `https://facebook.com/${handle.replace(/^@/, "")}`,
-  tiktok: (handle: string) => `https://tiktok.com/@${handle.replace(/^@/, "")}`,
-  linkedin: (handle: string) => `https://linkedin.com/in/${handle.replace(/^@/, "")}`,
-  youtube: (handle: string) => `https://youtube.com/@${handle.replace(/^@/, "")}`,
-  x: (handle: string) => `https://x.com/${handle.replace(/^@/, "")}`,
-} as const;
-
-function isSocialPlatform(platform: string): platform is keyof typeof SOCIAL_URLS {
-  return Object.hasOwn(SOCIAL_URLS, platform);
-}
-
 export default async function PublicCatalogPage({ params, searchParams }: PageProps) {
   // Render por petición: con Partial Prerender el shell se serviría con HTTP 200
   // y notFound() no cambiaría el status. Un catálogo indexable necesita 404 real.
@@ -149,14 +137,12 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
     catalogUrl,
   });
   const socialLinks = Object.entries(store.social_links ?? {}).flatMap(
-    ([platform, handle]) => {
-      if (!handle || !isSocialPlatform(platform)) return [];
-      return [
-        {
-          platform,
-          href: SOCIAL_URLS[platform](handle),
-        },
-      ];
+    ([platform, stored]) => {
+      if (!stored || !isSocialPlatform(platform)) return [];
+      // Lo guardado puede ser un enlace (actual) o solo el usuario (ajustes
+      // antiguos): se normaliza igual y lo inválido no se muestra.
+      const link = normalizeSocialLink(platform, stored);
+      return link.ok && link.value ? [{ platform, href: link.value }] : [];
     },
   );
 

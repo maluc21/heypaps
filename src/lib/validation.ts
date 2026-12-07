@@ -9,6 +9,7 @@
 
 import { z } from "zod";
 import { MAX_IMAGE_CAPTION } from "@/lib/image-captions";
+import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
 import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 
 export const MAX_NAME = 120;
@@ -32,11 +33,22 @@ const shortText = (label: string) =>
 /** Código de moneda ISO 4217 (HNL, USD…). */
 const currency = z.string().regex(/^[A-Z]{3}$/, "La moneda debe ser un código de 3 letras.");
 
-/** Usuario de una red social: sin barras, espacios ni signos que cambien la URL. */
-const socialHandle = z
-  .string()
-  .max(60, "El usuario de la red social admite hasta 60 caracteres.")
-  .regex(/^[\p{L}\p{N}._@-]+$/u, "El usuario de la red social tiene caracteres no válidos.");
+/**
+ * Redes sociales: solo plataformas conocidas, y cada valor debe ser el enlace de
+ * esa red o un usuario válido. El mensaje de error nombra la red afectada.
+ */
+const socialLinks = z
+  .record(z.string().max(30), z.string().max(300, "El enlace es demasiado largo."))
+  .superRefine((links, ctx) => {
+    for (const [platform, value] of Object.entries(links)) {
+      if (!isSocialPlatform(platform)) {
+        ctx.addIssue({ code: "custom", path: [platform], message: "Red social no reconocida." });
+        continue;
+      }
+      const result = normalizeSocialLink(platform, value);
+      if (!result.ok) ctx.addIssue({ code: "custom", path: [platform], message: result.error });
+    }
+  });
 
 /** Vacío es válido (el WhatsApp es opcional en los ajustes); si hay valor, 7 a 15 dígitos. */
 const whatsappNumber = z.string().refine(
@@ -61,7 +73,7 @@ export const storeSettingsSchema = z.object({
     .positive("La tasa de cambio debe ser mayor que cero.")
     .max(1_000_000, "La tasa de cambio es demasiado grande.")
     .nullish(),
-  socialLinks: z.record(z.string().max(30), socialHandle).nullish(),
+  socialLinks: socialLinks.nullish(),
   pricingMode: z.enum(["SHOW_ALL", "REQUEST_ALL", "CUSTOM"]).nullish(),
   defaultProductMode: z.enum(["SIMPLE", "COMPLETE"]).nullish(),
   address: shortText("La dirección").nullish(),

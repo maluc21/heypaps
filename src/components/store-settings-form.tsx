@@ -32,6 +32,7 @@ import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 import { ProductModeCards, ProductModeComparison } from "@/components/product-mode-comparison";
 import { toProductMode, type ProductMode } from "@/lib/catalog-mode";
 import { SocialIcon, type SocialPlatform as SocialPlatformKey } from "@/components/social-icons";
+import { normalizeSocialLink } from "@/lib/social-links";
 import {
   publishStore,
   regenerateStoreSlug,
@@ -93,12 +94,12 @@ const CURRENCIES = [
 ];
 
 const SOCIAL_PLATFORMS = [
-  { key: "instagram", label: "Instagram", placeholder: "tuusuario" },
-  { key: "facebook", label: "Facebook", placeholder: "tupagina" },
-  { key: "tiktok", label: "TikTok", placeholder: "tuusuario" },
-  { key: "linkedin", label: "LinkedIn", placeholder: "tuempresa" },
-  { key: "youtube", label: "YouTube", placeholder: "tucanal" },
-  { key: "x", label: "X (Twitter)", placeholder: "tuusuario" },
+  { key: "instagram", label: "Instagram", placeholder: "instagram.com/tuusuario" },
+  { key: "facebook", label: "Facebook", placeholder: "facebook.com/tupagina" },
+  { key: "tiktok", label: "TikTok", placeholder: "tiktok.com/@tuusuario" },
+  { key: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/company/tuempresa" },
+  { key: "youtube", label: "YouTube", placeholder: "youtube.com/@tucanal" },
+  { key: "x", label: "X (Twitter)", placeholder: "x.com/tuusuario" },
 ] as const;
 
 type SocialPlatform = SocialPlatformKey;
@@ -251,6 +252,10 @@ export function StoreSettingsForm({ store, role }: Props) {
     SOCIAL_PLATFORMS.reduce((acc, p) => ({ ...acc, [p.key]: storedSocial[p.key] ?? "" }), {} as Record<SocialPlatform, string>)
   );
 
+  // Error por red social (vacío = sin error). Se calcula al salir del campo y al
+  // guardar; mientras hay error, ese campo no se envía y conserva lo ya guardado.
+  const [socialErrors, setSocialErrors] = useState<Partial<Record<SocialPlatform, string>>>({});
+
   const origin = useSyncExternalStore(
     subscribeToNothing,
     () => window.location.origin,
@@ -331,11 +336,21 @@ export function StoreSettingsForm({ store, role }: Props) {
     if (overrides.pricingMode !== undefined) setPricingMode(overrides.pricingMode);
     if (overrides.defaultProductMode !== undefined) setDefaultProductMode(overrides.defaultProductMode);
 
+    // Las redes con enlace inválido no se envían (conservan lo guardado) y quedan
+    // marcadas en su campo; el resto de ajustes se guarda con normalidad.
+    const nextSocialErrors: Partial<Record<SocialPlatform, string>> = {};
     const socialLinksObj = SOCIAL_PLATFORMS.reduce((acc, p) => {
-      const val = nextSocial[p.key]?.trim();
-      if (val) acc[p.key] = val;
+      const checked = normalizeSocialLink(p.key, nextSocial[p.key] ?? "");
+      if (!checked.ok) {
+        nextSocialErrors[p.key] = checked.error;
+        const kept = normalizeSocialLink(p.key, storedSocial[p.key] ?? "");
+        if (kept.ok && kept.value) acc[p.key] = kept.value;
+      } else if (checked.value) {
+        acc[p.key] = checked.value;
+      }
       return acc;
     }, {} as Record<string, string>);
+    setSocialErrors(nextSocialErrors);
 
     const payload = {
       name: nextName,
@@ -348,7 +363,8 @@ export function StoreSettingsForm({ store, role }: Props) {
       currency: nextCurrency,
       secondaryCurrency: nextSecondary || null,
       fxRate: nextSecondary ? Number(nextFxRate) : null,
-      socialLinks: Object.keys(socialLinksObj).length > 0 ? socialLinksObj : undefined,
+      // {} (y no undefined) para poder quitar la última red social guardada.
+      socialLinks: socialLinksObj,
       pricingMode: nextPricingMode,
       defaultProductMode: nextDefaultProductMode,
     };
@@ -825,7 +841,7 @@ export function StoreSettingsForm({ store, role }: Props) {
         <CardHeader>
           <CardTitle>Redes Sociales</CardTitle>
           <CardDescription>
-            Pega los enlaces de tus perfiles.
+            Pega el enlace de tu perfil o escribe solo tu usuario.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -841,12 +857,37 @@ export function StoreSettingsForm({ store, role }: Props) {
                     id={`social-${platform.key}`}
                     value={socialLinks[platform.key]}
                     disabled={!isOwner || saving}
-                    placeholder={`https://${platform.label.toLowerCase()}.com/${platform.placeholder}`}
-                    onChange={(e) => setSocialLinks((prev) => ({ ...prev, [platform.key]: e.target.value }))}
-                    onBlur={() => persist()}
+                    placeholder={`https://${platform.placeholder}`}
+                    aria-invalid={socialErrors[platform.key] ? true : undefined}
+                    aria-describedby={socialErrors[platform.key] ? `social-${platform.key}-error` : undefined}
+                    onChange={(e) => {
+                      setSocialLinks((prev) => ({ ...prev, [platform.key]: e.target.value }));
+                      // El error se quita al empezar a corregir; se vuelve a evaluar al salir del campo.
+                      if (socialErrors[platform.key]) {
+                        setSocialErrors((prev) => ({ ...prev, [platform.key]: undefined }));
+                      }
+                    }}
+                    onBlur={() => {
+                      const checked = normalizeSocialLink(platform.key, socialLinks[platform.key]);
+                      if (!checked.ok) {
+                        setSocialErrors((prev) => ({ ...prev, [platform.key]: checked.error }));
+                        return;
+                      }
+                      // Muestra el enlace tal como se guarda (p. ej. "@tienda" → enlace completo).
+                      void persist({ socialLinks: { ...socialLinks, [platform.key]: checked.value } });
+                    }}
                     className="flex-1"
                   />
                 </div>
+                {socialErrors[platform.key] ? (
+                  <p
+                    id={`social-${platform.key}-error`}
+                    role="alert"
+                    className="pl-10 text-sm text-destructive"
+                  >
+                    {socialErrors[platform.key]}
+                  </p>
+                ) : null}
               </div>
             );
           })}

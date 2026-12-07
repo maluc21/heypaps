@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -45,16 +46,26 @@ function NavigationItems({ pathname }: { pathname: string | null }) {
   });
 }
 
-export function TopBar({ storeName }: { storeName: string }) {
+export function TopBar({ storeName, logo }: { storeName: string; logo?: string | null }) {
   const pathname = usePathname();
 
   return (
     <header className="sticky top-0 z-40 border-b bg-card">
       <div className="mx-auto grid h-14 grid-cols-[minmax(0,1fr)_auto] items-center px-3 sm:h-16 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:px-6">
         <Link href="/panel" className="flex min-w-0 items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-            <Store className="size-5" />
-          </span>
+          {logo ? (
+            <Image
+              src={logo}
+              alt=""
+              width={36}
+              height={36}
+              className="size-9 shrink-0 rounded-xl object-cover"
+            />
+          ) : (
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <Store className="size-5" />
+            </span>
+          )}
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-base font-semibold leading-tight">{storeName}</span>
             <span className="text-xs leading-tight text-muted-foreground">Catálogo comercial</span>
