@@ -117,7 +117,7 @@ export function ProductImageManager({
                   onChange={(e) =>
                     onCaptionsChange({ ...captions, [filePath]: e.target.value })
                   }
-                  className="h-8 px-2 text-xs"
+                  className="h-8 rounded-sm px-2 text-xs"
                 />
                 {(captions[filePath] ?? "").length >= MAX_IMAGE_CAPTION - 20 ? (
                   <p

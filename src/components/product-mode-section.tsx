@@ -111,17 +111,11 @@ export function ProductModeSection({
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Este producto tiene todas las opciones: etiqueta, inventario, variantes,
               descuentos y más. Puedes pasarlo a Sencillo para dejar solo lo básico:
               nombre, descripción, precio, categoría, estado e imágenes.
             </p>
-            {blockers.length > 0 ? (
-              <p className="text-xs text-muted-foreground">
-                Este producto usa opciones avanzadas ({blockers.join(", ")}). Al
-                simplificarlo se quitarán, y antes te pediremos confirmar.
-              </p>
-            ) : null}
           </>
         )}
         <Button

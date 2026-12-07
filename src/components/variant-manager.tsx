@@ -193,16 +193,13 @@ export function VariantManager({ productId, productVersion, currency, variants, 
       <CardContent className="space-y-4">
         {sorted.length > 0 ? (
           <ul className="space-y-2">
-            {sorted.map((variant, index) => (
+            {sorted.map((variant) => (
               <li
                 key={variant.id}
                 className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2 sm:block">
-                    <p className="hidden text-xs font-semibold text-muted-foreground sm:block">
-                      Variante {index + 1}
-                    </p>
                     <p className="min-w-0 truncate text-sm font-bold">
                       {variantLabel(variant.attributes)}
                     </p>
