@@ -92,7 +92,7 @@ export default async function PanelPage() {
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
           <Card className="[--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
             <CardHeader>
-              <CardTitle>Tu catálogo</CardTitle>
+              <CardTitle>Catálogo</CardTitle>
               <CardAction>
                 <Badge
                   variant="outline"

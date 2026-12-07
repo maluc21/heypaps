@@ -440,7 +440,7 @@ export function StoreSettingsForm({ store, role }: Props) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Tu Catálogo</CardTitle>
+          <CardTitle>Catálogo</CardTitle>
           <CardDescription>
             {isOwner
               ? "Datos visibles en catálogo publicado"

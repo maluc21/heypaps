@@ -402,7 +402,7 @@ try {
   // ---------------------------------------------------------------
   await page.goto(`${APP}/panel`);
   await page.waitForLoadState("networkidle");
-  check("el panel muestra el resumen de la tienda", (await page.getByText("Tu catálogo").count()) >= 1);
+  check("el panel muestra el resumen de la tienda", (await page.getByText("Catálogo", { exact: true }).count()) >= 1);
   check("el panel muestra el enlace público", (await page.getByText(`/s/${slug}`).count()) >= 1);
 
   // ---------------------------------------------------------------
