@@ -385,7 +385,7 @@ export function ProductsTable({
                                 }
                                 size="icon"
                                 variant="outline"
-                                className="size-9 border-border bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
+                                className="size-9 border-border bg-white text-[#181818] hover:border-border hover:bg-[#efefeb] hover:text-[#181818]"
                                 aria-label={`Ver ${p.name} en el catálogo público`}
                                 title="Abrir producto público en una pestaña nueva"
                               >
@@ -395,7 +395,7 @@ export function ProductsTable({
                             <Button
                               size="icon"
                               variant="outline"
-                              className="size-9 border-border bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
+                              className="size-9 border-border bg-white text-[#181818] hover:border-border hover:bg-[#efefeb] hover:text-[#181818]"
                               disabled={duplicatingId !== null}
                               onClick={() => void duplicate(p.id)}
                               aria-label={`Duplicar ${p.name}`}
@@ -406,7 +406,7 @@ export function ProductsTable({
                             <Button
                               size="icon"
                               variant="outline"
-                              className="size-9 border-border bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
+                              className="size-9 border-border bg-white text-[#181818] hover:border-border hover:bg-[#efefeb] hover:text-[#181818]"
                               disabled={deleting}
                               onClick={() => void handleDelete(p)}
                               aria-label={`Eliminar ${p.name} del catálogo`}

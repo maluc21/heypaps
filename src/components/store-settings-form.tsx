@@ -867,7 +867,7 @@ export function StoreSettingsForm({ store, role }: Props) {
               variant="outline"
               disabled={busy}
               onClick={() => setUnpublishConfirmOpen(true)}
-              className="w-full border-red-300 bg-white text-red-700 hover:bg-red-100 hover:text-red-800"
+              className="w-full border-red-300 bg-white text-red-700 hover:border-red-300 hover:bg-red-100 hover:text-red-800"
             >
               Despublicar catálogo
             </Button>

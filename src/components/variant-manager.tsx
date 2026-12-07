@@ -258,7 +258,7 @@ export function VariantManager({ productId, productVersion, currency, variants, 
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-10 min-w-0 flex-1 justify-center gap-2 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive sm:h-8 sm:flex-none sm:gap-1.5 sm:px-2.5"
+                    className="h-10 min-w-0 flex-1 justify-center gap-2 px-2 text-xs text-destructive hover:border-border hover:bg-destructive/10 hover:text-destructive sm:h-8 sm:flex-none sm:gap-1.5 sm:px-2.5"
                     disabled={busy}
                     onClick={() => void handleDelete(variant)}
                     aria-label={`Eliminar ${variantLabel(variant.attributes)}`}

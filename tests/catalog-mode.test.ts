@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   advancedDataBlockers,
+  advancedDataDiscards,
   canSimplify,
   isProductMode,
   toProductMode,
@@ -9,8 +10,6 @@ import {
 
 const simpleProduct: AdvancedDataInput = {
   tag_id: null,
-  active: true,
-  paused: false,
   show_price: true,
   variants: [{ attributes: {}, stock: null, discount_type: "none" }],
 };
@@ -35,14 +34,14 @@ describe("product modes", () => {
     expect(canSimplify(simpleProduct)).toBe(true);
   });
 
-  it("bloquea por etiqueta, estado, inventario y descuento", () => {
+  it("el estado no cuenta como dato avanzado: existe también en Sencillo", () => {
+    const hidden = { ...simpleProduct, active: false, paused: true };
+    expect(advancedDataBlockers(hidden)).toEqual([]);
+    expect(canSimplify(hidden)).toBe(true);
+  });
+
+  it("bloquea por etiqueta, inventario y descuento", () => {
     expect(advancedDataBlockers({ ...simpleProduct, tag_id: "t1" })).toEqual(["etiqueta"]);
-    expect(advancedDataBlockers({ ...simpleProduct, paused: true })).toEqual([
-      "estado distinto de disponible",
-    ]);
-    expect(advancedDataBlockers({ ...simpleProduct, active: false })).toEqual([
-      "estado distinto de disponible",
-    ]);
     expect(
       advancedDataBlockers({
         ...simpleProduct,
@@ -90,5 +89,40 @@ describe("product modes", () => {
     });
     expect(blockers).toEqual(["etiqueta", "inventario", "descuento"]);
     expect(canSimplify({ ...simpleProduct, tag_id: "t1" })).toBe(false);
+  });
+
+  describe("advancedDataDiscards (aviso antes de simplificar)", () => {
+    it("no avisa de nada si no hay datos avanzados", () => {
+      expect(advancedDataDiscards(simpleProduct)).toEqual([]);
+    });
+
+    it("describe un mensaje por cada dato avanzado, en el mismo orden que los bloqueos", () => {
+      const product: AdvancedDataInput = {
+        tag_id: "t1",
+        show_price: false,
+        variants: [
+          { attributes: { Talla: "M" }, stock: 3, discount_type: "percent" },
+          { attributes: { Talla: "L" }, stock: 1, discount_type: "none" },
+        ],
+      };
+      const blockers = advancedDataBlockers(product, "CUSTOM");
+      const discards = advancedDataDiscards(product, "CUSTOM");
+      expect(blockers).toEqual([
+        "etiqueta",
+        "precio oculto",
+        "inventario",
+        "descuento",
+        "variantes",
+      ]);
+      expect(discards).toHaveLength(blockers.length);
+      expect(discards[0]).toMatch(/etiqueta/i);
+      expect(discards[1]).toMatch(/precio/i);
+      expect(discards[4]).toMatch(/variantes/i);
+    });
+
+    it("no menciona el precio oculto si la tienda no es CUSTOM", () => {
+      const product = { ...simpleProduct, show_price: false };
+      expect(advancedDataDiscards(product, "SHOW_ALL")).toEqual([]);
+    });
   });
 });

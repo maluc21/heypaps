@@ -146,7 +146,7 @@ export function NewProductForm({
             />
             <p className="text-xs text-muted-foreground">
               {isSimple
-                ? "Nombre, descripción, precio, categoría e imágenes. Podrás activar más opciones después."
+                ? "Nombre, descripción, precio, categoría, estado e imágenes. Podrás activar más opciones después."
                 : "Con todas las opciones: etiqueta, inventario, variantes y más."}
             </p>
           </div>

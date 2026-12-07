@@ -71,12 +71,14 @@ export async function updateProduct(
 
 /**
  * Cambia el modo de un producto. Sencillo -> Completo siempre; Completo ->
- * Sencillo solo si no tiene datos avanzados (lo valida la RPC, migración 0044).
+ * Sencillo solo si no tiene datos avanzados (lo valida la RPC, migración 0044)
+ * o si el usuario confirmó descartarlos (`discard`, migración 0047).
  */
 export async function setProductMode(
   productId: string,
   expectedVersion: number,
   mode: ProductMode,
+  discard = false,
 ): Promise<ProductResult> {
   if (!UUID_RE.test(productId)) return { error: "Producto inválido." };
   if (!isProductMode(mode)) return { error: "Modo de producto inválido." };
@@ -86,6 +88,8 @@ export async function setProductMode(
     p_product_id: productId,
     p_mode: mode,
     p_expected_version: expectedVersion,
+    // Solo se envía al confirmar el descarte: cambiar de modo sin él no depende de la migración 0047.
+    ...(discard ? { p_discard: true } : {}),
   });
 
   if (error) {
@@ -93,6 +97,9 @@ export async function setProductMode(
     if (isConflict) return { error: "CONFLICT" };
     return { error: error.message ?? "No se pudo cambiar el modo del producto." };
   }
+
+  // Descartar datos cambia lo que ve el catálogo público (precio, estado, variantes).
+  if (discard) await invalidateProductCatalog(supabase, productId);
 
   return { ok: true };
 }

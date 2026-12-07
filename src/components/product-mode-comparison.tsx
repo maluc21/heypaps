@@ -12,7 +12,7 @@ import { PRODUCT_MODE_LABELS, type ProductMode } from "@/lib/catalog-mode";
 
 const MODE_COPY: Record<ProductMode, { description: string }> = {
   SIMPLE: {
-    description: "Lo básico para publicar rápido: nombre, descripción, precio, categoría e imágenes.",
+    description: "Lo básico para publicar rápido: nombre, descripción, precio, categoría, estado e imágenes.",
   },
   COMPLETE: {
     description: "Todas las opciones: etiquetas, inventario, variantes, descuentos y más.",
@@ -29,7 +29,7 @@ const ROWS: Array<{ label: string; simple: boolean }> = [
   { label: "Inventario / stock", simple: false },
   { label: "Variantes (color, talla…)", simple: false },
   { label: "Descuentos", simple: false },
-  { label: "Estado del producto", simple: false },
+  { label: "Estado del producto", simple: true },
   { label: "Mostrar u ocultar el precio", simple: false },
 ];
 

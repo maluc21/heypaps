@@ -111,7 +111,7 @@ export function StoreLogoManager({ storeId, logo, storeName, onChange }: Props) 
             variant="outline"
             disabled={busy}
             onClick={handleRemove}
-            className="h-11 w-full gap-2 border-red-300 bg-white text-sm text-red-700 hover:bg-red-100 hover:text-red-800 lg:h-9"
+            className="h-11 w-full gap-2 border-red-300 bg-white text-sm text-red-700 hover:border-red-300 hover:bg-red-100 hover:text-red-800 lg:h-9"
           >
             <Trash2 className="size-4" aria-hidden="true" />
             Quitar logo

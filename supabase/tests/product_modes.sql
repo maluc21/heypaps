@@ -200,13 +200,14 @@ begin
   perform pg_temp.md_check(15, 'no se puede simplificar un producto con inventario',
     v_res like 'DENEGADO%inventario%', v_res);
 
-  -- Con etiqueta y pausado: el mensaje lista los motivos.
+  -- Con etiqueta y pausado: el mensaje lista los motivos. El estado (pausado) ya
+  -- no cuenta: existe también en el modo Sencillo (migración 0047).
   update public.products set tag_id = v_tag::uuid, paused = true where id = v_id;
   select version into v_version from public.products where id = v_id;
   v_res := pg_temp.md_try(v_owner,
     format($q$select public.set_product_mode('%s', 'SIMPLE', %s)$q$, v_id, v_version));
-  perform pg_temp.md_check(16, 'el bloqueo lista etiqueta, estado e inventario',
-    v_res like 'DENEGADO%etiqueta%' and v_res like '%estado distinto de disponible%' and v_res like '%inventario%', v_res);
+  perform pg_temp.md_check(16, 'el bloqueo lista etiqueta e inventario, no el estado',
+    v_res like 'DENEGADO%etiqueta%' and v_res like '%inventario%' and v_res not like '%estado%', v_res);
 
   -- Descuento y variantes.
   update public.products set tag_id = null, paused = false where id = v_id;

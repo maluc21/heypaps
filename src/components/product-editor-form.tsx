@@ -225,12 +225,11 @@ export function ProductEditorForm({
     const res = await updateProduct(product.id, product.version, {
       name,
       description,
-      // Sencillo no muestra estado ni visibilidad de precio: no se envían para
-      // conservar lo que haya (update_product trata null como "conservar").
-      // Excepción: una copia Sencilla nace oculta y este modo no tiene selector de
-      // estado, así que se publica al guardar (si no, quedaría oculta sin remedio).
-      active: isSimple ? (isPendingCopy ? true : undefined) : productStatus !== "hidden",
-      paused: isSimple ? undefined : productStatus === "unavailable",
+      // El estado existe en los dos modos. Sencillo no muestra la visibilidad de
+      // precio: no se envía para conservar lo que haya (update_product trata null
+      // como "conservar").
+      active: productStatus !== "hidden",
+      paused: productStatus === "unavailable",
       images,
       // Solo si cambiaron: guardar sin tocar los textos no los envía.
       imageCaptions: captionsChanged ? normalizedCaptions : undefined,
@@ -323,9 +322,7 @@ export function ProductEditorForm({
             <AlertDescription>
               Revisa el nombre, el precio, la descripción, las variantes y las
               imágenes antes de usarla.{" "}
-              {isSimple
-                ? "Se publicará en tu catálogo cuando pulses Guardar."
-                : "Está oculta del catálogo hasta que cambies su estado."}
+              Está oculta del catálogo hasta que cambies su estado.
             </AlertDescription>
           </div>
         </Alert>
@@ -378,7 +375,7 @@ export function ProductEditorForm({
             <CardHeader className="items-center gap-3 has-data-[slot=card-action]:grid-cols-1 sm:gap-2 sm:has-data-[slot=card-action]:grid-cols-[1fr_auto]">
               <CardTitle className="min-w-0 wrap-break-word">{name}</CardTitle>
               <CardAction className="col-start-1 row-span-1 row-start-2 grid w-full grid-cols-[repeat(auto-fit,minmax(0,1fr))] items-stretch gap-2 justify-self-stretch sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:self-center sm:justify-self-end">
-                {isSimple ? null : (
+                {(
                 <div className="min-w-0 sm:w-44 sm:max-w-full">
                   <Label htmlFor="product-status-desktop" className="sr-only">
                     Estado del producto
