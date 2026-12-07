@@ -334,7 +334,7 @@ export function ProductEditorForm({
         <div className="flex min-w-0 items-center gap-3 lg:col-span-2 lg:row-start-1">
           <Link
             href="/products"
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-xs text-primary-foreground hover:underline"
+            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-xs text-foreground hover:underline"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
             Regresar
@@ -623,7 +623,7 @@ export function ProductEditorForm({
                   ) : inventoryMode === "variants" ? (
                     <a
                       href="#variant-manager"
-                      className="inline-flex min-h-9 items-center text-sm font-medium text-primary-foreground underline-offset-4 hover:underline"
+                      className="inline-flex min-h-9 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline"
                     >
                       Ir a Variantes
                     </a>

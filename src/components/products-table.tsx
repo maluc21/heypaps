@@ -330,7 +330,7 @@ export function ProductsTable({
                         <td className="p-3">
                           <Link
                             href={`/products/${p.slug}`}
-                            className="text-base font-semibold text-primary-foreground underline-offset-4 group-hover:underline"
+                            className="text-base font-semibold text-foreground underline-offset-4 group-hover:underline"
                           >
                             {p.name}
                           </Link>

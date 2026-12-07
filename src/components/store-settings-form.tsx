@@ -689,7 +689,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                     }}
                     className="peer sr-only"
                   />
-                  <span className="flex min-h-14 items-center gap-2 rounded-xl border border-border bg-white p-3 text-sm font-medium transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+                  <span className="flex min-h-14 items-center gap-2 rounded-xl border border-border bg-white p-3 text-sm font-medium transition-colors peer-checked:border-primary-600 peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                     <span className="min-w-0 flex-1">{option.title}</span>
                     {pricingMode === option.value ? (
                       <span
