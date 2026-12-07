@@ -59,10 +59,10 @@ export function TopBar({ storeName, logo }: { storeName: string; logo?: string |
               alt=""
               width={36}
               height={36}
-              className="size-9 shrink-0 rounded-xl object-cover"
+              className="size-9 shrink-0 rounded-md object-cover"
             />
           ) : (
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
               <Store className="size-5" />
             </span>
           )}
