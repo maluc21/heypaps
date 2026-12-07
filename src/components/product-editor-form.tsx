@@ -336,10 +336,10 @@ export function ProductEditorForm({
             <ArrowLeft className="size-4" aria-hidden="true" />
             Regresar
           </Link>
-          <h2 className="min-w-0 text-base font-semibold leading-tight">
+          <h2 className="ml-auto min-w-0 text-base font-semibold leading-tight lg:ml-0">
             Editar producto
           </h2>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="hidden shrink-0 items-center gap-2 lg:ml-auto lg:flex">
             <Button
               onClick={save}
               disabled={saving}
@@ -380,20 +380,7 @@ export function ProductEditorForm({
                   <Label htmlFor="product-status-desktop" className="sr-only">
                     Estado del producto
                   </Label>
-                  <select
-                    id="product-status-mobile"
-                    value={productStatus}
-                    onChange={(event) =>
-                      setProductStatus(event.target.value as ProductStatus)
-                    }
-                    aria-label="Estado del producto"
-                    className="h-11 w-full min-w-0 rounded-md border border-input bg-white px-2 text-sm sm:hidden"
-                  >
-                    <option value="available">🟢 Disponible</option>
-                    <option value="unavailable">🔴 No disponible</option>
-                    <option value="hidden">⚪ Oculto</option>
-                  </select>
-                  <div className="hidden sm:block">
+                  <div>
                     <Select
                       items={PRODUCT_STATUS_ITEMS}
                       value={productStatus}
