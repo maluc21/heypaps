@@ -21,11 +21,14 @@ type Props = {
   /** Nombre del producto: título del mensaje compartido. */
   title: string;
   className?: string;
+  /** Solo icono (sin texto), para usar en barras de herramientas compactas. */
+  iconOnly?: boolean;
 };
 
 export function ShareButton({
   title,
   className = "w-full rounded-lg border border-border px-4 py-2.5 text-sm text-muted-foreground",
+  iconOnly = false,
 }: Props) {
   const [copied, setCopied] = useState(false);
 
@@ -69,7 +72,7 @@ export function ShareButton({
       ) : (
         <Share2 className="size-4 shrink-0" aria-hidden="true" />
       )}
-      {copied ? "Link copiado" : "Compartir"}
+      {!iconOnly && (copied ? "Link copiado" : "Compartir")}
     </button>
   );
 }

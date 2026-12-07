@@ -8,6 +8,7 @@ import { Search } from "lucide-react";
 import { CatalogGrid } from "@/components/public/catalog-grid";
 import { CategoryFilterSelect } from "@/components/public/category-filter-select";
 import { WhatsAppButton } from "@/components/public/whatsapp-button";
+import { ShareButton } from "@/components/public/share-button";
 import { SocialIcon } from "@/components/social-icons";
 import { getCatalog } from "@/lib/catalog";
 import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
@@ -169,6 +170,11 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
               className="shrink-0 rounded-full bg-[#25D366] px-3 py-2 text-sm font-semibold text-white"
             />
           ) : null}
+          <ShareButton
+            title={store.name}
+            iconOnly
+            className="shrink-0 grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+          />
           {socialLinks.length > 0 ? (
             <nav aria-label="Redes sociales" className="ml-auto hidden shrink-0 items-center gap-1 sm:flex">
               {socialLinks.map(({ platform, href }) => (
@@ -255,7 +261,8 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
         ) : null}
 
         {categories.length > 0 || tags.length > 0 ? (
-          <div className="space-y-2">
+          <div className="sticky top-16 z-20 bg-background/95 px-4 pt-3 pb-3 border-b border-border backdrop-blur-sm">
+            <div className="space-y-2">
             {categories.length > 0 ? (
               <>
                 <CategoryFilterSelect
@@ -335,6 +342,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                 </ul>
               </nav>
             ) : null}
+            </div>
           </div>
         ) : null}
 
