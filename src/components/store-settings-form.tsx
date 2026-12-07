@@ -522,7 +522,7 @@ export function StoreSettingsForm({ store, role }: Props) {
       <Card>
         <CardHeader>
           <CardTitle>Link público</CardTitle>
-          <CardDescription className="font-bold break-all text-foreground">
+          <CardDescription className="font-bold break-all text-primary">
             {publicUrl}
           </CardDescription>
         </CardHeader>
@@ -533,14 +533,14 @@ export function StoreSettingsForm({ store, role }: Props) {
               <div className="flex gap-2">
                 <Input
                   id="store-slug"
-                  className="h-11 lg:h-9"
+                  className="h-11"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.toLowerCase())}
                 />
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 lg:h-9"
+                  className="h-11"
                   disabled={busy || slug.trim() === store.slug}
                   onClick={requestSlugChange}
                 >
