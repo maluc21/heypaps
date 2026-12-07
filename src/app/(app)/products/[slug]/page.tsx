@@ -18,6 +18,7 @@ type Product = {
   paused: boolean;
   featured: boolean;
   show_price: boolean;
+  review_pending?: boolean;
   position: number;
   version: number;
   images: string[];

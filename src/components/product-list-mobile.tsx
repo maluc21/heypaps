@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input";
 import { formatMoney } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { variantLabel } from "@/lib/variants";
-import { Edit, ExternalLink, FolderOpen, Plus, Search } from "lucide-react";
+import { Copy, Edit, ExternalLink, FolderOpen, Plus, Search } from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
+import { useDuplicateProduct } from "@/components/use-duplicate-product";
 
 type FilterOption = {
   id: string;
@@ -38,6 +39,7 @@ type Product = {
   category_id: string | null;
   tag_id: string | null;
   mode?: string;
+  review_pending?: boolean;
   variants: Variant[];
 };
 
@@ -54,6 +56,7 @@ export function ProductListMobile({
   currency: string;
   storeSlug: string;
 }) {
+  const { duplicate, duplicatingId } = useDuplicateProduct();
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [tagId, setTagId] = useState("");
@@ -233,6 +236,14 @@ export function ProductListMobile({
                         Sencillo
                       </Badge>
                     ) : null}
+                    {product.review_pending ? (
+                      <Badge
+                        variant="outline"
+                        className="ml-2 border-amber-300 bg-amber-50 align-middle font-normal text-amber-900"
+                      >
+                        Copia sin revisar
+                      </Badge>
+                    ) : null}
                   </h3>
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <p className="shrink-0 font-medium">
@@ -291,6 +302,16 @@ export function ProductListMobile({
                     >
                       <ExternalLink className="size-4" aria-hidden="true" />
                       Ver producto
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="col-span-2 w-full gap-2"
+                      disabled={duplicatingId !== null}
+                      onClick={() => void duplicate(product.id)}
+                      aria-label={`Duplicar ${product.name}`}
+                    >
+                      <Copy className="size-4" aria-hidden="true" />
+                      {duplicatingId === product.id ? "Duplicando…" : "Duplicar"}
                     </Button>
                   </div>
                 </CardContent>

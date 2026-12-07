@@ -40,7 +40,14 @@ import {
   PRODUCT_STATUS_OPTIONS,
   type ProductStatus,
 } from "@/lib/product-status";
-import { ArrowLeft, DollarSign, ExternalLink, MessageCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  ArrowLeft,
+  Copy,
+  DollarSign,
+  ExternalLink,
+  MessageCircle,
+} from "lucide-react";
 
 type Product = {
   id: string;
@@ -53,6 +60,8 @@ type Product = {
   featured: boolean;
   show_price: boolean;
   mode?: string;
+  /** Copia recién duplicada que todavía no se ha guardado (migración 0045). */
+  review_pending?: boolean;
   position: number;
   version: number;
   images: string[];
@@ -124,6 +133,9 @@ export function ProductEditorForm({
   const router = useRouter();
   const mode = toProductMode(product.mode);
   const isSimple = mode === "SIMPLE";
+  // Copia sin revisar: el flag vive en el servidor y update_product lo apaga, así
+  // que el aviso sobrevive a recargas y desaparece solo al guardar.
+  const isPendingCopy = product.review_pending === true;
   const tagItems = [
     { value: NO_TAG_VALUE, label: tagOptionContent("Sin etiqueta", null) },
     ...tags.map((t) => ({ value: t.id, label: tagOptionContent(t.name, t.color) })),
@@ -186,7 +198,9 @@ export function ProductEditorForm({
       description,
       // Sencillo no muestra estado ni visibilidad de precio: no se envían para
       // conservar lo que haya (update_product trata null como "conservar").
-      active: isSimple ? undefined : productStatus !== "hidden",
+      // Excepción: una copia Sencilla nace oculta y este modo no tiene selector de
+      // estado, así que se publica al guardar (si no, quedaría oculta sin remedio).
+      active: isSimple ? (isPendingCopy ? true : undefined) : productStatus !== "hidden",
       paused: isSimple ? undefined : productStatus === "unavailable",
       images,
       showPrice: !isSimple && pricingMode === "CUSTOM" ? showPrice : undefined,
@@ -269,6 +283,21 @@ export function ProductEditorForm({
 
   return (
     <div>
+      {isPendingCopy ? (
+        <Alert variant="warning" className="mb-4">
+          <Copy aria-hidden="true" />
+          <div className="min-w-0 space-y-0.5">
+            <AlertTitle>Esto es una copia de otro producto</AlertTitle>
+            <AlertDescription>
+              Revisa el nombre, el precio, la descripción, las variantes y las
+              imágenes antes de usarla.{" "}
+              {isSimple
+                ? "Se publicará en tu catálogo cuando pulses Guardar."
+                : "Está oculta del catálogo hasta que cambies su estado."}
+            </AlertDescription>
+          </div>
+        </Alert>
+      ) : null}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 items-center gap-3 lg:col-span-2 lg:row-start-1">
           <Link

@@ -50,7 +50,7 @@ export default async function ProductsPage() {
     supabase
       .from("products")
       .select(
-        "id, store_id, slug, name, description, active, paused, featured, position, version, category_id, tag_id, mode, variants(id, attributes, sku, price_cents, final_price_cents, stock, stock_unit, active, position)",
+        "id, store_id, slug, name, description, active, paused, featured, position, version, category_id, tag_id, mode, review_pending, variants(id, attributes, sku, price_cents, final_price_cents, stock, stock_unit, active, position)",
       )
       .eq("store_id", store.id)
       .is("deleted_at", null)

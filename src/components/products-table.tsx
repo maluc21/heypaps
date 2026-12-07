@@ -9,8 +9,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Eye, PackagePlus, Trash2 } from "lucide-react";
+import { Copy, Eye, PackagePlus, Trash2 } from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
+import { useDuplicateProduct } from "@/components/use-duplicate-product";
 
 export type Variant = {
   id: string;
@@ -36,6 +37,8 @@ export type Product = {
   category_id: string | null;
   tag_id: string | null;
   mode?: string;
+  /** Copia duplicada que todavía no se ha guardado. */
+  review_pending?: boolean;
   variants: Variant[];
 };
 
@@ -69,6 +72,7 @@ export function ProductsTable({
   const [tagId, setTagId] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [deleting, setDeleting] = useState(false);
+  const { duplicate, duplicatingId } = useDuplicateProduct();
 
   /**
    * Recarga la lista desde el servidor.
@@ -335,6 +339,14 @@ export function ProductsTable({
                               Sencillo
                             </Badge>
                           ) : null}
+                          {p.review_pending ? (
+                            <Badge
+                              variant="outline"
+                              className="ml-2 border-amber-300 bg-amber-50 align-middle font-normal text-amber-900"
+                            >
+                              Copia sin revisar
+                            </Badge>
+                          ) : null}
                         </td>
                         <td className="p-3">{categoryNames.get(p.category_id ?? "") ?? "—"}</td>
                         <td className="p-3">
@@ -380,6 +392,17 @@ export function ProductsTable({
                                 <Eye className="size-4" aria-hidden="true" />
                               </Button>
                             ) : null}
+                            <Button
+                              size="icon"
+                              variant="outline"
+                              className="size-9 border-border bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
+                              disabled={duplicatingId !== null}
+                              onClick={() => void duplicate(p.id)}
+                              aria-label={`Duplicar ${p.name}`}
+                              title={`Duplicar ${p.name}`}
+                            >
+                              <Copy className="size-4" aria-hidden="true" />
+                            </Button>
                             <Button
                               size="icon"
                               variant="outline"
