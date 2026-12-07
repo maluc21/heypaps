@@ -181,8 +181,14 @@ export function ProductsTable({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-lg font-semibold">Productos</h2>
+        {initialProducts.length > 0 ? (
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {filtered.length} de {initialProducts.length} producto(s)
+            {hasFilters ? " con los filtros aplicados" : ""}.
+          </p>
+        ) : null}
       </div>
 
       {initialProducts.length === 0 ? (
@@ -258,10 +264,6 @@ export function ProductsTable({
                 <option value="paused">Pausados</option>
               </select>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {filtered.length} de {initialProducts.length} producto(s)
-              {hasFilters ? " con los filtros aplicados" : ""}.
-            </p>
           </div>
 
           {filtered.length === 0 ? (
@@ -289,25 +291,26 @@ export function ProductsTable({
             </div>
           ) : null}
 
-          <div className="overflow-x-auto rounded-xl border border-border bg-white">
+          <div className="overflow-hidden rounded-lg border border-border bg-white">
+            <div className="overflow-x-auto">
               <table className="w-full min-w-200 bg-white text-sm">
                 <thead>
-                  <tr className="border-b bg-white">
-                    <th className="p-3 text-left w-10">
+                  <tr className="h-12 border-b bg-white align-middle">
+                    <th className="w-10 p-3 text-left align-middle">
                       <input
                         type="checkbox"
                         checked={selected.size === filtered.length && filtered.length > 0}
                         onChange={toggleSelectAll}
                         aria-label="Seleccionar todos"
-                        className="rounded border-gray-300"
+                        className="block rounded border-gray-300"
                       />
                     </th>
-                    <th className="text-left p-3">Producto</th>
-                    <th className="text-left p-3">Categoría</th>
-                    <th className="text-left p-3">Etiqueta</th>
-                    <th className="text-right p-3">Precio</th>
-                    <th className="text-left p-3">Estado</th>
-                    <th className="text-center p-3">Acciones</th>
+                    <th className="p-3 text-left align-middle">Producto</th>
+                    <th className="p-3 text-left align-middle">Categoría</th>
+                    <th className="p-3 text-left align-middle">Etiqueta</th>
+                    <th className="p-3 text-right align-middle">Precio</th>
+                    <th className="p-3 text-left align-middle">Estado</th>
+                    <th className="p-3 text-center align-middle">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -316,7 +319,7 @@ export function ProductsTable({
                     return (
                       <tr
                         key={p.id}
-                        className="group border-b bg-white transition-colors hover:bg-[#f9f9f9]"
+                        className="group border-b bg-white align-middle transition-colors last:border-b-0 hover:bg-[#f9f9f9]"
                       >
                         <td className="p-3">
                           <input
@@ -324,7 +327,7 @@ export function ProductsTable({
                             checked={selected.has(p.id)}
                             onChange={() => toggleSelect(p.id)}
                             aria-label={`Seleccionar ${p.name}`}
-                            className="rounded border-gray-300"
+                            className="block rounded border-gray-300"
                           />
                         </td>
                         <td className="p-3">
@@ -421,6 +424,7 @@ export function ProductsTable({
                   })}
                 </tbody>
               </table>
+            </div>
             </div>
             </>
           )}
