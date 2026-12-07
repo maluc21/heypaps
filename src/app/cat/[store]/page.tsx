@@ -7,12 +7,9 @@ import { headers } from "next/headers";
 import { Search } from "lucide-react";
 import { CatalogGrid } from "@/components/public/catalog-grid";
 import { CategoryFilterSelect } from "@/components/public/category-filter-select";
-import { WhatsAppButton } from "@/components/public/whatsapp-button";
-import { ShareButton } from "@/components/public/share-button";
-import { SocialIcon } from "@/components/social-icons";
+import { CatalogHeaderActions } from "@/components/public/catalog-header-actions";
 import { getCatalog } from "@/lib/catalog";
 import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
-import { buildCatalogMessage } from "@/lib/whatsapp";
 import { publicUrl } from "@/lib/public-url";
 import { getEnv } from "@/lib/env";
 
@@ -127,16 +124,6 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
   const { store, categories, tags, products, pagination } = data;
   const totalPages = Math.max(1, Math.ceil(pagination.total / PAGE_SIZE));
 
-  const host = (await headers()).get("host");
-  const catalogUrl = publicUrl({
-    host,
-    appUrl: getEnv().NEXT_PUBLIC_APP_URL,
-    storeSlug,
-  });
-  const whatsappMessage = buildCatalogMessage({
-    storeName: store.name,
-    catalogUrl,
-  });
   const socialLinks = Object.entries(store.social_links ?? {}).flatMap(
     ([platform, stored]) => {
       if (!stored || !isSocialPlatform(platform)) return [];
@@ -161,56 +148,12 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             />
           ) : null}
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{store.name}</h1>
-          {store.whatsapp ? (
-            <WhatsAppButton
-              phone={store.whatsapp}
-              message={whatsappMessage}
-              storeId={store.id}
-              label="WhatsApp"
-              className="shrink-0 rounded-full bg-[#25D366] px-3 py-2 text-sm font-semibold text-white"
-            />
-          ) : null}
-          <ShareButton
-            title={store.name}
-            iconOnly
-            className="shrink-0 grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+          <CatalogHeaderActions
+            socialLinks={socialLinks}
+            whatsapp={store.whatsapp}
+            storeName={store.name}
           />
-          {socialLinks.length > 0 ? (
-            <nav aria-label="Redes sociales" className="ml-auto hidden shrink-0 items-center gap-1 sm:flex">
-              {socialLinks.map(({ platform, href }) => (
-                <Link
-                  key={platform}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-                  aria-label={platform}
-                >
-                  <SocialIcon platform={platform} />
-                </Link>
-              ))}
-            </nav>
-          ) : null}
         </div>
-        {socialLinks.length > 0 ? (
-          <nav
-            aria-label="Redes sociales"
-            className="-mx-1 mt-1 flex gap-1 overflow-x-auto sm:hidden"
-          >
-            {socialLinks.map(({ platform, href }) => (
-              <Link
-                key={platform}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-                aria-label={platform}
-              >
-                <SocialIcon platform={platform} />
-              </Link>
-            ))}
-          </nav>
-        ) : null}
       </header>
 
       <main className="flex-1 space-y-4 pt-4">
