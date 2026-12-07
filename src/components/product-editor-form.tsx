@@ -41,6 +41,7 @@ import {
   type ProductStatus,
 } from "@/lib/product-status";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 import {
   ArrowLeft,
   Copy,
@@ -180,6 +181,21 @@ export function ProductEditorForm({
         : "",
   );
 
+  // Lo que "Guardar" envía. La categoría y la etiqueta se guardan solas al
+  // cambiarlas, así que no cuentan como pendientes.
+  const formSnapshot = JSON.stringify({
+    name,
+    description,
+    productStatus,
+    showPrice,
+    images,
+    basePrice,
+    inventoryMode,
+    stockQuantity,
+  });
+  const [savedSnapshot, setSavedSnapshot] = useState(formSnapshot);
+  useUnsavedChanges(formSnapshot !== savedSnapshot);
+
   const save = async () => {
     let baseStock = baseVariant?.stock ?? null;
     // Sencillo no edita inventario: se conserva el valor actual.
@@ -253,6 +269,7 @@ export function ProductEditorForm({
     }
 
     toast.success("Producto guardado.");
+    setSavedSnapshot(formSnapshot);
     setSaving(false);
     router.refresh();
   };

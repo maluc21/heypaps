@@ -26,6 +26,7 @@ import {
   updateCategory,
 } from "@/lib/actions/category";
 import { normalizeSlug } from "@/lib/utils";
+import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 
 export type Category = {
   id: string;
@@ -56,6 +57,10 @@ export function CategoryManager({ storeId, categories }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [pending, setPending] = useState<PendingAction | null>(null);
+
+  // Renombrar en línea: hay cambios pendientes si el nombre editado difiere del guardado.
+  const renamingFrom = editingId ? categories.find((c) => c.id === editingId) : undefined;
+  useUnsavedChanges(renamingFrom !== undefined && editingName !== renamingFrom.name);
 
   // La lista viene del servidor: tras cada cambio, router.refresh() trae los
   // datos frescos. Mantener una copia en estado la desincronizaba.

@@ -22,6 +22,7 @@ import {
 import { ProductModeCards } from "@/components/product-mode-comparison";
 import { createProduct } from "@/lib/actions/product-create";
 import type { ProductMode } from "@/lib/catalog-mode";
+import { useGuardedPush, useUnsavedChanges } from "@/components/unsaved-changes-guard";
 
 export type ProductOption = {
   id: string;
@@ -51,6 +52,7 @@ export function NewProductForm({
   defaultMode = "COMPLETE",
 }: Props) {
   const router = useRouter();
+  const guardedPush = useGuardedPush();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
@@ -61,6 +63,20 @@ export function NewProductForm({
   const [inventoryMode, setInventoryMode] = useState<InventoryMode>("none");
   const [stockQuantity, setStockQuantity] = useState("");
   const [saving, setSaving] = useState(false);
+  // Ya se creó: lo que queda en el formulario ya no es "sin guardar".
+  const [created, setCreated] = useState(false);
+
+  useUnsavedChanges(
+    !created &&
+      (name !== "" ||
+        description !== "" ||
+        price !== "" ||
+        categoryId !== "" ||
+        tagId !== "" ||
+        stockQuantity !== "" ||
+        mode !== defaultMode ||
+        inventoryMode !== "none"),
+  );
 
   const atLimit = currentProducts >= maxProducts;
 
@@ -89,6 +105,7 @@ export function NewProductForm({
       toast.error(res.error);
       return;
     }
+    setCreated(true);
     const goToVariants = !isSimple && inventoryMode === "variants";
     toast.success(
       goToVariants
@@ -240,7 +257,7 @@ export function NewProductForm({
             type="button"
             variant="outline"
             className="flex-1"
-            onClick={() => router.push("/products")}
+            onClick={() => guardedPush("/products")}
           >
             Cancelar
           </Button>

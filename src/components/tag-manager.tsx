@@ -26,6 +26,7 @@ import {
   updateTag,
 } from "@/lib/actions/tag";
 import { TAG_COLORS } from "@/lib/tags";
+import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 
 export type EditableTag = {
   id: string;
@@ -48,6 +49,10 @@ export function TagManager({ storeId, tags }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [colorPickerTarget, setColorPickerTarget] = useState<string | null>();
+
+  // Renombrar en línea: hay cambios pendientes si el nombre editado difiere del guardado.
+  const renamingFrom = editingId ? tags.find((t) => t.id === editingId) : undefined;
+  useUnsavedChanges(renamingFrom !== undefined && editingName !== renamingFrom.name);
 
   const sorted = [...tags].sort((a, b) => a.position - b.position);
 

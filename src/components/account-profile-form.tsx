@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateOwnProfile } from "@/lib/actions/profile";
+import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 
 export function AccountProfileForm({
   initialName,
@@ -18,6 +19,8 @@ export function AccountProfileForm({
   const [name, setName] = useState(initialName);
   const [savedName, setSavedName] = useState(initialName);
   const [saving, setSaving] = useState(false);
+
+  useUnsavedChanges(name.trim() !== savedName);
 
   const save = async () => {
     const result = await updateOwnProfile(name);

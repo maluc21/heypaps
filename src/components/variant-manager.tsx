@@ -21,6 +21,7 @@ import { deleteVariant, saveVariant, type VariantInput } from "@/lib/actions/var
 import { COLOR_OPTIONS } from "@/lib/colors";
 import { parseAmountToCents } from "@/lib/money";
 import { formatMoney } from "@/lib/utils";
+import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 import { Pencil, Trash2 } from "lucide-react";
 import {
   attributesFromPairs,
@@ -329,6 +330,8 @@ function VariantForm({
   const [showPrice, setShowPrice] = useState(initial.variantId !== null);
   const [showDiscount, setShowDiscount] = useState(initial.discountType !== "none");
   const [showSku, setShowSku] = useState(Boolean(initial.sku && initial.sku.trim() !== ""));
+
+  useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initial));
 
   // Solo usamos el primer par de atributos (tipo + valor) para esta variante.
   const pair: AttributePair = form.attributes[0] ?? {

@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 import { AppToaster } from "@/components/app-toaster";
 import { TopBar } from "@/components/top-bar";
+import { UnsavedChangesProvider } from "@/components/unsaved-changes-guard";
 
 export const metadata = {
   title: "Panel · Catálogo SaaS",
@@ -24,10 +25,12 @@ export default async function PanelLayout({
   const store = await getCurrentStore(user.id);
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <TopBar storeName={store?.name || "Catálogo"} />
-      <main className="flex-1 overflow-auto">{children}</main>
-      <AppToaster />
-    </div>
+    <UnsavedChangesProvider>
+      <div className="flex min-h-dvh flex-col">
+        <TopBar storeName={store?.name || "Catálogo"} />
+        <main className="flex-1 overflow-auto">{children}</main>
+        <AppToaster />
+      </div>
+    </UnsavedChangesProvider>
   );
 }

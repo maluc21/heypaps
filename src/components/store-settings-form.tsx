@@ -28,6 +28,7 @@ import {
 import { Check, TriangleAlert } from "lucide-react";
 import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 import { StoreLogoManager } from "@/components/store-logo-manager";
+import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 import { ProductModeCards, ProductModeComparison } from "@/components/product-mode-comparison";
 import { toProductMode, type ProductMode } from "@/lib/catalog-mode";
 import { SocialIcon, type SocialPlatform as SocialPlatformKey } from "@/components/social-icons";
@@ -240,6 +241,10 @@ export function StoreSettingsForm({ store, role }: Props) {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const savingRef = useRef(false);
+
+  // El resto de ajustes se guarda solo al salir de cada campo; el link público
+  // solo se aplica con el botón "Cambiar".
+  useUnsavedChanges(isOwner && slug.trim() !== store.slug);
 
   const storedSocial = (store.appearance?.socialLinks as Record<SocialPlatform, string | null>) ?? {};
   const [socialLinks, setSocialLinks] = useState<Record<SocialPlatform, string>>(
