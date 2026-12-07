@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Copy, Eye, PackagePlus, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, PackagePlus, Trash2 } from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
 import { useDuplicateProduct } from "@/components/use-duplicate-product";
 
@@ -316,7 +316,7 @@ export function ProductsTable({
                     return (
                       <tr
                         key={p.id}
-                        className="group border-b bg-white transition-colors hover:bg-primary-100"
+                        className="group border-b bg-white transition-colors hover:bg-[#f9f9f9]"
                       >
                         <td className="p-3">
                           <input
@@ -387,9 +387,9 @@ export function ProductsTable({
                                 variant="outline"
                                 className="size-9 border-border bg-white text-[#181818] hover:bg-[#efefeb] hover:text-[#181818]"
                                 aria-label={`Ver ${p.name} en el catálogo público`}
-                                title="Ver producto público"
+                                title="Abrir producto público en una pestaña nueva"
                               >
-                                <Eye className="size-4" aria-hidden="true" />
+                                <ExternalLink className="size-4" aria-hidden="true" />
                               </Button>
                             ) : null}
                             <Button
