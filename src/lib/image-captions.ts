@@ -7,7 +7,7 @@
  */
 
 /** Largo máximo del texto de una foto. Mantener igual que el trigger de la base. */
-export const MAX_IMAGE_CAPTION = 100;
+export const MAX_IMAGE_CAPTION = 80;
 
 export type ImageCaptions = Record<string, string>;
 

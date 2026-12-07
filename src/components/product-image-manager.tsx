@@ -118,7 +118,7 @@ export function ProductImageManager({
                     // Es una frase corta: sin saltos de línea.
                     onCaptionsChange({ ...captions, [filePath]: e.target.value.replace(/[\r\n]+/g, " ") })
                   }
-                  // Crece con el texto (2 líneas mínimo, tope para 100 caracteres), con letra pequeña.
+                  // Crece con el texto (2 líneas mínimo, tope para 80 caracteres), con letra pequeña.
                   className="field-sizing-content min-h-9 max-h-24 resize-none rounded-sm px-1.5 py-1 text-[11px] leading-tight md:text-[11px]"
                 />
                 {(captions[filePath] ?? "").length >= MAX_IMAGE_CAPTION - 20 ? (
