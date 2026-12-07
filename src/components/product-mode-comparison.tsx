@@ -65,7 +65,7 @@ export function ProductModeCards({
                 onChange={() => onChange(mode)}
                 className="peer sr-only"
               />
-              <span className="flex h-full items-start gap-2 rounded-xl border border-border bg-white p-3 transition-colors peer-checked:border-green-600 peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+              <span className="flex h-full items-start gap-2 rounded-xl border border-border bg-white p-3 transition-colors peer-checked:border-primary-600 peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold leading-tight">
                     {PRODUCT_MODE_LABELS[mode]}
@@ -79,7 +79,7 @@ export function ProductModeCards({
                 {selected ? (
                   <span
                     aria-hidden="true"
-                    className="grid size-6 shrink-0 place-items-center rounded-full bg-green-600 text-white"
+                    className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
                   >
                     <Check className="size-4" strokeWidth={3} />
                   </span>
@@ -134,7 +134,7 @@ export function ProductModeComparison() {
 
 function ModeCell({ included }: { included: boolean }) {
   return included ? (
-    <span className="inline-grid size-5 place-items-center rounded-full bg-green-600 text-white">
+    <span className="inline-grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
       <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
       <span className="sr-only">Incluido</span>
     </span>

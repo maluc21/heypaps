@@ -227,7 +227,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                     <Button
                       variant="outline"
                       size="icon"
-                      className="bg-white text-green-700 hover:bg-green-50 hover:text-green-800"
+                      className="bg-white text-primary-700 hover:bg-primary-50 hover:text-primary-800"
                       disabled={busy || editingName.trim().length < 2}
                       onClick={() => void handleRename(category.id, editingName)}
                       aria-label={`Guardar nombre de ${category.name}`}

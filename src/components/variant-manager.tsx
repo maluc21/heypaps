@@ -207,11 +207,7 @@ export function VariantManager({ productId, productVersion, currency, variants, 
                       {variantLabel(variant.attributes)}
                     </p>
                     <Badge
-                      className={
-                        variant.active
-                          ? "shrink-0 sm:hidden bg-[#80EF80]"
-                          : "shrink-0 sm:hidden"
-                      }
+                      className="shrink-0 sm:hidden"
                       variant={variant.active ? "default" : "secondary"}
                     >
                       {variant.active ? "Activa" : "Inactiva"}
@@ -242,11 +238,7 @@ export function VariantManager({ productId, productVersion, currency, variants, 
                   ) : null}
                 </div>
                 <Badge
-                  className={
-                    variant.active
-                      ? "hidden sm:inline-flex bg-[#80EF80]"
-                      : "hidden sm:inline-flex"
-                  }
+                  className="hidden sm:inline-flex"
                   variant={variant.active ? "default" : "secondary"}
                 >
                   {variant.active ? "Activa" : "Inactiva"}
@@ -754,7 +746,7 @@ function VariantForm({
             </div>
           ) : null}
           {showDiscount && discountedPriceCents !== null && priceCents !== null ? (
-            <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+            <div className="rounded-md border border-primary-200 bg-primary-50 px-3 py-2 text-sm text-primary-800">
               <span className="line-through text-muted-foreground mr-2">
                 {formatMoney(priceCents, currency)}
               </span>

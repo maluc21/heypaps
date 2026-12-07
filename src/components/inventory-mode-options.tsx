@@ -84,7 +84,7 @@ export function InventoryModeOptions({
                       {value === option.value ? (
                         <span
                           aria-hidden="true"
-                          className="grid size-6 shrink-0 place-items-center rounded-full bg-green-600 text-white"
+                          className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
                         >
                           <Check className="size-4" strokeWidth={3} />
                         </span>

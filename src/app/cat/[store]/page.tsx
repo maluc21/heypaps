@@ -191,7 +191,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+                  className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary-700"
                   aria-label={platform}
                 >
                   <SocialIcon platform={platform} />
@@ -211,7 +211,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+                className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary-700"
                 aria-label={platform}
               >
                 <SocialIcon platform={platform} />
@@ -261,7 +261,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             </p>
             <Link
               href={catalogHref(storeSlug, { category, tag })}
-              className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+              className="shrink-0 font-medium text-primary-700 underline-offset-4 hover:underline"
             >
               Limpiar
             </Link>

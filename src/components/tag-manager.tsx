@@ -227,7 +227,7 @@ export function TagManager({ storeId, tags }: Props) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-10 shrink-0 text-green-700 hover:bg-green-50 hover:text-green-800"
+                      className="size-10 shrink-0 text-primary-700 hover:bg-primary-50 hover:text-primary-800"
                       disabled={busy || editingName.trim().length < 2}
                       onClick={() => void handleRename(tag)}
                       aria-label={`Guardar nombre de ${tag.name}`}

@@ -129,7 +129,7 @@ async function getAccountPlanCard(
             variant="outline"
             className={`h-8 gap-1.5 px-3.5 text-sm font-bold ${
               store.plan_code === "pro"
-                ? "border-green-700/30 bg-[#80EF80] text-green-950"
+                ? "border-primary-700/30 bg-primary text-primary-foreground"
                 : "border-foreground bg-foreground text-background"
             }`}
           >

@@ -96,7 +96,7 @@ export default async function PanelPage() {
               <CardAction>
                 <Badge
                   variant="outline"
-                  className={`bg-white ${isPublished ? "text-green-700" : "text-muted-foreground"}`}
+                  className={`bg-white ${isPublished ? "text-primary-700" : "text-muted-foreground"}`}
                 >
                   {isPublished ? "Publicado" : "Borrador"}
                 </Badge>
@@ -205,7 +205,7 @@ function UsageProgress({ value, label }: { value: number; label: string }) {
       className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
     >
       <div
-        className="h-full rounded-full bg-[#80EF80] transition-[width]"
+        className="h-full rounded-full bg-primary transition-[width]"
         style={{ width: `${value}%` }}
       />
     </div>

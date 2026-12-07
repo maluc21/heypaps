@@ -316,7 +316,7 @@ export function ProductsTable({
                     return (
                       <tr
                         key={p.id}
-                        className="group border-b bg-white transition-colors hover:bg-[#d6f9dc]"
+                        className="group border-b bg-white transition-colors hover:bg-primary-100"
                       >
                         <td className="p-3">
                           <input

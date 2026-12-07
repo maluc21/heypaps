@@ -432,7 +432,7 @@ export function StoreSettingsForm({ store, role }: Props) {
         <h2 className="text-lg font-semibold">Ajustes</h2>
         <Badge
           variant="outline"
-          className={`bg-white ${store.status === "published" ? "text-green-700" : "text-muted-foreground"}`}
+          className={`bg-white ${store.status === "published" ? "text-primary-700" : "text-muted-foreground"}`}
         >
           {store.status === "published" ? "Publicado" : "Borrador"}
         </Badge>
@@ -694,7 +694,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                     {pricingMode === option.value ? (
                       <span
                         aria-hidden="true"
-                        className="grid size-6 shrink-0 place-items-center rounded-full bg-green-600 text-white"
+                        className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
                       >
                         <Check className="size-4" strokeWidth={3} />
                       </span>
