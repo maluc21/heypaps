@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { headers } from "next/headers";
 import { Search } from "lucide-react";
 import { CatalogGrid } from "@/components/public/catalog-grid";
+import { CatalogFilters } from "@/components/public/catalog-filters";
 import { CatalogHeaderActions } from "@/components/public/catalog-header-actions";
 import { getCatalog } from "@/lib/catalog";
 import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
@@ -204,52 +205,14 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
 
         {categories.length > 0 || tags.length > 0 ? (
           <div className="sticky top-16 z-20 bg-background/95 px-4 pt-3 pb-3 border-b border-border backdrop-blur-sm">
-            <form
-              action={`/cat/${storeSlug}`}
-              method="get"
-              aria-label="Filtrar catálogo"
-              className="grid grid-cols-2 gap-3"
-            >
-              {query ? <input type="hidden" name="q" value={query} /> : null}
-              <label className="sr-only" htmlFor="catalog-category">
-                Categoría
-              </label>
-              <select
-                id="catalog-category"
-                name="c"
-                defaultValue={category ?? ""}
-                onChange={(event) =>
-                  event.currentTarget.form?.requestSubmit()
-                }
-                className="h-12 min-w-0 rounded-xl border border-input bg-card px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="">Todas las categorías</option>
-                {categories.map((categoryOption) => (
-                  <option key={categoryOption.slug} value={categoryOption.slug}>
-                    {categoryOption.name}
-                  </option>
-                ))}
-              </select>
-              <label className="sr-only" htmlFor="catalog-tag">
-                Etiqueta
-              </label>
-              <select
-                id="catalog-tag"
-                name="e"
-                defaultValue={tag ?? ""}
-                onChange={(event) =>
-                  event.currentTarget.form?.requestSubmit()
-                }
-                className="h-12 min-w-0 rounded-xl border border-input bg-card px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <option value="">Todas las etiquetas</option>
-                {tags.map((tagOption) => (
-                  <option key={tagOption.id} value={tagOption.slug}>
-                    {tagOption.name}
-                  </option>
-                ))}
-              </select>
-            </form>
+            <CatalogFilters
+              storeSlug={storeSlug}
+              categories={categories}
+              tags={tags}
+              category={category}
+              tag={tag}
+              query={query}
+            />
           </div>
         ) : null}
 
