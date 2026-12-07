@@ -261,7 +261,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             </p>
             <Link
               href={catalogHref(storeSlug, { category, tag })}
-              className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+              className="shrink-0 font-medium text-primary-700 underline-offset-4 hover:underline"
             >
               Limpiar
             </Link>
