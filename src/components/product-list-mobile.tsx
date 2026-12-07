@@ -229,7 +229,7 @@ export function ProductListMobile({
             return (
               <Card key={product.id}>
                 <CardContent className="space-y-2 px-3">
-                  <h3 className="wrap-break-word text-base font-semibold leading-tight">
+                  <h3 className="wrap-break-word text-base font-bold leading-tight">
                     {product.name}
                     {product.mode === "SIMPLE" ? (
                       <Badge variant="outline" className="ml-2 bg-white align-middle font-normal">
@@ -277,19 +277,31 @@ export function ProductListMobile({
                       ))}
                     </ul>
                   ) : null}
-                  <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="grid grid-cols-3 gap-2 pt-1">
                     <Button
                       variant="outline"
-                      className="w-full gap-2"
+                      className="min-w-0 w-full gap-1.5 px-2 text-xs"
                       render={<Link href={`/products/${product.slug}`} />}
                       aria-label={`Editar ${product.name}`}
                     >
-                      <Edit className="size-4" aria-hidden="true" />
-                      Editar
+                      <Edit className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Editar</span>
                     </Button>
                     <Button
                       variant="outline"
-                      className="w-full gap-2"
+                      className="min-w-0 w-full gap-1.5 px-2 text-xs"
+                      disabled={duplicatingId !== null}
+                      onClick={() => void duplicate(product.id)}
+                      aria-label={`Duplicar ${product.name}`}
+                    >
+                      <Copy className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {duplicatingId === product.id ? "Duplicando…" : "Duplicar"}
+                      </span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="min-w-0 w-full gap-1.5 px-2 text-xs"
                       render={
                         <Link
                           href={`/cat/${storeSlug}/${product.slug}`}
@@ -300,18 +312,8 @@ export function ProductListMobile({
                       aria-label={`Ver ${product.name} en el catálogo público`}
                       title="Abrir producto público en una pestaña nueva"
                     >
-                      <ExternalLink className="size-4" aria-hidden="true" />
-                      Ver producto
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="col-span-2 w-full gap-2"
-                      disabled={duplicatingId !== null}
-                      onClick={() => void duplicate(product.id)}
-                      aria-label={`Duplicar ${product.name}`}
-                    >
-                      <Copy className="size-4" aria-hidden="true" />
-                      {duplicatingId === product.id ? "Duplicando…" : "Duplicar"}
+                      <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Ver producto</span>
                     </Button>
                   </div>
                 </CardContent>
