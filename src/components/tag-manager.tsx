@@ -273,13 +273,13 @@ export function TagManager({ storeId, tags }: Props) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="shrink-0 text-foreground hover:bg-muted hover:text-foreground"
+                  className="shrink-0 text-foreground hover:border-destructive hover:bg-destructive hover:text-white"
                   disabled={busy}
                   onClick={() => void handleDelete(tag)}
                   aria-label={`Eliminar ${tag.name}`}
                   title={`Eliminar ${tag.name}`}
                 >
-                  <Trash2 className="size-5" aria-hidden="true" />
+                  <Trash2 className="size-5 group-hover/button:text-white" aria-hidden="true" />
                 </Button>
               </li>
             );

@@ -513,7 +513,7 @@ export function StoreSettingsForm({ store, role }: Props) {
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Sin espacios ni guiones. Con el código de país, de {WHATSAPP_MIN_DIGITS} a {WHATSAPP_MAX_DIGITS} dígitos en total.
+              De {WHATSAPP_MIN_DIGITS} a {WHATSAPP_MAX_DIGITS} dígitos en total.
             </p>
           </div>
         </CardContent>

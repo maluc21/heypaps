@@ -103,7 +103,13 @@ export function ProductListMobile({
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Productos</h2>
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="text-lg font-semibold">Productos</h2>
+          <Badge variant="outline" className="h-6 min-w-6 px-2.5 text-sm" aria-live="polite">
+            <span className="sr-only">Productos mostrados: </span>
+            {filteredProducts.length}
+          </Badge>
+        </div>
         <div className="flex items-center gap-2">
           <Button
             type="button"
@@ -189,12 +195,8 @@ export function ProductListMobile({
             </select>
           </label>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground" aria-live="polite">
-            {filteredProducts.length} de {products.length} producto(s)
-            {hasFilters ? " con los filtros aplicados" : ""}.
-          </p>
-          {hasFilters ? (
+        {hasFilters ? (
+          <div className="flex justify-end">
             <Button
               variant="ghost"
               size="sm"
@@ -208,8 +210,8 @@ export function ProductListMobile({
             >
               Limpiar filtros
             </Button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
 
       {filteredProducts.length === 0 ? (
@@ -270,7 +272,7 @@ export function ProductListMobile({
                     >
                       {labels.map((label, index) => (
                         <li key={`${label}-${index}`}>
-                          <Badge variant="secondary" className="bg-[#f9f9f9] font-normal">
+                          <Badge variant="secondary" className="rounded-md bg-[#f5f5f5] font-normal">
                             {label}
                           </Badge>
                         </li>

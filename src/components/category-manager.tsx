@@ -307,13 +307,13 @@ export function CategoryManager({ storeId, categories }: Props) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="w-full gap-1.5 bg-white px-2 text-sm text-foreground hover:bg-muted hover:text-foreground max-lg:border-border lg:order-5 lg:w-8 lg:px-0"
+                  className="w-full gap-1.5 bg-white px-2 text-sm text-foreground hover:border-destructive hover:bg-destructive hover:text-white max-lg:border-border lg:order-5 lg:w-8 lg:px-0"
                   disabled={busy}
                   onClick={() => setPending({ kind: "delete", category })}
                   aria-label={`Eliminar ${category.name}`}
                   title={`Eliminar ${category.name}`}
                 >
-                  <Trash2 className="size-4 lg:size-5" aria-hidden="true" />
+                  <Trash2 className="size-4 group-hover/button:text-white lg:size-5" aria-hidden="true" />
                   <span className="lg:hidden">Eliminar</span>
                 </Button>
               </div>

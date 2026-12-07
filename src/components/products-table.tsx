@@ -110,9 +110,6 @@ export function ProductsTable({
     });
   }, [initialProducts, query, categoryId, tagId, status]);
 
-  const hasFilters =
-    query.trim() !== "" || categoryId !== "" || tagId !== "" || status !== "all";
-
   const categoryNames = useMemo(
     () => new Map(categories.map((category) => [category.id, category.name])),
     [categories],
@@ -181,13 +178,13 @@ export function ProductsTable({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="flex items-center gap-3">
         <h2 className="text-lg font-semibold">Productos</h2>
         {initialProducts.length > 0 ? (
-          <p className="text-xs text-muted-foreground" aria-live="polite">
-            {filtered.length} de {initialProducts.length} producto(s)
-            {hasFilters ? " con los filtros aplicados" : ""}.
-          </p>
+          <Badge variant="outline" className="h-6 min-w-6 px-2.5 text-sm" aria-live="polite">
+            <span className="sr-only">Productos mostrados: </span>
+            {filtered.length}
+          </Badge>
         ) : null}
       </div>
 
@@ -388,7 +385,7 @@ export function ProductsTable({
                                 }
                                 size="icon"
                                 variant="outline"
-                                className="size-9 border-border bg-white text-[#181818] hover:border-border hover:bg-[#efefeb] hover:text-[#181818]"
+                                className="size-9 border-border bg-white text-[#181818]"
                                 aria-label={`Ver ${p.name} en el catálogo público`}
                                 title="Abrir producto público en una pestaña nueva"
                               >
@@ -398,7 +395,7 @@ export function ProductsTable({
                             <Button
                               size="icon"
                               variant="outline"
-                              className="size-9 border-border bg-white text-[#181818] hover:border-border hover:bg-[#efefeb] hover:text-[#181818]"
+                              className="size-9 border-border bg-white text-[#181818]"
                               disabled={duplicatingId !== null}
                               onClick={() => void duplicate(p.id)}
                               aria-label={`Duplicar ${p.name}`}
@@ -409,13 +406,13 @@ export function ProductsTable({
                             <Button
                               size="icon"
                               variant="outline"
-                              className="size-9 border-border bg-white text-[#181818] hover:border-border hover:bg-[#efefeb] hover:text-[#181818]"
+                              className="size-9 border-border bg-white text-[#181818] hover:border-destructive hover:bg-destructive"
                               disabled={deleting}
                               onClick={() => void handleDelete(p)}
                               aria-label={`Eliminar ${p.name} del catálogo`}
                               title={`Eliminar ${p.name} del catálogo`}
                             >
-                              <Trash2 className="size-4" aria-hidden="true" />
+                              <Trash2 className="size-4 group-hover/button:text-white" aria-hidden="true" />
                             </Button>
                           </div>
                         </td>
