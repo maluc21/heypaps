@@ -1,16 +1,10 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Fredoka, Geist_Mono, Google_Sans } from "next/font/google";
+import { Geist_Mono, Google_Sans } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { getEnv } from "@/lib/env";
-
-const fredoka = Fredoka({
-  subsets: ["latin"],
-  weight: ["500"],
-  variable: "--display-family",
-});
 
 const googleSans = Google_Sans({
   subsets: ["latin"],
@@ -46,7 +40,7 @@ export default async function RootLayout({
   return (
     <html
       lang="es"
-      className={`${fredoka.variable} ${googleSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${googleSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">

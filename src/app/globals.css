@@ -43,11 +43,11 @@
   --color-secondary-1000: var(--secondary-1000);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-display: var(--display-family);
+  --font-display: var(--text-family);
   --font-text: var(--text-family);
   --font-sans: var(--text-family);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--display-family);
+  --font-heading: var(--text-family);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -132,7 +132,7 @@
   --popover: var(--color-white);
   --popover-foreground: #181818;
   --primary: var(--primary-600);
-  --primary-foreground: #181818;
+  --primary-foreground: #ffffff;
   --secondary: var(--secondary-50);
   --secondary-foreground: var(--color-black);
   --muted: #efefeb;
@@ -152,7 +152,7 @@
   --sidebar: var(--base-100);
   --sidebar-foreground: #181818;
   --sidebar-primary: var(--primary-600);
-  --sidebar-primary-foreground: #181818;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #efefeb;
   --sidebar-accent-foreground: #181818;
   --sidebar-border: #c0c0c0;
@@ -167,7 +167,7 @@
   --popover: var(--base-950);
   --popover-foreground: var(--base-200);
   --primary: var(--primary-600);
-  --primary-foreground: #181818;
+  --primary-foreground: #ffffff;
   --secondary: var(--secondary-50);
   --secondary-foreground: var(--color-black);
   --muted: var(--base-900);
@@ -186,7 +186,7 @@
   --sidebar: var(--base-900);
   --sidebar-foreground: var(--base-200);
   --sidebar-primary: var(--primary-600);
-  --sidebar-primary-foreground: #181818;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #efefeb;
   --sidebar-accent-foreground: #181818;
   --sidebar-border: #c0c0c0;
@@ -223,6 +223,13 @@
   html {
     @apply font-sans;
     font-size: 100%;
+  }
+
+  /* Icono de basurero (lucide Trash / Trash2) en rojo en toda la app. El SVG usa
+     currentColor, así que el color propio del icono gana al del botón que lo contiene. */
+  .lucide-trash,
+  .lucide-trash-2 {
+    color: #ff0100;
   }
 
   @media (max-width: 639px) {

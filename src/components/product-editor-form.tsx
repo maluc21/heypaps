@@ -483,7 +483,7 @@ export function ProductEditorForm({
                       >
                         <span
                           className={`absolute top-0.5 size-4 rounded-full transition-transform ${
-                            showPrice ? "bg-primary-foreground" : "bg-primary"
+                            showPrice ? "bg-white" : "bg-primary"
                           } ${
                             showPrice ? "translate-x-4" : "translate-x-0.5"
                           }`}
@@ -517,7 +517,7 @@ export function ProductEditorForm({
                       >
                         <span
                           className={`absolute top-0.5 size-4 rounded-full transition-transform ${
-                            !showPrice ? "bg-primary-foreground" : "bg-primary"
+                            !showPrice ? "bg-white" : "bg-primary"
                           } ${
                             !showPrice ? "translate-x-4" : "translate-x-0.5"
                           }`}
