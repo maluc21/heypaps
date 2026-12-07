@@ -14,7 +14,7 @@ type Props = {
   storeName: string;
 };
 
-/** Botón de WhatsApp en miniatura (sí mismo icono, sin etiqueta). */
+/** Botón de WhatsApp en miniatura (auricular verde sobre círculo blanco, contrasta sobre el botón verde). */
 function WhatsAppIcon({ size = 18 }: { size?: number }) {
   return (
     <svg
@@ -25,13 +25,10 @@ function WhatsAppIcon({ size = 18 }: { size?: number }) {
       aria-hidden="true"
       focusable="false"
     >
+      <circle cx="12" cy="12" r="10.5" fill="#fff" />
       <path
         fill="#25D366"
-        d="M20.516 5.843c-2.167-.646-4.4-.916-6.737-.503-2.361.42-4.391 1.485-5.929 3.267-1.532 1.776-2.418 4.021-2.418 6.538s.887 4.754 2.418 6.53c1.538 1.783 3.568 2.848 5.929 3.268 2.337.412 4.57.142 6.737-.503 2.167-.646 3.977-1.842 5.102-3.672s1.23-4.021 1.23-6.53-.886-4.753-2.418-6.53c-1.125-1.829-2.935-3.026-5.102-3.674z"
-      />
-      <path
-        fill="#fff"
-        d="M12 14c-1.655 0-3-1.345-3-3s1.345-3 3-3 3 1.345 3 3-1.345 3-3 3zm0-12c-4.411 0-8 3.589-8 8s3.589 8 8 8 8-3.589 8-8-3.589-8-8-8z"
+        d="M10.5 6h3c2.8 0 5 2.2 5 5s-2.2 5-5 5h-3c-2.8 0-5-2.2-5-5s2.2-5 5-5z"
       />
     </svg>
   );
@@ -91,7 +88,7 @@ export function CatalogHeaderActions({
           <FaceSlightlySmilingPlus size={18} strokeWidth={2} />
         </button>
         {open && socialLinks.length > 0 && (
-          <div className="absolute right-0 mt-2 w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg z-50">
+          <div className="absolute right-0 mt-2 w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg z-[60]">
             {socialLinks.map(({ platform, href }) => (
               <a
                 key={platform}
