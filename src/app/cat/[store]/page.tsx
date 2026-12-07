@@ -204,7 +204,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
         ) : null}
 
         {categories.length > 0 || tags.length > 0 ? (
-          <div className="sticky top-16 z-20 bg-background/95 px-4 pt-3 pb-3 border-b border-border backdrop-blur-sm">
+          <div className="sticky top-16 z-20 bg-background/95 px-0 pt-3 pb-3 border-b border-border backdrop-blur-sm">
             <CatalogFilters
               storeSlug={storeSlug}
               categories={categories}
