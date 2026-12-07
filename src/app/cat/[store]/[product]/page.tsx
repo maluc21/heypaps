@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { ProductDetail } from "@/components/public/product-detail";
-import { CopyLinkButton } from "@/components/public/copy-link-button";
+import { ShareButton } from "@/components/public/share-button";
 import { getCatalog, getPublicProduct } from "@/lib/catalog";
 import { publicUrl } from "@/lib/public-url";
 import { getEnv } from "@/lib/env";
@@ -91,7 +91,10 @@ export default async function PublicProductPage({ params }: PageProps) {
               {data.store.name}
             </span>
           </div>
-          <CopyLinkButton className="min-h-11 min-w-0 justify-self-end whitespace-nowrap rounded-lg border border-border px-2 text-xs text-muted-foreground" />
+          <ShareButton
+            title={data.product.name}
+            className="min-h-11 min-w-0 justify-self-end whitespace-nowrap rounded-lg border border-border px-2 text-xs text-muted-foreground sm:text-sm"
+          />
         </div>
       </header>
 

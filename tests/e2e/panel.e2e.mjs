@@ -791,11 +791,11 @@ try {
     subCanonical,
   );
 
-  // Copiar link en la ficha.
+  // Compartir (menú nativo o copiar link) en la ficha.
   const copyPage = await anon.newPage();
   await copyPage.goto(`${APP}/s/${slug}/${productSlug}`);
   await copyPage.waitForLoadState("networkidle");
-  check("la ficha tiene botón de copiar link", (await copyPage.locator("[data-copy-link]").count()) === 1);
+  check("la ficha tiene botón de compartir", (await copyPage.locator("[data-share-link]").count()) === 1);
 
   // ---------------------------------------------------------------
   // 18. Superadmin: listado, suspensión que corta el catálogo y bloqueo
