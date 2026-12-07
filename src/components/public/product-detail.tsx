@@ -236,7 +236,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
               storeId={storeId}
               productId={product.id}
               label="Precio a solicitud"
-              className="w-fit rounded-full border border-border px-3 py-1 text-sm font-medium text-muted-foreground hover:text-primary-700"
+              className="w-fit rounded-full border border-border px-3 py-1 text-sm font-medium text-muted-foreground hover:text-primary"
             />
           ) : (
             <p className="text-sm font-medium text-muted-foreground">Precio a solicitud</p>
