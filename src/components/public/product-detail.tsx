@@ -320,18 +320,13 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
       {canOrder && store.whatsapp ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-lg backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:shadow-none sm:backdrop-blur-none">
           <div className="mx-auto flex w-full max-w-lg items-center gap-3 sm:max-w-none">
-            {canShowPrice && selectedPrice !== null ? (
-              <p className="shrink-0 text-base font-semibold sm:hidden">
-                {formatMoney(selectedPrice, store.currency)}
-              </p>
-            ) : null}
             <WhatsAppButton
               phone={store.whatsapp}
               message={message}
               storeId={storeId}
               productId={product.id}
               label="Pedir por WhatsApp"
-              className="flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-base font-semibold text-white"
+              className="flex min-h-12 w-full min-w-0 flex-1 items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-base font-semibold text-white"
             />
           </div>
         </div>

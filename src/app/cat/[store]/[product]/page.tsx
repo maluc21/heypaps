@@ -77,17 +77,17 @@ export default async function PublicProductPage({ params }: PageProps) {
           >
             ← Catálogo
           </Link>
-          <div className="flex max-w-[88px] min-w-0 flex-col items-center justify-center">
+          <div className="flex max-w-[40vw] min-w-0 items-center justify-center gap-2">
             {data.store.logo ? (
               <Image
                 src={data.store.logo}
                 alt=""
-                width={20}
-                height={20}
-                className="size-5 shrink-0 rounded-full object-cover"
+                width={36}
+                height={36}
+                className="size-9 shrink-0 rounded-md object-cover"
               />
             ) : null}
-            <span className="max-w-full truncate text-[10px] font-medium leading-3">
+            <span className="min-w-0 truncate text-sm font-semibold leading-tight">
               {data.store.name}
             </span>
           </div>
