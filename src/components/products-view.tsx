@@ -21,16 +21,18 @@ export function ProductsView({
   tags,
   currency,
   storeSlug,
+  pricingMode,
 }: {
   products: ProductWithVariants[];
   categories: FilterOption[];
   tags: FilterOption[];
   currency: string;
   storeSlug: string;
+  pricingMode: string;
 }) {
   return (
     <>
-      <div className="hidden sm:block">
+      <div className="hidden md:block">
         <ProductsTable
           initialProducts={products}
           categories={categories}
@@ -39,13 +41,14 @@ export function ProductsView({
           storeSlug={storeSlug}
         />
       </div>
-      <div className="sm:hidden">
+      <div className="md:hidden">
         <ProductListMobile
           products={products.map((product) => ({ ...product, price_cents: null }))}
           categories={categories}
           tags={tags}
           currency={currency}
           storeSlug={storeSlug}
+          pricingMode={pricingMode}
         />
       </div>
     </>

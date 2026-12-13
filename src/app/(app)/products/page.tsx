@@ -50,7 +50,7 @@ export default async function ProductsPage() {
     supabase
       .from("products")
       .select(
-        "id, store_id, slug, name, description, active, paused, featured, position, version, category_id, tag_id, mode, review_pending, variants(id, attributes, sku, price_cents, final_price_cents, stock, stock_unit, active, position)",
+        "id, store_id, slug, name, description, active, paused, featured, position, version, category_id, tag_id, mode, review_pending, images, show_price, variants(id, attributes, sku, price_cents, final_price_cents, stock, stock_unit, active, position)",
       )
       .eq("store_id", store.id)
       .is("deleted_at", null)
@@ -76,6 +76,7 @@ export default async function ProductsPage() {
           tags={tags ?? []}
           currency={store.currency ?? "HNL"}
           storeSlug={store.slug}
+          pricingMode={store.pricing_mode ?? "SHOW_ALL"}
         />
       </div>
     </PanelShell>

@@ -39,6 +39,8 @@ export type Product = {
   mode?: string;
   /** Copia duplicada que todavía no se ha guardado. */
   review_pending?: boolean;
+  images?: string[] | null;
+  show_price?: boolean;
   variants: Variant[];
 };
 
