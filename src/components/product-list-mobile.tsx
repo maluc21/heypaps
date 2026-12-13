@@ -30,13 +30,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
 import { formatMoney } from "@/lib/utils";
 import { variantLabel } from "@/lib/variants";
 import { bulkUpdateProducts } from "@/lib/actions/product";
@@ -124,6 +118,7 @@ export function ProductListMobile({
   const [status, setStatus] = useState<StatusFilter>("all");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [actionsProduct, setActionsProduct] = useState<Product | null>(null);
 
   const filteredProducts = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
@@ -174,6 +169,32 @@ export function ProductListMobile({
     } finally {
       setDeletingId(null);
     }
+  };
+
+  const closeActions = () => setActionsProduct(null);
+
+  const editProduct = (slug: string) => {
+    setActionsProduct(null);
+    router.push(`/products/${slug}`);
+  };
+
+  const viewInCatalog = (slug: string) => {
+    setActionsProduct(null);
+    window.open(`/cat/${storeSlug}/${slug}`, "_blank", "noopener,noreferrer");
+  };
+
+  const duplicateFromActions = () => {
+    if (!actionsProduct) return;
+    const id = actionsProduct.id;
+    setActionsProduct(null);
+    void duplicate(id);
+  };
+
+  const deleteFromActions = () => {
+    if (!actionsProduct) return;
+    const product = actionsProduct;
+    setActionsProduct(null);
+    void handleDelete(product);
   };
 
   if (products.length === 0) {
@@ -449,89 +470,131 @@ export function ProductListMobile({
                     </div>
                   </Link>
 
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          className="absolute top-2.5 right-2 z-10 size-9 text-muted-foreground"
-                          aria-label={`Acciones de ${product.name}`}
-                        />
-                      }
-                    >
-                      <EllipsisVertical
-                        className="size-4"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
-                      <DropdownMenuItem
-                        className="gap-2"
-                        render={<Link href={`/products/${product.slug}`} />}
-                      >
-                        <Pencil
-                          className="size-4"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        Editar
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="gap-2"
-                        disabled={duplicatingId !== null}
-                        onClick={() => void duplicate(product.id)}
-                      >
-                        <Copy
-                          className="size-4"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        {duplicatingId === product.id
-                          ? "Duplicando…"
-                          : "Duplicar"}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="gap-2"
-                        render={
-                          <Link
-                            href={`/cat/${storeSlug}/${product.slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          />
-                        }
-                      >
-                        <ExternalLink
-                          className="size-4"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        Ver en catálogo
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        className="gap-2"
-                        disabled={deletingId !== null}
-                        onClick={() => void handleDelete(product)}
-                      >
-                        <Trash2
-                          className="size-4"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        Eliminar
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="absolute top-2 right-2 z-10 h-10 w-10 shrink-0 text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-foreground"
+                    aria-label={`Acciones de ${product.name}`}
+                    aria-haspopup="dialog"
+                    aria-expanded={actionsProduct?.id === product.id}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setActionsProduct(product);
+                    }}
+                  >
+                    <EllipsisVertical
+                      className="size-4"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </Button>
                 </CardContent>
               </Card>
             );
           })}
         </div>
       )}
+
+      <Drawer
+        open={actionsProduct !== null}
+        onOpenChange={(open) => {
+          if (!open) closeActions();
+        }}
+      >
+        <DrawerContent className="sm:mx-auto sm:max-w-md">
+          {actionsProduct ? (
+            <>
+              <DrawerHeader className="flex flex-row items-center gap-3">
+                <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
+                  {actionsProduct.images?.[0] ? (
+                    <Image
+                      src={actionsProduct.images[0]}
+                      alt=""
+                      width={48}
+                      height={48}
+                      sizes="48px"
+                      className="size-12 object-cover"
+                    />
+                  ) : (
+                    <Package
+                      className="size-5 text-muted-foreground"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <DrawerTitle className="line-clamp-1 text-left">
+                    {actionsProduct.name}
+                  </DrawerTitle>
+                  <DrawerDescription>Acciones del producto</DrawerDescription>
+                </div>
+              </DrawerHeader>
+
+              <div className="flex flex-col gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-12 w-full justify-start gap-3 text-base hover:bg-muted hover:text-foreground dark:hover:bg-muted"
+                  onClick={() => editProduct(actionsProduct.slug)}
+                >
+                  <Pencil
+                    className="size-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  Editar
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-12 w-full justify-start gap-3 text-base hover:bg-muted hover:text-foreground dark:hover:bg-muted"
+                  disabled={duplicatingId !== null}
+                  onClick={duplicateFromActions}
+                >
+                  <Copy
+                    className="size-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  {duplicatingId === actionsProduct.id
+                    ? "Duplicando…"
+                    : "Duplicar"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-12 w-full justify-start gap-3 text-base hover:bg-muted hover:text-foreground dark:hover:bg-muted"
+                  onClick={() => viewInCatalog(actionsProduct.slug)}
+                >
+                  <ExternalLink
+                    className="size-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  Ver en catálogo
+                </Button>
+                <Separator className="my-1" />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="h-12 w-full justify-start gap-3 text-base text-destructive"
+                  disabled={deletingId !== null}
+                  onClick={deleteFromActions}
+                >
+                  <Trash2
+                    className="size-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  Eliminar
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
