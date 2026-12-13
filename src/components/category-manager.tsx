@@ -19,7 +19,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { ArrowDown, ArrowUp, Check, Edit, Trash2, X } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Edit,
+  EllipsisVertical,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   createCategory,
   deleteCategory,
@@ -34,6 +49,8 @@ export type Category = {
   slug: string;
   position: number;
   active: boolean;
+  /** Productos no borrados asociados (incluye borradores). */
+  products: number;
   /** Productos publicados (activos, no borrados) que usan esta categoría. */
   publishedProducts: number;
 };
@@ -43,6 +60,11 @@ type PendingAction = { kind: "deactivate" | "delete"; category: Category };
 
 function productsLabel(count: number) {
   return count === 1 ? "1 producto publicado" : `${count} productos publicados`;
+}
+
+function categoryProductsLabel(count: number) {
+  if (count === 0) return "Sin productos";
+  return count === 1 ? "1 producto" : `${count} productos`;
 }
 
 type Props = {
@@ -182,10 +204,11 @@ export function CategoryManager({ storeId, categories }: Props) {
         />
         <Button
           size="sm"
-          className="h-11 shrink-0 border-primary px-5 lg:h-11 lg:w-40"
+          className="h-11 shrink-0 gap-1.5 border-primary px-5 lg:h-11 lg:w-40"
           onClick={handleCreate}
           disabled={busy || name.trim().length < 2}
         >
+          <Plus className="size-4" strokeWidth={1.75} aria-hidden="true" />
           Crear
         </Button>
       </div>
@@ -199,7 +222,7 @@ export function CategoryManager({ storeId, categories }: Props) {
           {sorted.map((category, index) => (
             <li
               key={category.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-4 rounded-lg border border-border bg-white p-2 lg:flex lg:gap-3 lg:p-1.5"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-white p-3 lg:flex lg:gap-3 lg:p-1.5"
             >
               <div
                 className={`flex min-w-0 items-center gap-1 ${
@@ -233,7 +256,11 @@ export function CategoryManager({ storeId, categories }: Props) {
                       aria-label={`Guardar nombre de ${category.name}`}
                       title="Guardar"
                     >
-                      <Check className="size-5" aria-hidden="true" />
+                      <Check
+                        className="size-5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                     </Button>
                     <Button
                       variant="outline"
@@ -244,13 +271,22 @@ export function CategoryManager({ storeId, categories }: Props) {
                       aria-label={`Cancelar edición de ${category.name}`}
                       title="Cancelar"
                     >
-                      <X className="size-5" aria-hidden="true" />
+                      <X
+                        className="size-5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                     </Button>
                   </>
                 ) : (
-                  <span className="min-w-0 flex-1 wrap-break-word text-base font-semibold leading-tight lg:truncate">
-                    {category.name}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block wrap-break-word text-base font-semibold leading-tight lg:truncate">
+                      {category.name}
+                    </span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {categoryProductsLabel(category.products)}
+                    </span>
+                  </div>
                 )}
               </div>
 
@@ -263,36 +299,44 @@ export function CategoryManager({ storeId, categories }: Props) {
                 aria-label={`Mostrar ${category.name}`}
               />
 
-              <div className="col-span-2 row-start-2 grid grid-flow-col auto-cols-fr gap-2 lg:contents">
-                <div className="contents lg:order-1 lg:flex lg:items-center lg:gap-1">
+              <div className="col-span-2 row-start-2 flex items-center gap-2 lg:contents">
+                <div className="flex shrink-0 items-center gap-1 lg:order-1">
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="w-full px-0 max-lg:border-border max-lg:bg-white lg:size-8"
+                    className="h-11 w-11 shrink-0 border border-border bg-white px-0 lg:size-8 lg:border-0 lg:bg-transparent"
                     disabled={busy || index === 0}
                     onClick={() => void handleMove(category.id, -1)}
                     aria-label={`Subir ${category.name}`}
                     title="Subir"
                   >
-                    <ArrowUp className="size-4" aria-hidden="true" />
+                    <ArrowUp
+                      className="size-4"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="w-full px-0 max-lg:border-border max-lg:bg-white lg:size-8"
+                    className="h-11 w-11 shrink-0 border border-border bg-white px-0 lg:size-8 lg:border-0 lg:bg-transparent"
                     disabled={busy || index === sorted.length - 1}
                     onClick={() => void handleMove(category.id, 1)}
                     aria-label={`Bajar ${category.name}`}
                     title="Bajar"
                   >
-                    <ArrowDown className="size-4" aria-hidden="true" />
+                    <ArrowDown
+                      className="size-4"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   </Button>
                 </div>
                 {editingId === category.id ? null : (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="w-full gap-1.5 px-2 text-sm max-lg:border-border max-lg:bg-white lg:order-4 lg:h-10 lg:w-auto"
+                    className="h-11 min-w-0 flex-1 gap-1.5 border border-border bg-white px-2 text-sm lg:order-4 lg:h-10 lg:w-auto lg:flex-none"
                     disabled={busy}
                     onClick={() => {
                       setEditingId(category.id);
@@ -300,21 +344,64 @@ export function CategoryManager({ storeId, categories }: Props) {
                     }}
                     aria-label={`Editar nombre de ${category.name}`}
                   >
-                    <Edit className="size-4 lg:size-6" aria-hidden="true" />
+                    <Edit
+                      className="size-4 lg:size-6"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                     Editar
                   </Button>
                 )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="h-11 w-11 shrink-0 border border-border bg-white text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground lg:hidden"
+                        aria-label={`Más acciones de ${category.name}`}
+                      />
+                    }
+                  >
+                    <EllipsisVertical
+                      className="size-5"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    <DropdownMenuItem
+                      variant="destructive"
+                      className="h-10 gap-2"
+                      disabled={busy}
+                      onClick={() =>
+                        setPending({ kind: "delete", category })
+                      }
+                    >
+                      <Trash2
+                        className="size-4"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      Eliminar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="w-full gap-1.5 bg-white px-2 text-sm text-foreground hover:border-destructive hover:bg-destructive hover:text-white max-lg:border-border lg:order-5 lg:w-8 lg:px-0"
+                  className="hidden shrink-0 gap-1.5 bg-white px-2 text-sm text-foreground hover:border-destructive hover:bg-destructive hover:text-white lg:order-5 lg:inline-flex lg:w-8 lg:px-0"
                   disabled={busy}
                   onClick={() => setPending({ kind: "delete", category })}
                   aria-label={`Eliminar ${category.name}`}
                   title={`Eliminar ${category.name}`}
                 >
-                  <Trash2 className="size-4 group-hover/button:text-white lg:size-5" aria-hidden="true" />
-                  <span className="lg:hidden">Eliminar</span>
+                  <Trash2
+                    className="size-4 lg:size-5"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 </Button>
               </div>
             </li>

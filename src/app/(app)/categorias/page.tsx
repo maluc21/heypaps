@@ -41,27 +41,31 @@ export default async function CategoriesPage() {
     );
   }
 
-  const [{ data: categories }, { data: publishedProducts }] = await Promise.all([
+  const [{ data: categories }, { data: associatedProducts }] = await Promise.all([
     supabase
       .from("categories")
       .select("id, name, slug, position, active")
       .eq("store_id", store.id)
       .order("position", { ascending: true }),
-    // Productos publicados (activos y no borrados) con categoría: son los que
-    // se ven afectados al desactivar o eliminar una categoría.
+    // Productos no borrados con categoría: `products` cuenta todos los asociados
+    // (incluye borradores) y `publishedProducts` solo los activos, que son los
+    // que se ven afectados al desactivar o eliminar una categoría.
     supabase
       .from("products")
-      .select("category_id")
+      .select("category_id, active")
       .eq("store_id", store.id)
-      .eq("active", true)
       .is("deleted_at", null)
       .not("category_id", "is", null),
   ]);
 
+  const productCount = new Map<string, number>();
   const publishedCount = new Map<string, number>();
-  for (const row of publishedProducts ?? []) {
+  for (const row of associatedProducts ?? []) {
     if (!row.category_id) continue;
-    publishedCount.set(row.category_id, (publishedCount.get(row.category_id) ?? 0) + 1);
+    productCount.set(row.category_id, (productCount.get(row.category_id) ?? 0) + 1);
+    if (row.active) {
+      publishedCount.set(row.category_id, (publishedCount.get(row.category_id) ?? 0) + 1);
+    }
   }
 
   return (
@@ -71,6 +75,7 @@ export default async function CategoriesPage() {
           storeId={store.id}
           categories={(categories ?? []).map((category) => ({
             ...category,
+            products: productCount.get(category.id) ?? 0,
             publishedProducts: publishedCount.get(category.id) ?? 0,
           })) as Category[]}
         />
