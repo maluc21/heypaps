@@ -38,13 +38,14 @@ export function BottomTabBar() {
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[11px] leading-tight font-medium transition-colors ${
+              className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[11px] leading-tight font-medium transition-all active:scale-[0.96] ${
                 isActive
                   ? "text-primary-700"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               <Icon
+                strokeWidth={1.75}
                 className={`size-5 shrink-0 ${
                   isActive ? "text-primary-700" : ""
                 }`}

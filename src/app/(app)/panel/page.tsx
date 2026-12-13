@@ -2,13 +2,14 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { ExternalLink, List, Plus, Share2 } from "lucide-react";
+import { ExternalLink, Plus, Share2 } from "lucide-react";
 import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 import { getPlanLimits } from "@/lib/cache";
 import { Button } from "@/components/ui/button";
-import { CopyPublicLinkButton } from "@/components/copy-public-link-button";
+import { CatalogLinkField } from "@/components/catalog-link-field";
+import { CatalogQrButton } from "@/components/catalog-qr-button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -96,8 +97,18 @@ export default async function PanelPage() {
               <CardAction>
                 <Badge
                   variant="outline"
-                  className={`bg-white ${isPublished ? "text-primary-700" : "text-muted-foreground"}`}
+                  className={`gap-1.5 ${
+                    isPublished
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400"
+                      : "text-muted-foreground"
+                  }`}
                 >
+                  {isPublished ? (
+                    <span
+                      className="size-1.5 rounded-full bg-emerald-500"
+                      aria-hidden="true"
+                    />
+                  ) : null}
                   {isPublished ? "Publicado" : "Borrador"}
                 </Badge>
               </CardAction>
@@ -108,19 +119,22 @@ export default async function PanelPage() {
               ) : null}
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-3 text-sm">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
                 <span className="truncate text-muted-foreground">Productos</span>
                 <UsageProgress value={productUsage} label="Uso de productos" />
                 <span className="whitespace-nowrap text-right text-xs tabular-nums">
                   {productCount ?? 0} de {plan.max_products}
                 </span>
               </div>
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-3 text-sm">
-                <span className="truncate text-muted-foreground">Uso</span>
-                <UsageProgress value={storageUsage} label="Uso de almacenamiento" />
-                <span className="text-right tabular-nums">
-                  {storageUsage}%
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                <span className="truncate text-muted-foreground">
+                  Almacenamiento
                 </span>
+                <UsageProgress
+                  value={storageUsage}
+                  label="Uso de almacenamiento"
+                />
+                <span className="text-right tabular-nums">{storageUsage}%</span>
               </div>
 
               {productCount === 0 ? (
@@ -132,18 +146,14 @@ export default async function PanelPage() {
               <Button
                 render={<Link href="/products/nuevo" />}
                 size="lg"
-                className="w-full justify-center gap-2 font-semibold"
+                className="w-full justify-center gap-2 font-semibold transition-transform active:scale-[0.98]"
               >
-                <Plus className="size-5" aria-hidden="true" />
+                <Plus
+                  className="size-5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
                 Agregar producto
-              </Button>
-              <Button
-                render={<Link href="/products" />}
-                variant="outline"
-                className="w-full gap-2"
-              >
-                <List className="size-4" aria-hidden="true" />
-                Productos
               </Button>
             </CardContent>
           </Card>
@@ -153,34 +163,40 @@ export default async function PanelPage() {
               <CardTitle>Promover</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="break-all rounded-lg bg-background px-3 py-2 font-mono text-xs">
-                {publicLink}
-              </p>
-              <Button
-                render={
-                  <Link
-                    href={`/cat/${store.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                }
-                size="lg"
-                className="w-full justify-center gap-2 font-semibold"
-              >
-                <ExternalLink className="size-5" aria-hidden="true" />
-                Ver catálogo
-              </Button>
+              <CatalogLinkField url={publicLink} />
               <div className="grid grid-cols-2 gap-2">
-                <CopyPublicLinkButton path={`/cat/${store.slug}`} />
+                <Button
+                  render={
+                    <Link
+                      href={`/cat/${store.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  }
+                  variant="secondary"
+                  className="w-full justify-center gap-2 transition-transform active:scale-[0.98]"
+                >
+                  <ExternalLink
+                    className="size-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  Ver catálogo
+                </Button>
                 <Button
                   render={<Link href="/ajustes" />}
                   variant="outline"
-                  className="w-full gap-2"
+                  className="w-full gap-2 transition-transform active:scale-[0.98]"
                 >
-                  <Share2 className="size-4" aria-hidden="true" />
+                  <Share2
+                    className="size-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                   Compartir
                 </Button>
               </div>
+              <CatalogQrButton url={publicLink} slug={store.slug} />
             </CardContent>
           </Card>
         </div>
@@ -211,4 +227,3 @@ function UsageProgress({ value, label }: { value: number; label: string }) {
     </div>
   );
 }
-
