@@ -19,22 +19,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  Edit,
-  EllipsisVertical,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { EntryActions } from "@/components/entry-actions";
+import { ArrowDown, ArrowUp, Check, Plus, X } from "lucide-react";
 import {
   createCategory,
   deleteCategory,
@@ -175,6 +161,12 @@ export function CategoryManager({ storeId, categories }: Props) {
     router.refresh();
   };
 
+  const startEditing = (category: Category) => {
+    if (busy) return;
+    setEditingId(category.id);
+    setEditingName(category.name);
+  };
+
   const confirmPending = async () => {
     if (!pending) return;
     const { kind, category } = pending;
@@ -219,92 +211,103 @@ export function CategoryManager({ storeId, categories }: Props) {
         </p>
       ) : (
         <ul className="space-y-2">
-          {sorted.map((category, index) => (
-            <li
-              key={category.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-lg border border-border bg-white p-3 lg:flex lg:gap-3 lg:p-1.5"
-            >
-              <div
-                className={`flex min-w-0 items-center gap-1 ${
-                  editingId === category.id
-                    ? "col-span-2 row-start-1"
-                    : "col-start-1 row-start-1"
-                } lg:order-2 lg:flex-1`}
+          {sorted.map((category, index) => {
+            const isEditing = editingId === category.id;
+
+            return (
+              <li
+                key={category.id}
+                className="grid gap-2 rounded-lg border border-border bg-white p-3 md:flex md:items-center md:gap-3 md:p-2"
               >
-                {editingId === category.id ? (
-                  <>
-                    <Input
-                      autoFocus
-                      value={editingName}
-                      onChange={(event) => setEditingName(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          void handleRename(category.id, editingName);
-                        }
-                        if (event.key === "Escape") setEditingId(null);
-                      }}
-                      aria-label={`Nuevo nombre para ${category.name}`}
-                      className="min-w-0 flex-1"
-                    />
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="bg-white text-primary-700 hover:bg-primary-50 hover:text-primary-800"
-                      disabled={busy || editingName.trim().length < 2}
-                      onClick={() => void handleRename(category.id, editingName)}
-                      aria-label={`Guardar nombre de ${category.name}`}
-                      title="Guardar"
-                    >
-                      <Check
-                        className="size-5"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
+                <div className="flex min-w-0 items-center gap-3 md:flex-1">
+                  {isEditing ? (
+                    <>
+                      <Input
+                        autoFocus
+                        value={editingName}
+                        onChange={(event) => setEditingName(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") {
+                            event.preventDefault();
+                            void handleRename(category.id, editingName);
+                          }
+                          if (event.key === "Escape") setEditingId(null);
+                        }}
+                        aria-label={`Nuevo nombre para ${category.name}`}
+                        className="h-10 min-w-0 flex-1"
                       />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="bg-white"
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        className="size-10 shrink-0 bg-white text-primary-700 hover:bg-primary-50 hover:text-primary-800"
+                        disabled={busy || editingName.trim().length < 2}
+                        onClick={() => void handleRename(category.id, editingName)}
+                        aria-label={`Guardar nombre de ${category.name}`}
+                        title="Guardar"
+                      >
+                        <Check
+                          className="size-5"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        className="size-10 shrink-0 bg-white"
+                        disabled={busy}
+                        onClick={() => setEditingId(null)}
+                        aria-label={`Cancelar edición de ${category.name}`}
+                        title="Cancelar"
+                      >
+                        <X
+                          className="size-5"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 cursor-pointer rounded-md text-left transition-transform active:scale-[0.99] disabled:cursor-default"
                       disabled={busy}
-                      onClick={() => setEditingId(null)}
-                      aria-label={`Cancelar edición de ${category.name}`}
-                      title="Cancelar"
+                      onClick={() => startEditing(category)}
+                      aria-label={`Editar nombre de ${category.name}`}
                     >
-                      <X
-                        className="size-5"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                    </Button>
-                  </>
-                ) : (
-                  <div className="min-w-0 flex-1">
-                    <span className="block wrap-break-word text-base font-semibold leading-tight lg:truncate">
-                      {category.name}
-                    </span>
-                    <span className="block text-xs font-normal text-muted-foreground">
-                      {categoryProductsLabel(category.products)}
-                    </span>
-                  </div>
-                )}
-              </div>
+                      <span className="block wrap-break-word text-base font-semibold leading-tight md:truncate">
+                        {category.name}
+                      </span>
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {categoryProductsLabel(category.products)}
+                      </span>
+                    </button>
+                  )}
 
-              <Switch
-                className={`col-start-2 row-start-1 lg:order-3 ${
-                  editingId === category.id ? "max-lg:hidden" : ""
-                }`}
-                checked={category.active}
-                onCheckedChange={(checked) => requestToggle(category, checked)}
-                aria-label={`Mostrar ${category.name}`}
-              />
+                  <Switch
+                    className={`shrink-0 ${
+                      isEditing ? "max-md:hidden" : ""
+                    }`}
+                    checked={category.active}
+                    onCheckedChange={(checked) => requestToggle(category, checked)}
+                    aria-label={`Mostrar ${category.name}`}
+                  />
 
-              <div className="col-span-2 row-start-2 flex items-center gap-2 lg:contents">
-                <div className="flex shrink-0 items-center gap-1 lg:order-1">
+                  {isEditing ? null : (
+                    <EntryActions
+                      name={category.name}
+                      disabled={busy}
+                      onEdit={() => startEditing(category)}
+                      onDelete={() => setPending({ kind: "delete", category })}
+                    />
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 md:order-first">
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-11 w-11 shrink-0 border border-border bg-white px-0 lg:size-8 lg:border-0 lg:bg-transparent"
+                    className="h-10 w-10 shrink-0 border border-border bg-white px-0 md:size-8 md:border-0 md:bg-transparent"
                     disabled={busy || index === 0}
                     onClick={() => void handleMove(category.id, -1)}
                     aria-label={`Subir ${category.name}`}
@@ -319,7 +322,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-11 w-11 shrink-0 border border-border bg-white px-0 lg:size-8 lg:border-0 lg:bg-transparent"
+                    className="h-10 w-10 shrink-0 border border-border bg-white px-0 md:size-8 md:border-0 md:bg-transparent"
                     disabled={busy || index === sorted.length - 1}
                     onClick={() => void handleMove(category.id, 1)}
                     aria-label={`Bajar ${category.name}`}
@@ -332,80 +335,9 @@ export function CategoryManager({ storeId, categories }: Props) {
                     />
                   </Button>
                 </div>
-                {editingId === category.id ? null : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-11 min-w-0 flex-1 gap-1.5 border border-border bg-white px-2 text-sm lg:order-4 lg:h-10 lg:w-auto lg:flex-none"
-                    disabled={busy}
-                    onClick={() => {
-                      setEditingId(category.id);
-                      setEditingName(category.name);
-                    }}
-                    aria-label={`Editar nombre de ${category.name}`}
-                  >
-                    <Edit
-                      className="size-4 lg:size-6"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                    Editar
-                  </Button>
-                )}
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="h-11 w-11 shrink-0 border border-border bg-white text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground lg:hidden"
-                        aria-label={`Más acciones de ${category.name}`}
-                      />
-                    }
-                  >
-                    <EllipsisVertical
-                      className="size-5"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
-                    <DropdownMenuItem
-                      variant="destructive"
-                      className="h-10 gap-2"
-                      disabled={busy}
-                      onClick={() =>
-                        setPending({ kind: "delete", category })
-                      }
-                    >
-                      <Trash2
-                        className="size-4"
-                        strokeWidth={1.75}
-                        aria-hidden="true"
-                      />
-                      Eliminar
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="hidden shrink-0 gap-1.5 bg-white px-2 text-sm text-foreground hover:border-destructive hover:bg-destructive hover:text-white lg:order-5 lg:inline-flex lg:w-8 lg:px-0"
-                  disabled={busy}
-                  onClick={() => setPending({ kind: "delete", category })}
-                  aria-label={`Eliminar ${category.name}`}
-                  title={`Eliminar ${category.name}`}
-                >
-                  <Trash2
-                    className="size-4 lg:size-5"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </Button>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
 

@@ -38,20 +38,44 @@ export default async function TagsPage() {
     );
   }
 
-  const { data: tags, error: tagsError } = await supabase
-    .from("tags")
-    .select("id, name, color, position, active")
-    .eq("store_id", store.id)
-    .order("position", { ascending: true });
+  const [
+    { data: tags, error: tagsError },
+    { data: taggedProducts },
+  ] = await Promise.all([
+    supabase
+      .from("tags")
+      .select("id, name, color, position, active")
+      .eq("store_id", store.id)
+      .order("position", { ascending: true }),
+    // Productos no borrados con etiqueta: conteo mostrado en cada fila.
+    supabase
+      .from("products")
+      .select("tag_id")
+      .eq("store_id", store.id)
+      .is("deleted_at", null)
+      .not("tag_id", "is", null),
+  ]);
 
   if (tagsError) {
     throw new Error(`No se pudieron cargar las etiquetas: ${tagsError.message}`);
   }
 
+  const tagCounts = new Map<string, number>();
+  for (const row of taggedProducts ?? []) {
+    if (!row.tag_id) continue;
+    tagCounts.set(row.tag_id, (tagCounts.get(row.tag_id) ?? 0) + 1);
+  }
+
   return (
     <PanelShell>
       <div className="p-3 sm:p-4">
-        <TagManager storeId={store.id} tags={(tags ?? []) as EditableTag[]} />
+        <TagManager
+          storeId={store.id}
+          tags={(tags ?? []).map((tag) => ({
+            ...tag,
+            products: tagCounts.get(tag.id) ?? 0,
+          })) as EditableTag[]}
+        />
       </div>
     </PanelShell>
   );

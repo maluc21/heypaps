@@ -13,13 +13,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { EntryActions } from "@/components/entry-actions";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Check, CircleOff, Edit, Trash2, X } from "lucide-react";
+import { Check, CircleOff, Plus, X } from "lucide-react";
 import {
   createTag,
   deleteTag,
@@ -34,12 +36,19 @@ export type EditableTag = {
   color: string | null;
   position: number;
   active: boolean;
+  /** Productos no borrados que usan esta etiqueta. */
+  products: number;
 };
 
 type Props = {
   storeId: string;
   tags: EditableTag[];
 };
+
+function tagProductsLabel(count: number) {
+  if (count === 0) return "Sin asignar";
+  return count === 1 ? "1 producto" : `${count} productos`;
+}
 
 export function TagManager({ storeId, tags }: Props) {
   const router = useRouter();
@@ -49,6 +58,7 @@ export function TagManager({ storeId, tags }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [colorPickerTarget, setColorPickerTarget] = useState<string | null>();
+  const [pendingDelete, setPendingDelete] = useState<EditableTag | null>(null);
 
   // Renombrar en línea: hay cambios pendientes si el nombre editado difiere del guardado.
   const renamingFrom = editingId ? tags.find((t) => t.id === editingId) : undefined;
@@ -125,9 +135,6 @@ export function TagManager({ storeId, tags }: Props) {
   };
 
   const handleDelete = async (tag: EditableTag) => {
-    if (!window.confirm(`¿Eliminar la etiqueta "${tag.name}"? Los productos quedan sin ella.`)) {
-      return;
-    }
     setBusy(true);
     const res = await deleteTag(tag.id);
     setBusy(false);
@@ -137,6 +144,19 @@ export function TagManager({ storeId, tags }: Props) {
     }
     toast.success("Etiqueta eliminada.");
     router.refresh();
+  };
+
+  const startEditing = (tag: EditableTag) => {
+    if (busy) return;
+    setEditingId(tag.id);
+    setEditingName(tag.name);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const tag = pendingDelete;
+    setPendingDelete(null);
+    await handleDelete(tag);
   };
 
   const activeColorTag =
@@ -153,10 +173,10 @@ export function TagManager({ storeId, tags }: Props) {
         </div>
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 lg:flex lg:items-center">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 md:flex md:items-center">
         <Input
           id="new-tag"
-          className="min-w-0 lg:flex-1"
+          className="min-w-0 md:flex-1"
           value={name}
           placeholder="Ej. Nuevo, Oferta"
           onChange={(e) => setName(e.target.value)}
@@ -173,10 +193,11 @@ export function TagManager({ storeId, tags }: Props) {
         </div>
         <Button
           size="sm"
-          className="col-span-2 row-start-2 h-11 w-full shrink-0 lg:col-span-1 lg:row-auto lg:h-11 lg:w-40"
+          className="col-span-2 row-start-2 h-11 w-full shrink-0 gap-1.5 md:col-span-1 md:row-auto md:w-40"
           onClick={handleCreate}
           disabled={busy || name.trim().length === 0}
         >
+          <Plus className="size-4" strokeWidth={1.75} aria-hidden="true" />
           Crear etiqueta
         </Button>
       </div>
@@ -186,14 +207,14 @@ export function TagManager({ storeId, tags }: Props) {
           Todavía no tienes etiquetas.
         </p>
       ) : (
-        <ul className="space-y-1 lg:space-y-2">
+        <ul className="space-y-2">
           {sorted.map((tag) => {
             const isEditing = editingId === tag.id;
 
             return (
               <li
                 key={tag.id}
-                className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-white p-1.5 lg:gap-3"
+                className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-white p-3 md:gap-3 md:p-2"
               >
                 <ColorSelector
                   color={tag.color}
@@ -217,70 +238,72 @@ export function TagManager({ storeId, tags }: Props) {
                     className="h-10 min-w-0 flex-1"
                   />
                 ) : (
-                  <span className="min-w-0 flex-1 truncate text-base font-semibold">
-                    {tag.name}
-                  </span>
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 cursor-pointer rounded-md text-left transition-transform active:scale-[0.99] disabled:cursor-default"
+                    disabled={busy}
+                    onClick={() => startEditing(tag)}
+                    aria-label={`Editar nombre de ${tag.name}`}
+                  >
+                    <span className="block truncate text-base font-semibold leading-tight">
+                      {tag.name}
+                    </span>
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {tagProductsLabel(tag.products)}
+                    </span>
+                  </button>
                 )}
 
                 {isEditing ? (
                   <>
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-10 shrink-0 text-primary-700 hover:bg-primary-50 hover:text-primary-800"
+                      variant="outline"
+                      size="icon-sm"
+                      className="size-10 shrink-0 bg-white text-primary-700 hover:bg-primary-50 hover:text-primary-800"
                       disabled={busy || editingName.trim().length < 2}
                       onClick={() => void handleRename(tag)}
                       aria-label={`Guardar nombre de ${tag.name}`}
                       title="Guardar"
                     >
-                      <Check className="size-5" aria-hidden="true" />
+                      <Check
+                        className="size-5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                     </Button>
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-10 shrink-0"
+                      variant="outline"
+                      size="icon-sm"
+                      className="size-10 shrink-0 bg-white"
                       disabled={busy}
                       onClick={() => setEditingId(null)}
                       aria-label={`Cancelar edición de ${tag.name}`}
                       title="Cancelar"
                     >
-                      <X className="size-5" aria-hidden="true" />
+                      <X
+                        className="size-5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
                     </Button>
                   </>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="min-h-12 shrink-0 gap-1.5 px-2 text-sm lg:min-h-10"
-                    disabled={busy}
-                    onClick={() => {
-                      setEditingId(tag.id);
-                      setEditingName(tag.name);
-                    }}
-                    aria-label={`Editar nombre de ${tag.name}`}
-                  >
-                    <Edit className="size-6" aria-hidden="true" />
-                    Editar
-                  </Button>
-                )}
+                ) : null}
 
                 <Switch
+                  className={`shrink-0 ${isEditing ? "max-md:hidden" : ""}`}
                   checked={tag.active}
                   onCheckedChange={(checked) => void handleToggle(tag, checked)}
                   aria-label={`Mostrar ${tag.name}`}
                 />
 
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="shrink-0 text-foreground hover:border-destructive hover:bg-destructive hover:text-white"
-                  disabled={busy}
-                  onClick={() => void handleDelete(tag)}
-                  aria-label={`Eliminar ${tag.name}`}
-                  title={`Eliminar ${tag.name}`}
-                >
-                  <Trash2 className="size-5 group-hover/button:text-white" aria-hidden="true" />
-                </Button>
+                {isEditing ? null : (
+                  <EntryActions
+                    name={tag.name}
+                    disabled={busy}
+                    onEdit={() => startEditing(tag)}
+                    onDelete={() => setPendingDelete(tag)}
+                  />
+                )}
               </li>
             );
           })}
@@ -335,6 +358,41 @@ export function TagManager({ storeId, tags }: Props) {
               <CircleOff className="size-6" aria-hidden="true" />
             </button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <DialogContent>
+          {pendingDelete ? (
+            <>
+              <div className="space-y-1">
+                <DialogTitle>
+                  ¿Eliminar &quot;{pendingDelete.name}&quot;?
+                </DialogTitle>
+                <DialogDescription>
+                  Los productos que usen esta etiqueta quedarán sin ella. Esta
+                  acción no se puede deshacer.
+                </DialogDescription>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setPendingDelete(null)}>
+                  Cancelar
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => void confirmDelete()}
+                >
+                  Eliminar etiqueta
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>
