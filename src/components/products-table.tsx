@@ -87,6 +87,8 @@ export function ProductsTable({
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [galleryProduct, setGalleryProduct] = useState<Product | null>(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const { duplicate, duplicatingId } = useDuplicateProduct();
 
   const galleryItems = useMemo(
@@ -168,6 +170,27 @@ export function ProductsTable({
   const requestDelete = (product: Product) => {
     if (deleting) return;
     setProductToDelete(product);
+  };
+
+  const confirmBulkDelete = async () => {
+    if (bulkDeleting) return;
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+
+    setBulkDeleting(true);
+    try {
+      const res = await bulkUpdateProducts(ids, "archive", {});
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(`${res.count ?? ids.length} producto(s) enviados a la papelera.`);
+      setSelected(new Set());
+      setBulkDeleteOpen(false);
+      await reload();
+    } finally {
+      setBulkDeleting(false);
+    }
   };
 
   const confirmDelete = async () => {
@@ -311,7 +334,7 @@ export function ProductsTable({
               <span className="text-sm font-medium">
                 {selected.size} producto(s) seleccionado(s)
               </span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button onClick={() => handleBulk("activate")} size="sm">
                   Activar
                 </Button>
@@ -320,6 +343,15 @@ export function ProductsTable({
                 </Button>
                 <Button onClick={() => handleBulk("pause")} variant="outline" size="sm">
                   Pausar
+                </Button>
+                <Button
+                  onClick={() => setBulkDeleteOpen(true)}
+                  variant="destructive"
+                  size="sm"
+                  disabled={bulkDeleting}
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                  Eliminar
                 </Button>
               </div>
             </div>
@@ -511,6 +543,44 @@ export function ProductsTable({
         index={galleryIndex}
         onIndexChange={setGalleryIndex}
       />
+
+      <Dialog
+        open={bulkDeleteOpen}
+        onOpenChange={(open) => {
+          if (!open && !bulkDeleting) setBulkDeleteOpen(false);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              ¿Eliminar {selected.size} {selected.size === 1 ? "producto" : "productos"}?
+            </DialogTitle>
+            <DialogDescription>
+              Pasarán a la papelera por 90 días y desaparecerán del catálogo.
+              Podrás restaurarlos en Ajustes › Papelera o borrarlos
+              definitivamente antes de que se cumpla el plazo.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={bulkDeleting}
+              onClick={() => setBulkDeleteOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={bulkDeleting}
+              onClick={() => void confirmBulkDelete()}
+            >
+              {bulkDeleting ? "Eliminando…" : "Eliminar productos"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={productToDelete !== null}
