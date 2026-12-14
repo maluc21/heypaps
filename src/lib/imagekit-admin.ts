@@ -45,6 +45,9 @@ export type ImageKitFileDetails = {
   /** Ruta del archivo dentro del DAM, p.ej. /stores/{storeId}/foto.jpg */
   filePath: string;
   size: number;
+  /** Dimensiones de la imagen (las usa el catálogo tipo Pinterest). */
+  width?: number;
+  height?: number;
   url?: string;
 };
 

@@ -9,10 +9,11 @@
  * vendedor podría confirmar el archivo de otra tienda y consumir su cuota.
  */
 
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { getFileDetails, getPrivateKey, deleteFile } from "@/lib/imagekit-admin";
+import { fetchAverageColor } from "@/lib/image-meta";
 import { imageKitStorePrefix } from "@/lib/imagekit";
 
 export async function POST(request: Request) {
@@ -112,16 +113,56 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: storage } = await supabase
-    .from("store_storage")
-    .select("bytes_used")
-    .eq("store_id", storeId)
-    .maybeSingle();
+  const registeredPath = filePath ?? path;
+
+  // Metadatos para el catálogo tipo Pinterest (plan pinterest §5.5). Si fallan,
+  // la subida sigue: el pin cae a proporción cuadrada y fondo neutro.
+  const width = Number(details.width);
+  const height = Number(details.height);
+  const hasDims =
+    Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0;
+  const dimsUpdate = hasDims
+    ? admin
+        .from("store_files")
+        .update({ width, height })
+        .eq("file_id", fileId)
+        .eq("store_id", storeId)
+        .then(({ error: metaError }) => {
+          if (metaError) {
+            console.error("No se guardaron dimensiones de imagen:", metaError.message);
+          }
+        })
+    : Promise.resolve();
+
+  // El color pide la imagen a ImageKit: se calcula después de responder para no
+  // alargar la subida.
+  after(async () => {
+    const color = await fetchAverageColor(registeredPath);
+    if (!color) return;
+    const { error: colorError } = await admin
+      .from("store_files")
+      .update({ color })
+      .eq("file_id", fileId)
+      .eq("store_id", storeId);
+    if (colorError) {
+      console.error("No se guardó color de imagen:", colorError.message);
+    }
+  });
+
+  // Las dimensiones se guardan en paralelo con la lectura de la cuota.
+  const [{ data: storage }] = await Promise.all([
+    supabase
+      .from("store_storage")
+      .select("bytes_used")
+      .eq("store_id", storeId)
+      .maybeSingle(),
+    dimsUpdate,
+  ]);
 
   return NextResponse.json({
     ok: true,
     fileId,
-    filePath: filePath ?? path,
+    filePath: registeredPath,
     size,
     bytesUsed: Number(storage?.bytes_used ?? 0),
   });

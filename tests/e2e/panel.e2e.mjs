@@ -142,7 +142,7 @@ try {
   // ---------------------------------------------------------------
   const anon = await browser.newContext();
   const anonPage = await anon.newPage();
-  const draftResponse = await anonPage.goto(`${APP}/s/${slug}`);
+  const draftResponse = await anonPage.goto(`${APP}/cat/${slug}`);
   check(
     "tienda en borrador responde 404 en el catálogo público",
     draftResponse?.status() === 404,
@@ -158,7 +158,7 @@ try {
     .waitFor({ timeout: 15000 })
     .then(() => true, () => false);
   check("publicar deja el catálogo publicado", publishedBanner);
-  check("el link del catálogo se muestra al vendedor", (await page.getByText(`/s/${slug}`).count()) >= 1);
+  check("el link del catálogo se muestra al vendedor", (await page.getByText(`/cat/${slug}`).count()) >= 1);
 
   // El toast no debe tapar los botones del pie.
   await page
@@ -168,7 +168,7 @@ try {
     .catch(() => {});
 
   await page.getByRole("button", { name: "Ver mi catálogo" }).click();
-  await page.waitForURL(new RegExp(`/s/${slug}$`), { timeout: 15000 }).catch(() => {});
+  await page.waitForURL(new RegExp(`/cat/${slug}$`), { timeout: 15000 }).catch(() => {});
   await page.waitForLoadState("networkidle");
 
   // El Proxy cachea el estado de publicación: puede tardar un momento en
@@ -183,7 +183,7 @@ try {
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1000);
   }
-  check("publicar lleva al catálogo público", new URL(page.url()).pathname === `/s/${slug}`, page.url());
+  check("publicar lleva al catálogo público", new URL(page.url()).pathname === `/cat/${slug}`, page.url());
   check("el catálogo publicado muestra el producto", catalogShowsProduct);
   check("el catálogo publicado muestra el precio en lempiras", (await page.getByText(/450[.,]50/).count()) >= 1);
 
@@ -242,7 +242,7 @@ try {
   // 8. Catálogo público como anónimo: card, ficha y enlace de WhatsApp
   // ---------------------------------------------------------------
   const catalog = await anon.newPage();
-  await catalog.goto(`${APP}/s/${slug}`);
+  await catalog.goto(`${APP}/cat/${slug}`);
   await catalog.waitForLoadState("networkidle");
   const card = catalog.locator("a").filter({ hasText: PRODUCT }).first();
   check("catálogo público muestra el producto sin sesión", (await card.count()) === 1);
@@ -255,7 +255,7 @@ try {
   const productSlug = hrefFicha.split("/").pop();
   await card.click();
   const onProduct = await catalog
-    .waitForURL(/\/s\/.+\/.+/, { timeout: 15000 })
+    .waitForURL(/\/cat\/.+\/.+/, { timeout: 15000 })
     .then(() => true, () => false);
   await catalog.waitForLoadState("networkidle");
   check("la ficha del producto abre", onProduct, catalog.url());
@@ -274,7 +274,7 @@ try {
   );
 
   const missing = await anon.newPage();
-  const missingResponse = await missing.goto(`${APP}/s/no-existe-${Date.now()}`);
+  const missingResponse = await missing.goto(`${APP}/cat/no-existe-${Date.now()}`);
   check("tienda inexistente responde 404", missingResponse?.status() === 404, `HTTP ${missingResponse?.status()}`);
 
   // ---------------------------------------------------------------
@@ -304,6 +304,27 @@ try {
   check("subdominio no redirige (URL del navegador intacta)", new URL(sub.url()).hostname === `${slug}.app.localhost`);
   check("el subdominio muestra el catálogo de la tienda", (await sub.getByText(PRODUCT).count()) >= 1);
   check("sin violaciones CSP en subdominio", subCsp.length === 0, subCsp[0]?.slice(0, 120));
+
+  // En el subdominio los enlaces internos ya llevan /cat/{tienda}: el proxy no
+  // debe duplicar el prefijo (plan pinterest §4.3).
+  const subCard = sub.locator("a").filter({ hasText: PRODUCT }).first();
+  await subCard.click();
+  const subProduct = await sub
+    .waitForURL(/\/cat\/.+\/.+/, { timeout: 15000 })
+    .then(() => true, () => false);
+  await sub.waitForLoadState("networkidle");
+  check(
+    "en subdominio la ficha del producto abre sin 404",
+    subProduct && (await sub.getByText("Producto no disponible").count()) === 0,
+    sub.url(),
+  );
+  await sub.goBack();
+  await sub.waitForLoadState("networkidle");
+  check(
+    "en subdominio volver al catálogo conserva el producto",
+    (await sub.getByText(PRODUCT).count()) >= 1,
+    sub.url(),
+  );
 
   // ---------------------------------------------------------------
   // 10. Subida de imagen (solo con clave privada de ImageKit)
@@ -343,7 +364,7 @@ try {
 
     // La cuenta de bytes de la tienda sube con el peso real del archivo.
     const catalogImage = await anon.newPage();
-    await catalogImage.goto(`${APP}/s/${slug}`);
+    await catalogImage.goto(`${APP}/cat/${slug}`);
     await catalogImage.waitForLoadState("networkidle");
     const publicImage = await catalogImage.locator('img[src*="tr=w-"]').count();
     check("el catálogo público muestra la imagen", publicImage >= 1, `${publicImage} imagen(es)`);
@@ -403,7 +424,7 @@ try {
   await page.goto(`${APP}/panel`);
   await page.waitForLoadState("networkidle");
   check("el panel muestra el resumen de la tienda", (await page.getByText("Catálogo", { exact: true }).count()) >= 1);
-  check("el panel muestra el enlace público", (await page.getByText(`/s/${slug}`).count()) >= 1);
+  check("el panel muestra el enlace público", (await page.getByText(`/cat/${slug}`).count()) >= 1);
 
   // ---------------------------------------------------------------
   // 12. Ajustes: datos de la tienda, plan y enlace público
@@ -460,7 +481,7 @@ try {
   );
 
   const filtered = await anon.newPage();
-  await filtered.goto(`${APP}/s/${slug}?c=zapatos-e2e`);
+  await filtered.goto(`${APP}/cat/${slug}?c=zapatos-e2e`);
   await filtered.waitForLoadState("networkidle");
   check(
     "el catálogo filtra por la categoría asignada",
@@ -473,7 +494,7 @@ try {
   await page.waitForTimeout(2500);
 
   const unfiltered = await anon.newPage();
-  await unfiltered.goto(`${APP}/s/${slug}?c=zapatos-e2e`);
+  await unfiltered.goto(`${APP}/cat/${slug}?c=zapatos-e2e`);
   await unfiltered.waitForLoadState("networkidle");
   check(
     "quitar la categoría saca el producto del filtro",
@@ -569,7 +590,7 @@ try {
 
   // Ficha pública: las variantes activas aparecen como opciones.
   const variantPage = await anon.newPage();
-  await variantPage.goto(`${APP}/s/${slug}/${productSlug}`);
+  await variantPage.goto(`${APP}/cat/${slug}/${productSlug}`);
   await variantPage.waitForLoadState("networkidle");
   check(
     "la ficha pública ofrece la talla M",
@@ -636,12 +657,12 @@ try {
   await page.waitForTimeout(2500);
 
   const tagged = await anon.newPage();
-  await tagged.goto(`${APP}/s/${slug}`);
+  await tagged.goto(`${APP}/cat/${slug}`);
   await tagged.waitForLoadState("networkidle");
   check("el catálogo público muestra la etiqueta del producto", (await tagged.getByText("Oferta E2E").count()) >= 1);
 
   // Filtro por etiqueta: el chip aparece y el producto sigue visible.
-  await tagged.goto(`${APP}/s/${slug}?e=oferta-e2e`);
+  await tagged.goto(`${APP}/cat/${slug}?e=oferta-e2e`);
   await tagged.waitForLoadState("networkidle");
   check(
     "el filtro por etiqueta muestra el producto etiquetado",
@@ -652,7 +673,7 @@ try {
   await page.locator("#tag").selectOption("");
   await page.waitForTimeout(2500);
   const untagged = await anon.newPage();
-  await untagged.goto(`${APP}/s/${slug}?e=oferta-e2e`);
+  await untagged.goto(`${APP}/cat/${slug}?e=oferta-e2e`);
   await untagged.waitForLoadState("networkidle");
   check(
     "quitar la etiqueta saca el producto del filtro",
@@ -734,11 +755,11 @@ try {
   check("el sitemap responde 200", sitemapResponse.status() === 200, `HTTP ${sitemapResponse.status()}`);
   check(
     "el sitemap incluye la tienda publicada",
-    sitemapBody.includes(`/s/${slug}</loc>`),
+    sitemapBody.includes(`/cat/${slug}</loc>`),
   );
   check(
     "el sitemap incluye el producto",
-    sitemapBody.includes(`/s/${slug}/producto-e2e-`),
+    sitemapBody.includes(`/cat/${slug}/producto-e2e-`),
   );
 
   const robotsResponse = await getConReintentos(anon.request, `${APP}/robots.txt`);
@@ -748,17 +769,17 @@ try {
   check("robots.txt excluye el panel", robotsBody.includes("/panel"));
 
   // Canonical y Open Graph en el HTML del catálogo.
-  const catalogHtml = await (await getConReintentos(anon.request, `${APP}/s/${slug}`)).text();
+  const catalogHtml = await (await getConReintentos(anon.request, `${APP}/cat/${slug}`)).text();
   check("la página declara canonical", catalogHtml.includes(`rel="canonical"`));
   check(
     "el canonical apunta a la ruta de la tienda",
-    catalogHtml.includes(`href="http://localhost:3000/s/${slug}"`),
+    catalogHtml.includes(`href="http://localhost:3000/cat/${slug}"`),
   );
   check("la página declara imagen OG", catalogHtml.includes("og:image"));
   check("la página declara og:title", catalogHtml.includes("og:title"));
 
   // La imagen OG se genera y es un PNG.
-  const ogResponse = await getConReintentos(anon.request, `${APP}/s/${slug}/opengraph-image`);
+  const ogResponse = await getConReintentos(anon.request, `${APP}/cat/${slug}/opengraph-image`);
   check(
     "la imagen OG del catálogo responde 200",
     ogResponse.status() === 200,
@@ -770,7 +791,7 @@ try {
     ogResponse.headers()["content-type"],
   );
 
-  const productOg = await getConReintentos(anon.request, `${APP}/s/${slug}/${productSlug}/opengraph-image`);
+  const productOg = await getConReintentos(anon.request, `${APP}/cat/${slug}/${productSlug}/opengraph-image`);
   check(
     "la imagen OG del producto responde 200",
     productOg.status() === 200,
@@ -793,7 +814,7 @@ try {
 
   // Compartir (menú nativo o copiar link) en la ficha.
   const copyPage = await anon.newPage();
-  await copyPage.goto(`${APP}/s/${slug}/${productSlug}`);
+  await copyPage.goto(`${APP}/cat/${slug}/${productSlug}`);
   await copyPage.waitForLoadState("networkidle");
   check("la ficha tiene botón de compartir", (await copyPage.locator("[data-share-link]").count()) === 1);
 
@@ -824,7 +845,7 @@ try {
   );
 
   const suspendedCatalog = await anon.newPage();
-  const suspendedResponse = await suspendedCatalog.goto(`${APP}/s/${slug}`);
+  const suspendedResponse = await suspendedCatalog.goto(`${APP}/cat/${slug}`);
   check(
     "una tienda suspendida no sirve su catálogo",
     suspendedResponse?.status() === 404,
@@ -838,7 +859,7 @@ try {
   const reactivated = await anon.newPage();
   let reactivatedStatus = 0;
   for (let attempt = 0; attempt < 10; attempt++) {
-    const res = await reactivated.goto(`${APP}/s/${slug}`);
+    const res = await reactivated.goto(`${APP}/cat/${slug}`);
     reactivatedStatus = res?.status() ?? 0;
     if (reactivatedStatus === 200) break;
     await reactivated.waitForTimeout(1000);

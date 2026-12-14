@@ -234,7 +234,13 @@ export async function proxy(request: NextRequest) {
       response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
     } else if (!RESERVED_SUBDOMAINS.has(subdomain)) {
       const url = request.nextUrl.clone()
-      url.pathname = `/cat/${subdomain}${url.pathname}`
+      const prefix = `/cat/${subdomain}`
+      const pathname = url.pathname
+      // Los enlaces internos ya generan /cat/{tienda}...; en el subdominio no
+      // hay que volver a anteponer el prefijo (plan pinterest §4.3).
+      if (pathname !== prefix && !pathname.startsWith(`${prefix}/`)) {
+        url.pathname = `${prefix}${pathname}`
+      }
       storeSlug = subdomain
       effectivePath = url.pathname
       response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })

@@ -41,7 +41,6 @@ export type PublicProductCard = {
   id: string;
   slug: string;
   name: string;
-  description: string | null;
   images: string[];
   tag: string | null;
   tag_color: string | null;
@@ -51,7 +50,14 @@ export type PublicProductCard = {
   /** true si las variantes activas difieren en precio → mostrar "desde $X". */
   price_is_range: boolean;
   show_price: boolean;
+  /** Portada en el DAM (migración 0050). null si no se conocen. */
+  cover_width?: number | null;
+  cover_height?: number | null;
+  cover_color?: string | null;
 };
+
+/** Versión de la forma de la respuesta de public_catalog_search en caché. */
+const CATALOG_META_CACHE_VERSION = 2;
 
 export type CatalogPagination = {
   limit: number;
@@ -127,7 +133,14 @@ export async function getCatalog(
   // (cacheLife "max") que ninguna invalidación por tag necesita conservar, y
   // cualquiera podría inflar la caché con textos aleatorios.
   if (search) return fetchCatalog(slug, limit, offset, category, tag, search);
-  return getCachedCatalog(slug, limit, offset, category, tag);
+  return getCachedCatalog(
+    slug,
+    limit,
+    offset,
+    category,
+    tag,
+    CATALOG_META_CACHE_VERSION,
+  );
 }
 
 async function getCachedCatalog(
@@ -136,10 +149,14 @@ async function getCachedCatalog(
   offset: number,
   category: string | null,
   tag: string | null,
+  metaVersion: number,
 ): Promise<CatalogData | null> {
   "use cache";
   cacheTag(`catalog:${slug}`);
   cacheLife("max");
+  // `metaVersion` forma parte de la clave de caché: al cambiar la forma de la
+  // respuesta de la RPC se sube y no se reutilizan entradas viejas (plan pinterest §5.2).
+  if (metaVersion !== CATALOG_META_CACHE_VERSION) return null;
   return fetchCatalog(slug, limit, offset, category, tag, null);
 }
 

@@ -44,9 +44,9 @@ const TAGS = [
  * /api/upload-commit (migración 0042: products.images solo admite archivos
  * registrados de la misma tienda).
  */
-async function subirImagen(nombre, storeId) {
+async function subirImagen(nombre, storeId, width, height, color) {
   if (!IK_PRIVATE) return null;
-  const png = generarPngRuido(300, 300);
+  const png = generarPngRuido(width, height);
   const form = new FormData();
   form.append("file", new Blob([png], { type: "image/png" }), `${nombre}.png`);
   form.append("fileName", `${nombre}.png`);
@@ -71,8 +71,28 @@ async function subirImagen(nombre, storeId) {
     console.error("   no se pudo registrar la imagen:", error.message);
     return null;
   }
+  // El seed no pasa por /api/upload-commit: guarda los metadatos directamente
+  // para que la medición vea proporciones y colores reales (plan pinterest §5.6).
+  const { error: metaError } = await admin
+    .from("store_files")
+    .update({ width, height, color })
+    .eq("file_id", data.fileId)
+    .eq("store_id", storeId);
+  if (metaError) {
+    console.error("   no se guardaron metadatos de la imagen:", metaError.message);
+  }
   return data.filePath;
 }
+
+/** Proporciones y colores variados para probar el masonry (plan pinterest §5.6). */
+const TAMANOS = [
+  [300, 400],
+  [400, 300],
+  [300, 533],
+  [300, 300],
+  [300, 450],
+];
+const COLORES = ["#d8c7b5", "#b9c9d6", "#c9d6b9", "#e3c1c1", "#cfc4e0"];
 
 /**
  * PNG de ruido aleatorio: no comprime, asi que ocupa el peso de una foto de
@@ -153,9 +173,10 @@ const storeId = store;
 
 console.log("3. subiendo imagenes...");
 const imagenes = [];
-for (let i = 0; i < 3; i++) {
-  const fileId = await subirImagen(`perf-${i}`, storeId);
-  if (fileId) imagenes.push(fileId);
+for (let i = 0; i < TAMANOS.length; i++) {
+  const [ancho, alto] = TAMANOS[i];
+  const filePath = await subirImagen(`perf-${i}`, storeId, ancho, alto, COLORES[i]);
+  if (filePath) imagenes.push(filePath);
 }
 console.log(`   ${imagenes.length} imagenes en el DAM`);
 
@@ -194,7 +215,9 @@ for (let i = 0; i < 30; i++) {
     p_category_id: categoriaIds[i % categoriaIds.length],
     p_tag_id: tagIds[i % tagIds.length],
     p_attributes: [],
-    p_images: imagenes.length > 0 ? [imagenes[i % imagenes.length]] : [],
+    // Algunos productos sin foto para probar los pins de texto (plan pinterest §5.6).
+    p_images:
+      imagenes.length > 0 && i % 7 !== 3 ? [imagenes[i % imagenes.length]] : [],
     p_position: i,
     p_variant_attributes: {},
     p_sku: null,

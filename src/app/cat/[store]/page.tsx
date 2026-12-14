@@ -4,26 +4,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
+import { preconnect } from "react-dom";
+import { userAgentFromString } from "next/server";
 import { Search } from "lucide-react";
-import { CatalogGrid } from "@/components/public/catalog-grid";
-import { CatalogFilters } from "@/components/public/catalog-filters";
+import { CatalogChips } from "@/components/public/catalog-chips";
 import { CatalogHeaderActions } from "@/components/public/catalog-header-actions";
+import { PinFeed } from "@/components/public/pin-feed";
 import { getCatalog } from "@/lib/catalog";
+import { getCatalogFeedPage } from "@/lib/catalog-feed";
+import { catalogHref } from "@/lib/catalog-href";
 import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
 import { publicUrl } from "@/lib/public-url";
 import { getEnv } from "@/lib/env";
-
-/**
- * Productos por pagina.
- *
- * Doce es lo que entra en la pantalla de un movil sin desplazar: menos HTML,
- * menos nodos y menos imagenes en vuelo. Con mas productos, la paginacion
- * sigue abajo.
- */
-const PAGE_SIZE = 12;
-
-/** Tope de página: el plan más grande tiene 200 productos (17 páginas). */
-const MAX_PAGE = 100;
 
 type PageProps = {
   params: Promise<{ store: string }>;
@@ -35,25 +27,8 @@ type PageProps = {
   }>;
 };
 
-type CatalogHrefOptions = {
-  category?: string | null;
-  tag?: string | null;
-  page?: number;
-  query?: string | null;
-};
-
-function catalogHref(storeSlug: string, options: CatalogHrefOptions = {}) {
-  const params = new URLSearchParams();
-  if (options.category) params.set("c", options.category);
-  if (options.tag) params.set("e", options.tag);
-  if (options.query) params.set("q", options.query);
-  if (options.page && options.page > 1) params.set("pagina", String(options.page));
-  const query = params.toString();
-  return `/cat/${storeSlug}${query ? `?${query}` : ""}`;
-}
-
 function firstSearchParam(value?: string | string[]) {
-  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -92,37 +67,33 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
   // Render por petición: con Partial Prerender el shell se serviría con HTTP 200
   // y notFound() no cambiaría el status. Un catálogo indexable necesita 404 real.
   await connection();
+  // En 3G abrir la conexión a ImageKit cuesta 1–2 viajes de ida y vuelta; así
+  // empieza antes de que el navegador llegue a la primera <img> (plan pinterest §4.2).
+  preconnect(new URL(getEnv().NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT).origin);
+
   const { store: storeSlug } = await params;
   const search = await searchParams;
   const rawCategory = firstSearchParam(search.c).trim();
   const rawTag = firstSearchParam(search.e).trim();
-  const pageParam = firstSearchParam(search.pagina);
-  const query = Array.from(firstSearchParam(search.q).trim()).slice(0, 100).join("");
+  const rawPage = Number.parseInt(firstSearchParam(search.pagina) || "1", 10) || 1;
 
-  // Los filtros se validan contra las categorías y etiquetas reales de la tienda
-  // (la misma entrada de caché que usa generateMetadata): un valor inventado no
-  // crea una entrada de caché propia. La página se acota para el mismo fin.
-  const base = await getCatalog(storeSlug, 1, 0, null);
-  if (!base?.store) notFound();
-  const category = base.categories.some((c) => c.slug === rawCategory) ? rawCategory : null;
-  const tag = base.tags.some((t) => t.slug === rawTag) ? rawTag : null;
-
-  const page = Math.min(MAX_PAGE, Math.max(1, Number.parseInt(pageParam || "1", 10) || 1));
-  const offset = (page - 1) * PAGE_SIZE;
-
-  const data = await getCatalog(
+  const result = await getCatalogFeedPage({
     storeSlug,
-    PAGE_SIZE,
-    offset,
-    category,
-    tag,
-    query || null,
-  );
-  // Tienda inexistente, en borrador o suspendida: mismo 404 en todos los casos.
-  if (!data?.store) notFound();
+    page: rawPage,
+    rawCategory,
+    rawTag,
+    rawQuery: firstSearchParam(search.q),
+  });
+  if (!result) notFound();
 
-  const { store, categories, tags, products, pagination } = data;
-  const totalPages = Math.max(1, Math.ceil(pagination.total / PAGE_SIZE));
+  const { data, category, tag, query, page, hasMore, pins } = result;
+  const { store, categories, tags, pagination } = data;
+  if (!store) notFound();
+
+  // Columnas del primer HTML según el dispositivo: el 90 % es móvil (2 columnas).
+  // PinFeed corrige con matchMedia si el viewport real pide otra cantidad.
+  const { device } = userAgentFromString((await headers()).get("user-agent") ?? undefined);
+  const initialColumns = device.type === "mobile" ? 2 : device.type === "tablet" ? 3 : 4;
 
   const socialLinks = Object.entries(store.social_links ?? {}).flatMap(
     ([platform, stored]) => {
@@ -134,9 +105,11 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
     },
   );
 
+  const hasFilters = Boolean(category || tag);
+
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-4xl flex-col px-4 pb-10">
-      <header className="sticky top-0 z-30 -mx-4 border-b border-border bg-background/95 px-4 py-1 backdrop-blur">
+    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-3 pb-10 sm:px-4">
+      <header className="sticky top-0 z-30 -mx-3 border-b border-border bg-background/95 px-3 py-1 backdrop-blur sm:-mx-4 sm:px-4">
         <div className="flex min-h-11 items-center gap-3">
           {store.logo ? (
             <Image
@@ -161,7 +134,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
           action={`/cat/${storeSlug}`}
           role="search"
           aria-label="Buscar en el catálogo"
-          className="flex items-center gap-2"
+          className="relative"
         >
           <label className="sr-only" htmlFor="catalog-search">
             Buscar productos
@@ -169,18 +142,20 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
           {category ? <input type="hidden" name="c" value={category} /> : null}
           {tag ? <input type="hidden" name="e" value={tag} /> : null}
           <input
+            key={query}
             id="catalog-search"
             type="search"
             name="q"
-            value={query}
+            defaultValue={query}
             maxLength={100}
             placeholder="Buscar productos"
-            className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-card px-4 text-base text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            enterKeyHint="search"
+            className="h-12 w-full rounded-full bg-muted pl-4 pr-14 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
           <button
             type="submit"
             aria-label="Buscar"
-            className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Search className="size-5" aria-hidden="true" />
           </button>
@@ -204,50 +179,33 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
         ) : null}
 
         {categories.length > 0 || tags.length > 0 ? (
-          <div className="sticky top-16 z-20 bg-background/95 px-0 pt-1.5 pb-1.5 border-b border-border backdrop-blur-sm">
-            <CatalogFilters
-              storeSlug={storeSlug}
-              categories={categories}
-              tags={tags}
-              category={category}
-              tag={tag}
-              query={query}
-            />
-          </div>
+          <CatalogChips
+            storeSlug={storeSlug}
+            categories={categories}
+            tags={tags}
+            filters={{ category, tag, query: query || null }}
+          />
         ) : null}
 
-        <CatalogGrid
-          storeSlug={storeSlug}
-          products={products}
-          currency={store.currency}
-          pricingMode={store.pricing_mode ?? "SHOW_ALL"}
-          query={query}
-          hasFilters={Boolean(category || tag)}
-        />
-
-        {totalPages > 1 ? (
-          <nav aria-label="Paginación" className="flex items-center justify-center gap-3 pt-2">
-            {page > 1 ? (
-              <Link
-                href={catalogHref(storeSlug, { page: page - 1, category, tag, query })}
-                className="flex min-h-11 items-center rounded-lg border border-border px-4 text-sm"
-              >
-                Anterior
-              </Link>
-            ) : null}
-            <span className="text-sm text-muted-foreground">
-              {page} de {totalPages}
-            </span>
-            {pagination.has_more ? (
-              <Link
-                href={catalogHref(storeSlug, { page: page + 1, category, tag, query })}
-                className="flex min-h-11 items-center rounded-lg border border-border px-4 text-sm"
-              >
-                Siguiente
-              </Link>
-            ) : null}
-          </nav>
-        ) : null}
+        {pins.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            {query
+              ? `No encontramos productos para “${query}”. Prueba con otro término.`
+              : hasFilters
+                ? "No hay productos disponibles con esta selección."
+                : "Este catálogo todavía no tiene productos publicados."}
+          </p>
+        ) : (
+          <PinFeed
+            key={`${category ?? ""}|${tag ?? ""}|${query}|${page}`}
+            storeSlug={storeSlug}
+            filters={{ category, tag, query: query || null }}
+            initialPins={pins}
+            initialPage={page}
+            initialHasMore={hasMore}
+            initialColumns={initialColumns}
+          />
+        )}
       </main>
 
       {store.plan_code !== "pro" ? (

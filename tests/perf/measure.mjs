@@ -165,17 +165,17 @@ const escenarios = [
   },
   {
     nombre: "catálogo público (anónimo)",
-    url: `${APP}/s/${seed.slug}`,
-    selector: "a[href^='/s/']",
+    url: `${APP}/cat/${seed.slug}`,
+    selector: `a[href^='/cat/${seed.slug}/']`,
   },
   {
     nombre: "catálogo con filtro de categoría",
-    url: `${APP}/s/${seed.slug}?c=zapatos`,
-    selector: "a[href^='/s/']",
+    url: `${APP}/cat/${seed.slug}?c=zapatos`,
+    selector: `a[href^='/cat/${seed.slug}/']`,
   },
   {
     nombre: "ficha de producto (anónimo)",
-    url: `${APP}/s/${seed.slug}/producto-1`,
+    url: `${APP}/cat/${seed.slug}/producto-1`,
     selector: "h1",
   },
   {
