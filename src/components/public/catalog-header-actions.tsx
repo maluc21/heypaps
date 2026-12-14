@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FaceSlightlySmilingPlus } from "lucide-react";
+import { FaceSlightlySmilingPlus, X } from "lucide-react";
 import { SocialIcon, type SocialPlatform } from "@/components/social-icons";
 import { ShareButton } from "@/components/public/share-button";
 
@@ -12,64 +12,113 @@ type Props = {
   storeName: string;
 };
 
+/**
+ * Acciones del header público: redes sociales y compartir.
+ * Las redes se abren en un drawer inferior nativo (<dialog>) para que cada
+ * enlace tenga un objetivo táctil grande en móvil (plan pinterest §6.8).
+ */
 export function CatalogHeaderActions({ socialLinks, storeName }: Props) {
   const [open, setOpen] = useState(false);
-  const anchorRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Cierra el menú al hacer clic fuera o al pulsar Escape.
+  const openSheet = () => {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    setOpen(true);
+  };
+
+  const closeSheet = () => {
+    const dialog = dialogRef.current;
+    if (dialog?.open) dialog.close();
+    else setOpen(false);
+  };
+
+  // El <dialog> modal bloquea la interacción de fondo, pero no el scroll del
+  // body en todos los navegadores (plan pinterest §6.8).
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    const onMouseDown = (event: MouseEvent) => {
-      if (anchorRef.current && !anchorRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("mousedown", onMouseDown);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("mousedown", onMouseDown);
+      document.body.style.overflow = previous;
     };
   }, [open]);
 
   return (
-    <div className="flex items-center gap-2 shrink-0">
-      {/* 1. Carita → redes sociales desplegable */}
-      <div className="relative">
-        <button
-          ref={anchorRef}
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-haspopup="menu"
-          aria-label="Redes sociales"
-          className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-        >
-          <FaceSlightlySmilingPlus size={18} strokeWidth={2} />
-        </button>
-        {open && socialLinks.length > 0 && (
-          <div className="absolute right-0 mt-2 w-48 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg z-[60]">
-            {socialLinks.map(({ platform, href }) => (
-              <a
-                key={platform}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2 w-full px-2 py-1.5 text-sm text-popover-foreground hover:bg-accent rounded-md"
-              >
-                <SocialIcon platform={platform} className="size-6" />
-                {platform.charAt(0).toUpperCase() + platform.slice(1)}
-              </a>
-            ))}
-          </div>
-        )}
-      </div>
+    <div className="flex shrink-0 items-center gap-2">
+      {socialLinks.length > 0 ? (
+        <>
+          <button
+            type="button"
+            onClick={openSheet}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            aria-label="Redes sociales"
+            className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <FaceSlightlySmilingPlus size={18} strokeWidth={2} aria-hidden="true" />
+          </button>
 
-      {/* 2. Compartir */}
+          <dialog
+            ref={dialogRef}
+            aria-labelledby="catalog-social-title"
+            onClose={() => setOpen(false)}
+            onClick={(event) => {
+              // Clic en el backdrop (fuera de la hoja) cierra el drawer.
+              if (event.target === event.currentTarget) closeSheet();
+            }}
+            className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none border-0 border-t border-solid border-border bg-popover p-0 text-sm text-popover-foreground shadow-xl backdrop:bg-black/40 open:flex open:max-h-[85dvh] open:flex-col sm:mx-auto sm:max-w-md sm:rounded-t-2xl"
+          >
+            <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+              <div
+                className="mx-auto h-1.5 w-10 shrink-0 rounded-full bg-border"
+                aria-hidden="true"
+              />
+
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2
+                    id="catalog-social-title"
+                    className="font-heading text-base font-medium"
+                  >
+                    Redes sociales
+                  </h2>
+                  <p className="truncate text-sm text-muted-foreground">{storeName}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeSheet}
+                  aria-label="Cerrar redes sociales"
+                  className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="size-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-1">
+                {socialLinks.map(({ platform, href }) => (
+                  <li key={platform}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={closeSheet}
+                      className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-muted px-4 text-base font-medium text-foreground transition-colors hover:bg-muted/70 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <SocialIcon platform={platform} className="size-7 shrink-0" />
+                      <span className="min-w-0 truncate">
+                        {platform.charAt(0).toUpperCase() + platform.slice(1)}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </dialog>
+        </>
+      ) : null}
+
       <ShareButton
         title={storeName}
         iconOnly
