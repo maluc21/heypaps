@@ -9,7 +9,8 @@
  */
 
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Info } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ChevronLeft, ChevronRight, Info, Maximize2 } from "lucide-react";
 import { useId, useMemo, useRef, useState, type TouchEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatMoney } from "@/lib/utils";
@@ -18,6 +19,20 @@ import { WhatsAppButton } from "@/components/public/whatsapp-button";
 import { COLOR_HEX } from "@/lib/colors";
 import { findAvailableVariant, isVariantSoldOut } from "@/lib/public-variants";
 import type { PublicProduct, PublicVariant } from "@/lib/catalog";
+
+// El visor usa el Dialog de shadcn/Base UI: se carga solo al abrir para no
+// sumar su runtime al bundle inicial de la ficha (plan pinterest §6).
+const ProductLightbox = dynamic(
+  () =>
+    import("@/components/public/product-lightbox").then(
+      (mod) => mod.ProductLightbox,
+    ),
+  { ssr: false },
+);
+
+const preloadLightbox = () => {
+  void import("@/components/public/product-lightbox");
+};
 
 /** Colores semánticos del estado de la variante elegida. */
 const STATUS_BADGE_STYLES: Record<string, string> = {
@@ -75,15 +90,32 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
   const priceFrom = product.price_from;
   const selectedPrice = selected ? selected.final_price_cents : priceFrom;
 
-  const gallery = product.images.length > 0 ? product.images : [];
+  const gallery = product.images;
   const [activeImage, setActiveImage] = useState(0);
   // Texto corto de la foto activa. En móvil se oculta por defecto y el botón ⓘ lo
   // muestra; el estado se recuerda al pasar de una foto a otra.
   const [captionsOpen, setCaptionsOpen] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const captionId = useId();
   const activeSrc = gallery[activeImage];
   const caption = activeSrc ? product.image_captions?.[activeSrc] : undefined;
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  // Evita que el clic sintético posterior a un swipe abra el visor.
+  const swipeAt = useRef(0);
+  const lightboxItems = useMemo(
+    () =>
+      gallery.map((src) => ({
+        src,
+        alt: product.image_captions?.[src] ?? product.name,
+      })),
+    [gallery, product.image_captions, product.name],
+  );
+
+  function openLightbox() {
+    if (!activeSrc || Date.now() - swipeAt.current < 300) return;
+    preloadLightbox();
+    setLightboxOpen(true);
+  }
 
   function handleGalleryTouchStart(event: TouchEvent<HTMLDivElement>) {
     const touch = event.changedTouches[0];
@@ -100,6 +132,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
     const deltaY = touch.clientY - start.y;
     if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
 
+    swipeAt.current = Date.now();
     setActiveImage((current) =>
       Math.max(0, Math.min(gallery.length - 1, current + (deltaX < 0 ? 1 : -1))),
     );
@@ -137,6 +170,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
         : product.status;
 
   return (
+    <>
     <div
       className={`grid gap-6 md:grid-cols-2 md:items-start md:gap-8 lg:gap-10 ${
         canOrder ? "pb-24 md:pb-0" : ""
@@ -146,7 +180,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
         <div
           role="group"
           aria-label="Galería de fotos"
-          className="relative aspect-square w-full touch-pan-y select-none overflow-hidden rounded-2xl bg-muted"
+          className="relative aspect-square w-full cursor-zoom-in touch-pan-y select-none overflow-hidden rounded-2xl bg-muted"
           onTouchStart={gallery.length > 1 ? handleGalleryTouchStart : undefined}
           onTouchEnd={gallery.length > 1 ? handleGalleryTouchEnd : undefined}
           onTouchCancel={() => {
@@ -166,6 +200,28 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
           ) : (
             <ProductPlaceholder name={product.name} />
           )}
+
+          {activeSrc ? (
+            <>
+              <div
+                aria-hidden="true"
+                onClick={openLightbox}
+                onPointerEnter={preloadLightbox}
+                onPointerDown={preloadLightbox}
+                className="absolute inset-0 z-[1] cursor-zoom-in"
+              />
+              <button
+                type="button"
+                onClick={openLightbox}
+                onPointerEnter={preloadLightbox}
+                aria-label="Ver imagen completa"
+                className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm backdrop-blur-md transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              >
+                <Maximize2 className="size-3.5 shrink-0" aria-hidden="true" />
+                Ver completa
+              </button>
+            </>
+          ) : null}
 
           {gallery.length > 1 ? (
             <>
@@ -199,7 +255,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
             <>
               <div
                 id={captionId}
-                className={`pointer-events-none absolute inset-x-0 bottom-0 z-[5] bg-linear-to-t from-black/70 via-black/40 to-transparent pb-3 pl-3 pr-14 pt-10 sm:pr-3 ${
+                className={`pointer-events-none absolute inset-x-0 bottom-0 z-[5] bg-linear-to-t from-black/70 via-black/40 to-transparent pb-12 pl-14 pr-3 pt-10 ${
                   captionsOpen ? "block" : "hidden"
                 } md:block`}
               >
@@ -211,7 +267,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 aria-expanded={captionsOpen}
                 aria-controls={captionId}
                 aria-label={captionsOpen ? "Ocultar texto de la foto" : "Mostrar texto de la foto"}
-                className="absolute bottom-1 right-2 z-10 grid size-11 place-items-center rounded-full text-white md:hidden"
+                className="absolute bottom-1 left-2 z-10 grid size-11 place-items-center rounded-full text-white md:hidden"
               >
                 <span
                   className={`grid size-8 place-items-center rounded-full transition-colors ${
@@ -378,5 +434,15 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
         )}
       </div>
     </div>
+    {lightboxOpen ? (
+      <ProductLightbox
+        open={lightboxOpen}
+        onOpenChange={setLightboxOpen}
+        items={lightboxItems}
+        index={activeImage}
+        onIndexChange={setActiveImage}
+      />
+    ) : null}
+    </>
   );
 }
