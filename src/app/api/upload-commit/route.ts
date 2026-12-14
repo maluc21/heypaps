@@ -123,10 +123,12 @@ export async function POST(request: Request) {
     Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0;
   const dimsUpdate = hasDims
     ? admin
-        .from("store_files")
-        .update({ width, height })
-        .eq("file_id", fileId)
-        .eq("store_id", storeId)
+        .rpc("set_store_file_image_meta", {
+          p_file_id: fileId,
+          p_store_id: storeId,
+          p_width: width,
+          p_height: height,
+        })
         .then(({ error: metaError }) => {
           if (metaError) {
             console.error("No se guardaron dimensiones de imagen:", metaError.message);
@@ -139,11 +141,11 @@ export async function POST(request: Request) {
   after(async () => {
     const color = await fetchAverageColor(registeredPath);
     if (!color) return;
-    const { error: colorError } = await admin
-      .from("store_files")
-      .update({ color })
-      .eq("file_id", fileId)
-      .eq("store_id", storeId);
+    const { error: colorError } = await admin.rpc("set_store_file_image_meta", {
+      p_file_id: fileId,
+      p_store_id: storeId,
+      p_color: color,
+    });
     if (colorError) {
       console.error("No se guardó color de imagen:", colorError.message);
     }

@@ -71,13 +71,15 @@ async function subirImagen(nombre, storeId, width, height, color) {
     console.error("   no se pudo registrar la imagen:", error.message);
     return null;
   }
-  // El seed no pasa por /api/upload-commit: guarda los metadatos directamente
+  // El seed no pasa por /api/upload-commit: guarda los metadatos por RPC
   // para que la medición vea proporciones y colores reales (plan pinterest §5.6).
-  const { error: metaError } = await admin
-    .from("store_files")
-    .update({ width, height, color })
-    .eq("file_id", data.fileId)
-    .eq("store_id", storeId);
+  const { error: metaError } = await admin.rpc("set_store_file_image_meta", {
+    p_file_id: data.fileId,
+    p_store_id: storeId,
+    p_width: width,
+    p_height: height,
+    p_color: color,
+  });
   if (metaError) {
     console.error("   no se guardaron metadatos de la imagen:", metaError.message);
   }

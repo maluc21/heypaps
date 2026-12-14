@@ -98,10 +98,11 @@ function readSinglePixelPng(bytes) {
 async function pendientes() {
   const filas = [];
   for (let offset = 0; ; offset += 1000) {
-    const res = await sb(
-      `store_files?select=file_id,file_path,width,height,color&or=(width.is.null,height.is.null,color.is.null)&order=created_at.asc&limit=1000&offset=${offset}`,
-    );
-    if (!res.ok) throw new Error(`store_files HTTP ${res.status}`);
+    const res = await sb("rpc/image_meta_pending", {
+      method: "POST",
+      body: JSON.stringify({ p_limit: 1000, p_offset: offset }),
+    });
+    if (!res.ok) throw new Error(`image_meta_pending HTTP ${res.status}`);
     const lote = await res.json();
     filas.push(...lote);
     if (lote.length < 1000) return filas;
@@ -162,10 +163,15 @@ for (const fila of filas) {
     continue;
   }
   if (!DRY) {
-    const res = await sb(`store_files?file_id=eq.${encodeURIComponent(fila.file_id)}`, {
-      method: "PATCH",
-      headers: { Prefer: "return=minimal" },
-      body: JSON.stringify(cambios),
+    const res = await sb("rpc/set_store_file_image_meta", {
+      method: "POST",
+      body: JSON.stringify({
+        p_file_id: fila.file_id,
+        p_store_id: fila.store_id,
+        p_width: cambios.width ?? null,
+        p_height: cambios.height ?? null,
+        p_color: cambios.color ?? null,
+      }),
     });
     if (!res.ok) {
       console.error(`No se pudo guardar ${fila.file_id}: HTTP ${res.status}`);
