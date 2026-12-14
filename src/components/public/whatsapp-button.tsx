@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useState } from "react";
+import { MessageCircle } from "lucide-react";
 
 type Props = {
   phone: string;
@@ -21,6 +22,8 @@ type Props = {
   productId?: string | null;
   className?: string;
   label?: string;
+  /** Muestra el ícono de chat a la izquierda del texto (CTA principal). */
+  icon?: boolean;
 };
 
 export function WhatsAppButton({
@@ -30,6 +33,7 @@ export function WhatsAppButton({
   productId = null,
   className,
   label = "Pedir por WhatsApp",
+  icon = false,
 }: Props) {
   const [sending, setSending] = useState(false);
 
@@ -72,6 +76,7 @@ export function WhatsAppButton({
       aria-busy={sending}
       className={className}
     >
+      {icon ? <MessageCircle className="size-5 shrink-0" aria-hidden="true" /> : null}
       {label}
     </a>
   );

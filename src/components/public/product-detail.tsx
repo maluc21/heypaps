@@ -11,15 +11,21 @@
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { useId, useMemo, useRef, useState, type TouchEvent } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatMoney } from "@/lib/utils";
-import {
-  buildProductMessage,
-  formatVariantAttributes,
-} from "@/lib/whatsapp";
+import { buildProductMessage } from "@/lib/whatsapp";
 import { WhatsAppButton } from "@/components/public/whatsapp-button";
 import { COLOR_HEX } from "@/lib/colors";
 import { findAvailableVariant, isVariantSoldOut } from "@/lib/public-variants";
 import type { PublicProduct, PublicVariant } from "@/lib/catalog";
+
+/** Colores semánticos del estado de la variante elegida. */
+const STATUS_BADGE_STYLES: Record<string, string> = {
+  Pausado: "bg-amber-100 text-amber-900",
+  Agotado: "bg-red-100 text-red-900",
+  "Por encargo": "bg-sky-100 text-sky-900",
+  Disponible: "bg-emerald-100 text-emerald-900",
+};
 
 function ProductPlaceholder({ name }: { name: string }) {
   const initials = name
@@ -118,13 +124,29 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
   const paused = product.status === "Pausado";
   const canOrder = Boolean(store.whatsapp) && !soldOut && !paused;
 
+  // Badge de disponibilidad calculado con la variante elegida; si no hay
+  // variantes activas se usa el estado que ya devuelve la RPC.
+  const statusBadgeLabel = paused
+    ? "Pausado"
+    : soldOut
+      ? "Agotado"
+      : selected
+        ? selected.stock === null
+          ? "Por encargo"
+          : "Disponible"
+        : product.status;
+
   return (
-    <div className={`space-y-6 ${canOrder ? "pb-28 sm:pb-0" : ""}`}>
-      <div>
+    <div
+      className={`grid gap-6 md:grid-cols-2 md:items-start md:gap-8 lg:gap-10 ${
+        canOrder ? "pb-24 md:pb-0" : ""
+      }`}
+    >
+      <div className="min-w-0">
         <div
           role="group"
           aria-label="Galería de fotos"
-          className="relative aspect-square w-full touch-pan-y overflow-hidden rounded-xl bg-muted"
+          className="relative aspect-square w-full touch-pan-y select-none overflow-hidden rounded-2xl bg-muted"
           onTouchStart={gallery.length > 1 ? handleGalleryTouchStart : undefined}
           onTouchEnd={gallery.length > 1 ? handleGalleryTouchEnd : undefined}
           onTouchCancel={() => {
@@ -136,43 +158,20 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
               src={gallery[activeImage]}
               alt={caption ?? product.name}
               fill
-              sizes="(max-width: 640px) 100vw, 480px"
+              sizes="(max-width: 768px) 100vw, 480px"
+              loading="eager"
+              fetchPriority="high"
               className="object-cover"
-              priority
             />
           ) : (
             <ProductPlaceholder name={product.name} />
           )}
-          {caption ? (
-            <>
-              <div
-                id={captionId}
-                className={`pointer-events-none absolute inset-x-0 bottom-0 z-[5] bg-linear-to-t from-black/70 via-black/40 to-transparent pb-3 pl-3 pr-14 pt-10 sm:pr-3 ${
-                  captionsOpen ? "block" : "hidden"
-                } sm:block`}
-              >
-                <p className="line-clamp-2 text-sm leading-snug text-white">{caption}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCaptionsOpen((open) => !open)}
-                aria-expanded={captionsOpen}
-                aria-controls={captionId}
-                aria-label={captionsOpen ? "Ocultar texto de la foto" : "Mostrar texto de la foto"}
-                className="absolute bottom-1 right-2 z-10 grid size-11 place-items-center rounded-full text-white sm:hidden"
-              >
-                <span
-                  className={`grid size-8 place-items-center rounded-full transition-colors ${
-                    captionsOpen ? "bg-white/25" : "bg-black/55"
-                  }`}
-                >
-                  <Info className="size-5" aria-hidden="true" />
-                </span>
-              </button>
-            </>
-          ) : null}
+
           {gallery.length > 1 ? (
             <>
+              <span className="pointer-events-none absolute right-3 top-3 z-10 rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium leading-none text-white">
+                {activeImage + 1} / {gallery.length}
+              </span>
               <button
                 type="button"
                 onClick={() => setActiveImage((current) => Math.max(0, current - 1))}
@@ -195,9 +194,39 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
               </button>
             </>
           ) : null}
+
+          {caption ? (
+            <>
+              <div
+                id={captionId}
+                className={`pointer-events-none absolute inset-x-0 bottom-0 z-[5] bg-linear-to-t from-black/70 via-black/40 to-transparent pb-3 pl-3 pr-14 pt-10 sm:pr-3 ${
+                  captionsOpen ? "block" : "hidden"
+                } md:block`}
+              >
+                <p className="line-clamp-2 text-sm leading-snug text-white">{caption}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCaptionsOpen((open) => !open)}
+                aria-expanded={captionsOpen}
+                aria-controls={captionId}
+                aria-label={captionsOpen ? "Ocultar texto de la foto" : "Mostrar texto de la foto"}
+                className="absolute bottom-1 right-2 z-10 grid size-11 place-items-center rounded-full text-white md:hidden"
+              >
+                <span
+                  className={`grid size-8 place-items-center rounded-full transition-colors ${
+                    captionsOpen ? "bg-white/25" : "bg-black/55"
+                  }`}
+                >
+                  <Info className="size-5" aria-hidden="true" />
+                </span>
+              </button>
+            </>
+          ) : null}
         </div>
+
         {gallery.length > 1 ? (
-          <div className="mt-2 flex gap-2 overflow-x-auto">
+          <div className="mt-2 hidden gap-2 overflow-x-auto md:flex">
             {gallery.map((image, i) => (
               <button
                 key={image}
@@ -205,8 +234,8 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 onClick={() => setActiveImage(i)}
                 aria-label={`Ver foto ${i + 1}`}
                 aria-current={i === activeImage}
-                className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${
-                  i === activeImage ? "border-border" : "border-transparent"
+                className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${
+                  i === activeImage ? "border-foreground/70" : "border-transparent"
                 }`}
               >
                 <Image src={image} alt="" fill sizes="64px" className="object-cover" />
@@ -216,132 +245,138 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
         ) : null}
       </div>
 
-      <div className="space-y-3">
-        <h1 className="text-xl font-semibold leading-tight">{product.name}</h1>
-        {paused ? (
-          <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-            Pausado
-          </span>
-        ) : null}
+      <div className="min-w-0 space-y-5">
+        <div className="space-y-2.5">
+          <h1 className="text-xl font-semibold leading-tight md:text-2xl">{product.name}</h1>
 
-        {canShowPrice && selectedPrice !== null ? (
-          <p className="text-2xl font-bold">
-            {formatMoney(selectedPrice, store.currency)}
-          </p>
-        ) : !canShowPrice ? (
-          store.whatsapp && !paused ? (
-            <WhatsAppButton
-              phone={store.whatsapp}
-              message={message}
-              storeId={storeId}
-              productId={product.id}
-              label="Precio a solicitud"
-              className="w-fit rounded-full border border-border px-3 py-1 text-sm font-medium text-muted-foreground hover:text-primary"
-            />
-          ) : (
-            <p className="text-sm font-medium text-muted-foreground">Precio a solicitud</p>
-          )
-        ) : (
-          <p className="text-sm text-muted-foreground">Consultar precio</p>
-        )}
+          <div className="flex flex-wrap items-center gap-2">
+            {canShowPrice && selectedPrice !== null ? (
+              <p className="text-2xl font-bold tracking-tight">
+                {formatMoney(selectedPrice, store.currency)}
+              </p>
+            ) : !canShowPrice ? (
+              store.whatsapp && !paused ? (
+                <WhatsAppButton
+                  phone={store.whatsapp}
+                  message={message}
+                  storeId={storeId}
+                  productId={product.id}
+                  label="Precio a solicitud"
+                  className="inline-flex min-h-9 w-fit items-center justify-center rounded-full bg-muted/70 px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                />
+              ) : (
+                <p className="text-sm font-medium text-muted-foreground">Precio a solicitud</p>
+              )
+            ) : (
+              <p className="text-sm text-muted-foreground">Consultar precio</p>
+            )}
 
-        {product.description ? (
-          <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-            {product.description}
-          </p>
-        ) : null}
-      </div>
+            {statusBadgeLabel ? (
+              <span
+                className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium ${
+                  STATUS_BADGE_STYLES[statusBadgeLabel] ?? "bg-muted text-muted-foreground"
+                }`}
+              >
+                {statusBadgeLabel}
+              </span>
+            ) : null}
+          </div>
 
-      {names.length > 0 ? (
-        <div className="space-y-4 rounded-xl border border-border p-4">
-          {names.map((name) => {
-            const values = [
-              ...new Set(
-                variants
-                  .map((v) => valueFor(v, name))
-                  .filter((v): v is string => Boolean(v)),
-              ),
-            ];
-            return (
-              <div key={name} className="space-y-1">
-                <p className="text-sm font-medium">{name}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {values.map((value) => {
-                    const candidate = findAvailableVariant(variants, selected, name, value);
-                    const isSelected = selected ? valueFor(selected, name) === value : false;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => candidate && setSelectedId(candidate.id)}
-                        disabled={!candidate}
-                        aria-pressed={isSelected}
-                        className={`flex min-h-9 items-center rounded-full px-2.5 py-1 text-sm transition-colors ${
-                          isSelected
-                            ? "bg-muted text-foreground"
-                            : "hover:bg-muted/60"
-                        } disabled:cursor-not-allowed disabled:opacity-40`}
-                      >
-                        {name.toLowerCase() === "color" && COLOR_HEX[value] ? (
-                          <span className="flex items-center gap-1.5">
-                            <span
-                              className="inline-block h-3 w-3 rounded-full border border-border"
-                              style={{ backgroundColor: COLOR_HEX[value] }}
-                            />
-                            {value}
-                          </span>
-                        ) : (
-                          value
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-
-          {selected ? (
-            <p className="text-xs text-muted-foreground">
-              {formatVariantAttributes(selected.attributes) || "Sin variantes"}
-              {" · "}
-              {selected.stock === null
-                ? "Por encargo"
-                : selected.stock > 0
-                  ? selected.stock_unit
-                    ? `${selected.stock} ${selected.stock_unit}`
-                    : `${selected.stock} disponible(s)`
-                  : "Agotado"}
+          {product.description ? (
+            <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+              {product.description}
             </p>
           ) : null}
         </div>
-      ) : null}
 
-      {canOrder && store.whatsapp ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-lg backdrop-blur sm:static sm:z-auto sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:shadow-none sm:backdrop-blur-none">
-          <div className="mx-auto flex w-full max-w-lg items-center gap-3 sm:max-w-none">
-            <WhatsAppButton
-              phone={store.whatsapp}
-              message={message}
-              storeId={storeId}
-              productId={product.id}
-              label="Pedir por WhatsApp"
-              className="flex min-h-12 w-full min-w-0 flex-1 items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-base font-semibold text-white"
-            />
+        {names.length > 0 ? (
+          <Card className="gap-3 rounded-2xl border-border/70">
+            <CardContent className="space-y-3">
+              <h2 className="text-sm font-semibold">Especificaciones</h2>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                {names.map((name) => {
+                  const values = [
+                    ...new Set(
+                      variants
+                        .map((v) => valueFor(v, name))
+                        .filter((v): v is string => Boolean(v)),
+                    ),
+                  ];
+                  return (
+                    <div key={name} className="min-w-0 space-y-1.5">
+                      <p className="text-xs text-muted-foreground">{name}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {values.map((value) => {
+                          const candidate = findAvailableVariant(variants, selected, name, value);
+                          const isSelected = selected ? valueFor(selected, name) === value : false;
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => candidate && setSelectedId(candidate.id)}
+                              disabled={!candidate}
+                              aria-pressed={isSelected}
+                              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-colors ${
+                                isSelected
+                                  ? "bg-foreground text-background"
+                                  : "bg-muted/60 text-foreground hover:bg-muted"
+                              } disabled:cursor-not-allowed disabled:opacity-40`}
+                            >
+                              {name.toLowerCase() === "color" && COLOR_HEX[value] ? (
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-block size-3.5 shrink-0 rounded-full border border-border"
+                                  style={{ backgroundColor: COLOR_HEX[value] }}
+                                />
+                              ) : null}
+                              {value}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {selected && selected.stock !== null && selected.stock > 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  {selected.stock_unit
+                    ? `${selected.stock} ${selected.stock_unit}`
+                    : `${selected.stock} disponible(s)`}
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {canOrder && store.whatsapp ? (
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:static md:z-auto md:border-0 md:bg-transparent md:p-0 md:pb-0 md:shadow-none md:backdrop-blur-none">
+            <div className="mx-auto w-full max-w-lg md:max-w-none">
+              <WhatsAppButton
+                phone={store.whatsapp}
+                message={message}
+                storeId={storeId}
+                productId={product.id}
+                label="Pedir por WhatsApp"
+                icon
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-base font-semibold text-white shadow-sm transition-transform hover:bg-emerald-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+              />
+            </div>
           </div>
-        </div>
-      ) : (
-        <p
-          className="rounded-lg border border-border px-4 py-3.5 text-center text-sm text-muted-foreground"
-          role="status"
-        >
-          {paused
-            ? "Este producto está pausado por ahora y no se puede pedir"
-            : soldOut
-              ? "Agotado por ahora"
-              : "La tienda no tiene WhatsApp configurado"}
-        </p>
-      )}
+        ) : (
+          <p
+            className="rounded-xl border border-border px-4 py-3.5 text-center text-sm text-muted-foreground"
+            role="status"
+          >
+            {paused
+              ? "Este producto está pausado por ahora y no se puede pedir"
+              : soldOut
+                ? "Agotado por ahora"
+                : "La tienda no tiene WhatsApp configurado"}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -23,12 +23,15 @@ type Props = {
   className?: string;
   /** Solo icono (sin texto), para usar en barras de herramientas compactas. */
   iconOnly?: boolean;
+  /** Oculta el texto por debajo de 380px para no comprimir el header. */
+  responsiveLabel?: boolean;
 };
 
 export function ShareButton({
   title,
   className = "w-full rounded-lg border border-border px-4 py-2.5 text-sm text-muted-foreground",
   iconOnly = false,
+  responsiveLabel = false,
 }: Props) {
   const [copied, setCopied] = useState(false);
 
@@ -65,6 +68,13 @@ export function ShareButton({
       onClick={share}
       data-share-link
       aria-live="polite"
+      aria-label={
+        iconOnly || responsiveLabel
+          ? copied
+            ? "Link copiado"
+            : "Compartir"
+          : undefined
+      }
       className={`inline-flex items-center justify-center gap-1.5 ${className}`}
     >
       {copied ? (
@@ -72,7 +82,11 @@ export function ShareButton({
       ) : (
         <Share2 className="size-4 shrink-0" aria-hidden="true" />
       )}
-      {!iconOnly && (copied ? "Link copiado" : "Compartir")}
+      {!iconOnly && (
+        <span className={responsiveLabel ? "hidden min-[380px]:inline" : undefined}>
+          {copied ? "Link copiado" : "Compartir"}
+        </span>
+      )}
     </button>
   );
 }

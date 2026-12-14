@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
+import { ArrowLeft } from "lucide-react";
 import { ProductDetail } from "@/components/public/product-detail";
 import { ShareButton } from "@/components/public/share-button";
 import { getCatalog, getPublicProduct } from "@/lib/catalog";
@@ -66,39 +67,49 @@ export default async function PublicProductPage({ params }: PageProps) {
     path: `/${productSlug}`,
   });
 
+  const catalogHref = `/cat/${storeSlug}`;
+
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 pb-10">
-      <header className="sticky top-0 z-10 -mx-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur">
-        <div className="grid h-11 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-4 pb-10 md:pb-12">
+      <header className="sticky top-0 z-20 -mx-4 border-b border-border/60 bg-background/95 px-4 py-2 backdrop-blur">
+        <div className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <Link
-            href={`/cat/${storeSlug}`}
+            href={catalogHref}
             aria-label="Volver al catálogo"
-            className="flex min-h-11 min-w-0 items-center justify-self-start rounded-lg border border-border px-2 text-xs sm:text-sm"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 justify-self-start rounded-full bg-muted/60 px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            ← Catálogo
+            <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+            <span>Catálogo</span>
           </Link>
-          <div className="flex max-w-[40vw] min-w-0 items-center justify-center gap-2">
+
+          <Link
+            href={catalogHref}
+            aria-label={`Ver catálogo de ${data.store.name}`}
+            className="flex min-w-0 items-center justify-center gap-2 rounded-full px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {data.store.logo ? (
               <Image
                 src={data.store.logo}
                 alt=""
                 width={36}
                 height={36}
-                className="size-9 shrink-0 rounded-md object-cover"
+                className="size-9 shrink-0 rounded-lg object-cover"
               />
             ) : null}
             <span className="min-w-0 truncate text-sm font-semibold leading-tight">
               {data.store.name}
             </span>
-          </div>
+          </Link>
+
           <ShareButton
             title={data.product.name}
-            className="min-h-11 min-w-0 justify-self-end whitespace-nowrap rounded-lg border border-border px-2 text-xs text-muted-foreground sm:text-sm"
+            responsiveLabel
+            className="min-h-11 min-w-0 justify-self-end whitespace-nowrap rounded-full bg-muted/60 px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
       </header>
 
-      <main className="flex-1 pt-4">
+      <main className="flex-1 pt-4 md:pt-6">
         <ProductDetail
           store={data.store}
           storeId={catalog.store.id}
