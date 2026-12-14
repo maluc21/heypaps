@@ -33,11 +33,13 @@ export default async function NewProductPage() {
       .from("categories")
       .select("id, name")
       .eq("store_id", store.id)
+      .is("deleted_at", null)
       .order("position", { ascending: true }),
     supabase
       .from("tags")
       .select("id, name")
       .eq("store_id", store.id)
+      .is("deleted_at", null)
       .order("position", { ascending: true }),
     supabase
       .from("products")

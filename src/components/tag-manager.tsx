@@ -142,7 +142,7 @@ export function TagManager({ storeId, tags }: Props) {
       toast.error(res.error);
       return;
     }
-    toast.success("Etiqueta eliminada.");
+    toast.success("Etiqueta enviada a la papelera.");
     router.refresh();
   };
 
@@ -375,8 +375,11 @@ export function TagManager({ storeId, tags }: Props) {
                   ¿Eliminar &quot;{pendingDelete.name}&quot;?
                 </DialogTitle>
                 <DialogDescription>
-                  Los productos que usen esta etiqueta quedarán sin ella. Esta
-                  acción no se puede deshacer.
+                  Pasará a la papelera por 90 días. Los productos que la
+                  usen conservarán el vínculo, pero la etiqueta dejará de
+                  mostrarse en el catálogo y en los filtros. Podrás
+                  restaurarla en Ajustes › Papelera o borrarla
+                  definitivamente; en ese caso quedarán sin etiqueta.
                 </DialogDescription>
               </div>
               <DialogFooter>

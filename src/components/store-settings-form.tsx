@@ -40,6 +40,7 @@ import {
 import { Check, ChevronDown, EyeOff, Table2, TriangleAlert } from "lucide-react";
 import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 import { StoreLogoManager } from "@/components/store-logo-manager";
+import { EMPTY_TRASH, TrashBin, type TrashBinData } from "@/components/trash-bin";
 import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 import { ProductModeCards, ProductModeComparison } from "@/components/product-mode-comparison";
 import {
@@ -80,6 +81,7 @@ export type StoreSettingsData = {
 type Props = {
   store: StoreSettingsData;
   role: string;
+  trashData?: TrashBinData;
 };
 
 function subscribeToNothing(): () => void {
@@ -235,6 +237,7 @@ const SETTINGS_SECTIONS = [
   { id: "ajustes-producto", label: "Producto" },
   { id: "ajustes-negocio", label: "Negocio" },
   { id: "ajustes-redes", label: "Redes" },
+  { id: "ajustes-papelera", label: "Papelera" },
   { id: "ajustes-estado", label: "Estado" },
 ] as const;
 
@@ -295,7 +298,7 @@ function CollapsibleSettingsCard({
       id={id}
       open={isDesktop || open}
       onOpenChange={setOpen}
-      className="scroll-mt-28"
+      className="scroll-mt-14"
     >
       <Card>
         <CardHeader>
@@ -330,9 +333,13 @@ function CollapsibleSettingsCard({
   );
 }
 
-export function StoreSettingsForm({ store, role }: Props) {
+export function StoreSettingsForm({ store, role, trashData }: Props) {
   const router = useRouter();
   const isOwner = role === "owner";
+  const trashTotal =
+    (trashData?.products.length ?? 0) +
+    (trashData?.categories.length ?? 0) +
+    (trashData?.tags.length ?? 0);
 
   const [name, setName] = useState(store.name);
   const [description, setDescription] = useState(store.description ?? "");
@@ -711,7 +718,7 @@ export function StoreSettingsForm({ store, role }: Props) {
         </nav>
       </div>
 
-      <Card id="ajustes-catalogo" className="scroll-mt-28">
+      <Card id="ajustes-catalogo" className="scroll-mt-14">
         <CardHeader>
           <CardTitle>Catálogo</CardTitle>
           <CardDescription>
@@ -792,7 +799,7 @@ export function StoreSettingsForm({ store, role }: Props) {
         </CardContent>
       </Card>
 
-      <Card id="ajustes-link" className="scroll-mt-28">
+      <Card id="ajustes-link" className="scroll-mt-14">
         <CardHeader>
           <CardTitle>Link público</CardTitle>
           <CardDescription className="font-bold break-all text-primary">
@@ -875,7 +882,7 @@ export function StoreSettingsForm({ store, role }: Props) {
         </DialogContent>
       </Dialog>
 
-      <Card id="ajustes-precios" className="scroll-mt-28">
+      <Card id="ajustes-precios" className="scroll-mt-14">
         <CardHeader>
           <CardTitle>Precios</CardTitle>
           <CardDescription>Moneda de tu catálogo y conversión opcional.</CardDescription>
@@ -988,7 +995,7 @@ export function StoreSettingsForm({ store, role }: Props) {
       <CollapsibleSettingsCard
         id="ajustes-producto"
         title="Tipo de producto al crear"
-        description="Opción predeterminada para “Nuevo producto”."
+        description="Opción para “Nuevo producto”."
         summary={PRODUCT_MODE_LABELS[defaultProductMode]}
       >
         <fieldset disabled={!isOwner || saving} className="space-y-3">
@@ -1119,7 +1126,7 @@ export function StoreSettingsForm({ store, role }: Props) {
       <CollapsibleSettingsCard
         id="ajustes-redes"
         title="Redes Sociales"
-        description="Pega el enlace de tu perfil o escribe solo tu usuario."
+        description="Gestión de perfiles de marca."
         summary={socialSummary}
       >
           {SOCIAL_PLATFORMS.map((platform) => {
@@ -1170,10 +1177,23 @@ export function StoreSettingsForm({ store, role }: Props) {
           })}
       </CollapsibleSettingsCard>
 
+      <CollapsibleSettingsCard
+        id="ajustes-papelera"
+        title="Papelera"
+        description="Items eliminados por 90 días antes de borrarse definitivamente. Puedes restaurarlos o borrarlos antes."
+        summary={trashTotal === 1 ? "1 item" : `${trashTotal} items`}
+      >
+        <TrashBin
+          storeId={store.id}
+          role={role}
+          initialTrashData={trashData ?? EMPTY_TRASH}
+        />
+      </CollapsibleSettingsCard>
+
       {isOwner && store.status === "published" ? (
         <Card
           id="ajustes-estado"
-          className="scroll-mt-28 border-red-200 bg-red-50"
+          className="scroll-mt-14 border-red-200 bg-red-50"
         >
           <CardHeader>
             <CardTitle className="text-red-700">Despublicar catálogo</CardTitle>
@@ -1232,4 +1252,5 @@ export function StoreSettingsForm({ store, role }: Props) {
   );
 
 }
+
 

@@ -46,6 +46,7 @@ export default async function CategoriesPage() {
       .from("categories")
       .select("id, name, slug, position, active")
       .eq("store_id", store.id)
+      .is("deleted_at", null)
       .order("position", { ascending: true }),
     // Productos no borrados con categoría: `products` cuenta todos los asociados
     // (incluye borradores) y `publishedProducts` solo los activos, que son los

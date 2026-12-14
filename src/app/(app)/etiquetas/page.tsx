@@ -46,6 +46,7 @@ export default async function TagsPage() {
       .from("tags")
       .select("id, name, color, position, active")
       .eq("store_id", store.id)
+      .is("deleted_at", null)
       .order("position", { ascending: true }),
     // Productos no borrados con etiqueta: conteo mostrado en cada fila.
     supabase

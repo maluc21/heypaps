@@ -31,6 +31,14 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { formatMoney } from "@/lib/utils";
 import { variantLabel } from "@/lib/variants";
 import { bulkUpdateProducts } from "@/lib/actions/product";
@@ -119,6 +127,7 @@ export function ProductListMobile({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionsProduct, setActionsProduct] = useState<Product | null>(null);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
   const filteredProducts = useMemo(() => {
     const searchTerm = query.trim().toLowerCase();
@@ -153,9 +162,9 @@ export function ProductListMobile({
     setStatus("all");
   };
 
-  const handleDelete = async (product: Product) => {
-    if (deletingId) return;
-    if (!window.confirm(`¿Eliminar "${product.name}" del catálogo?`)) return;
+  const confirmDelete = async () => {
+    const product = productToDelete;
+    if (!product || deletingId) return;
 
     setDeletingId(product.id);
     try {
@@ -164,7 +173,8 @@ export function ProductListMobile({
         toast.error(res.error);
         return;
       }
-      toast.success("Producto eliminado del catálogo.");
+      setProductToDelete(null);
+      toast.success("Producto enviado a la papelera.");
       router.refresh();
     } finally {
       setDeletingId(null);
@@ -191,10 +201,10 @@ export function ProductListMobile({
   };
 
   const deleteFromActions = () => {
-    if (!actionsProduct) return;
+    if (!actionsProduct || deletingId) return;
     const product = actionsProduct;
     setActionsProduct(null);
-    void handleDelete(product);
+    setProductToDelete(product);
   };
 
   if (products.length === 0) {
@@ -595,6 +605,46 @@ export function ProductListMobile({
           ) : null}
         </DrawerContent>
       </Drawer>
+
+      <Dialog
+        open={productToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setProductToDelete(null);
+        }}
+      >
+        <DialogContent>
+          {productToDelete ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>¿Eliminar «{productToDelete.name}»?</DialogTitle>
+                <DialogDescription>
+                  Pasará a la papelera por 90 días y desaparecerá del
+                  catálogo. Podrás restaurarlo en Ajustes › Papelera o
+                  borrarlo definitivamente antes de que se cumpla el plazo.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={deletingId !== null}
+                  onClick={() => setProductToDelete(null)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={deletingId !== null}
+                  onClick={() => void confirmDelete()}
+                >
+                  Eliminar producto
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

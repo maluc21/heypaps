@@ -58,12 +58,14 @@ export default async function ProductEditorPage({
     .from("categories")
     .select("id, name")
     .eq("store_id", product.store_id)
+    .is("deleted_at", null)
     .order("position", { ascending: true });
 
   const { data: tags } = await supabase
     .from("tags")
     .select("id, name, color")
     .eq("store_id", product.store_id)
+    .is("deleted_at", null)
     .order("position", { ascending: true });
 
   const planCode = store?.plan_code ?? "free";

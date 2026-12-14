@@ -157,7 +157,7 @@ export function CategoryManager({ storeId, categories }: Props) {
       toast.error(res.error);
       return;
     }
-    toast.success("Categoría eliminada.");
+    toast.success("Categoría enviada a la papelera.");
     router.refresh();
   };
 
@@ -359,8 +359,8 @@ export function CategoryManager({ storeId, categories }: Props) {
                 <DialogDescription>
                   {pending.kind === "delete"
                     ? pending.category.publishedProducts > 0
-                      ? `${productsLabel(pending.category.publishedProducts)} en esta categoría quedarán sin categoría. Seguirán visibles en el catálogo, pero los clientes ya no podrán encontrarlos filtrando por "${pending.category.name}". Esta acción no se puede deshacer.`
-                      : "Esta acción no se puede deshacer."
+                      ? `${productsLabel(pending.category.publishedProducts)} en esta categoría conservarán el vínculo en la papelera, pero la categoría dejará de mostrarse en el catálogo y en los filtros. Podrás restaurarla en Ajustes › Papelera durante 90 días; si se borra definitivamente, quedarán sin categoría.`
+                      : "Pasará a la papelera por 90 días. Podrás restaurarla en Ajustes › Papelera o borrarla definitivamente."
                     : `La categoría dejará de mostrarse en el catálogo. ${productsLabel(pending.category.publishedProducts)} seguirán visibles, pero los clientes no podrán encontrarlos filtrando por "${pending.category.name}". Puedes volver a activarla cuando quieras.`}
                 </DialogDescription>
               </div>

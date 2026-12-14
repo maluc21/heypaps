@@ -173,7 +173,7 @@ export default async function PanelPage() {
                       rel="noopener noreferrer"
                     />
                   }
-                  variant="secondary"
+                  variant="outline"
                   className="w-full justify-center gap-2 transition-transform active:scale-[0.98]"
                 >
                   <ExternalLink

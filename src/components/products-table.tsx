@@ -7,6 +7,14 @@ import { formatMoney } from "@/lib/utils";
 import { bulkUpdateProducts } from "@/lib/actions/product";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Copy, ExternalLink, PackagePlus, Trash2 } from "lucide-react";
@@ -74,6 +82,7 @@ export function ProductsTable({
   const [tagId, setTagId] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [deleting, setDeleting] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const { duplicate, duplicatingId } = useDuplicateProduct();
 
   /**
@@ -137,8 +146,14 @@ export function ProductsTable({
     await reload();
   };
 
-  const handleDelete = async (product: Product) => {
-    if (deleting || !window.confirm(`¿Eliminar "${product.name}" del catálogo?`)) return;
+  const requestDelete = (product: Product) => {
+    if (deleting) return;
+    setProductToDelete(product);
+  };
+
+  const confirmDelete = async () => {
+    const product = productToDelete;
+    if (!product || deleting) return;
 
     setDeleting(true);
     try {
@@ -148,12 +163,13 @@ export function ProductsTable({
         return;
       }
 
+      setProductToDelete(null);
       setSelected((current) => {
         const next = new Set(current);
         next.delete(product.id);
         return next;
       });
-      toast.success("Producto eliminado del catálogo.");
+      toast.success("Producto enviado a la papelera.");
       await reload();
     } finally {
       setDeleting(false);
@@ -410,7 +426,7 @@ export function ProductsTable({
                               variant="outline"
                               className="size-9 border-border bg-white text-[#181818] hover:border-destructive hover:bg-destructive"
                               disabled={deleting}
-                              onClick={() => void handleDelete(p)}
+                              onClick={() => requestDelete(p)}
                               aria-label={`Eliminar ${p.name} del catálogo`}
                               title={`Eliminar ${p.name} del catálogo`}
                             >
@@ -429,6 +445,46 @@ export function ProductsTable({
           )}
         </>
       )}
+
+      <Dialog
+        open={productToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setProductToDelete(null);
+        }}
+      >
+        <DialogContent>
+          {productToDelete ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>¿Eliminar «{productToDelete.name}»?</DialogTitle>
+                <DialogDescription>
+                  Pasará a la papelera por 90 días y desaparecerá del
+                  catálogo. Podrás restaurarlo en Ajustes › Papelera o
+                  borrarlo definitivamente antes de que se cumpla el plazo.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={deleting}
+                  onClick={() => setProductToDelete(null)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={deleting}
+                  onClick={() => void confirmDelete()}
+                >
+                  Eliminar producto
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
