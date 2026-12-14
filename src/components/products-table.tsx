@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/utils";
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Copy, ExternalLink, PackagePlus, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Package, PackagePlus, Trash2 } from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
 import { useDuplicateProduct } from "@/components/use-duplicate-product";
 
@@ -331,6 +332,7 @@ export function ProductsTable({
                 <tbody>
                   {filtered.map((p) => {
                     const tag = tagsById.get(p.tag_id ?? "");
+                    const image = p.images?.[0];
                     return (
                       <tr
                         key={p.id}
@@ -346,25 +348,47 @@ export function ProductsTable({
                           />
                         </td>
                         <td className="p-3">
-                          <Link
-                            href={`/products/${p.slug}`}
-                            className="text-base font-semibold text-foreground underline-offset-4 transition-colors group-hover:text-primary group-hover:underline"
-                          >
-                            {p.name}
-                          </Link>
-                          {p.mode === "SIMPLE" ? (
-                            <Badge variant="outline" className="ml-2 bg-white align-middle font-normal">
-                              Sencillo
-                            </Badge>
-                          ) : null}
-                          {p.review_pending ? (
-                            <Badge
-                              variant="outline"
-                              className="ml-2 border-amber-300 bg-amber-50 align-middle font-normal text-amber-900"
-                            >
-                              Copia sin revisar
-                            </Badge>
-                          ) : null}
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-border/60 bg-muted">
+                              {image ? (
+                                <Image
+                                  src={image}
+                                  alt=""
+                                  width={48}
+                                  height={48}
+                                  sizes="48px"
+                                  className="size-12 object-cover"
+                                />
+                              ) : (
+                                <Package
+                                  className="size-5 text-muted-foreground"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <Link
+                                href={`/products/${p.slug}`}
+                                className="text-base font-semibold text-foreground underline-offset-4 transition-colors group-hover:text-primary group-hover:underline"
+                              >
+                                {p.name}
+                              </Link>
+                              {p.mode === "SIMPLE" ? (
+                                <Badge variant="outline" className="ml-2 bg-white align-middle font-normal">
+                                  Sencillo
+                                </Badge>
+                              ) : null}
+                              {p.review_pending ? (
+                                <Badge
+                                  variant="outline"
+                                  className="ml-2 border-amber-300 bg-amber-50 align-middle font-normal text-amber-900"
+                                >
+                                  Copia sin revisar
+                                </Badge>
+                              ) : null}
+                            </div>
+                          </div>
                         </td>
                         <td className="p-3">{categoryNames.get(p.category_id ?? "") ?? "—"}</td>
                         <td className="p-3">
