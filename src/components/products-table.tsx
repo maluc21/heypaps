@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Copy, ExternalLink, Package, PackagePlus, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Maximize2, Package, PackagePlus, Trash2 } from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
 import { useDuplicateProduct } from "@/components/use-duplicate-product";
+import { ProductLightbox } from "@/components/public/product-lightbox";
 
 export type Variant = {
   id: string;
@@ -84,7 +85,24 @@ export function ProductsTable({
   const [status, setStatus] = useState<StatusFilter>("all");
   const [deleting, setDeleting] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [galleryProduct, setGalleryProduct] = useState<Product | null>(null);
+  const [galleryIndex, setGalleryIndex] = useState(0);
   const { duplicate, duplicatingId } = useDuplicateProduct();
+
+  const galleryItems = useMemo(
+    () =>
+      (galleryProduct?.images ?? []).map((src) => ({
+        src,
+        alt: galleryProduct?.name ?? "",
+      })),
+    [galleryProduct],
+  );
+
+  const openGallery = (product: Product) => {
+    if (!product.images?.[0]) return;
+    setGalleryIndex(0);
+    setGalleryProduct(product);
+  };
 
   /**
    * Recarga la lista desde el servidor.
@@ -349,8 +367,14 @@ export function ProductsTable({
                         </td>
                         <td className="p-3">
                           <div className="flex min-w-0 items-center gap-3">
-                            <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-border/60 bg-muted">
-                              {image ? (
+                            {image ? (
+                              <button
+                                type="button"
+                                onClick={() => openGallery(p)}
+                                aria-label={`Ver foto de ${p.name} en tamaño completo`}
+                                title="Ver foto completa"
+                                className="group/thumb relative grid size-12 shrink-0 cursor-zoom-in place-items-center overflow-hidden rounded-lg border border-border/60 bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
                                 <Image
                                   src={image}
                                   alt=""
@@ -359,14 +383,22 @@ export function ProductsTable({
                                   sizes="48px"
                                   className="size-12 object-cover"
                                 />
-                              ) : (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute inset-0 grid place-items-center bg-black/0 text-white opacity-0 transition group-hover/thumb:bg-black/35 group-hover/thumb:opacity-100"
+                                >
+                                  <Maximize2 className="size-4" />
+                                </span>
+                              </button>
+                            ) : (
+                              <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-border/60 bg-muted">
                                 <Package
                                   className="size-5 text-muted-foreground"
                                   strokeWidth={1.75}
                                   aria-hidden="true"
                                 />
-                              )}
-                            </div>
+                              </div>
+                            )}
                             <div className="min-w-0">
                               <Link
                                 href={`/products/${p.slug}`}
@@ -469,6 +501,16 @@ export function ProductsTable({
           )}
         </>
       )}
+
+      <ProductLightbox
+        open={galleryProduct !== null}
+        onOpenChange={(open) => {
+          if (!open) setGalleryProduct(null);
+        }}
+        items={galleryItems}
+        index={galleryIndex}
+        onIndexChange={setGalleryIndex}
+      />
 
       <Dialog
         open={productToDelete !== null}
