@@ -7,10 +7,11 @@ import { headers } from "next/headers";
 import { preconnect } from "react-dom";
 import { userAgentFromString } from "next/server";
 import { Search } from "lucide-react";
-import { CatalogChips } from "@/components/public/catalog-chips";
+import { CatalogFilterSheet } from "@/components/public/catalog-filter-sheet";
 import { CatalogHeaderActions } from "@/components/public/catalog-header-actions";
 import { PinFeed } from "@/components/public/pin-feed";
 import { getCatalog } from "@/lib/catalog";
+import type { PublicCategory, PublicTag } from "@/lib/catalog";
 import { getCatalogFeedPage } from "@/lib/catalog-feed";
 import { catalogHref } from "@/lib/catalog-href";
 import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
@@ -29,6 +30,73 @@ type PageProps = {
 
 function firstSearchParam(value?: string | string[]) {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+/** Chips de filtros sin JS: el drawer es cliente y no se monta si no hay JS. */
+function NoScriptFilters({
+  storeSlug,
+  categories,
+  tags,
+  filters,
+}: {
+  storeSlug: string;
+  categories: PublicCategory[];
+  tags: PublicTag[];
+  filters: { category: string | null; tag: string | null; query: string | null };
+}) {
+  const showAll = !filters.category && !filters.tag;
+  const base =
+    "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium";
+  const on = "bg-foreground text-background";
+  const off = "bg-muted text-foreground";
+  return (
+    <nav aria-label="Filtrar por categoría o etiqueta">
+      <ul className="flex flex-wrap gap-2">
+        <li>
+          <Link
+            href={catalogHref(storeSlug, { query: filters.query })}
+            className={`${base} ${showAll ? on : off}`}
+          >
+            Todo
+          </Link>
+        </li>
+        {categories.map((option) => {
+          const active = filters.category === option.slug;
+          return (
+            <li key={`c-${option.slug}`}>
+              <Link
+                href={catalogHref(storeSlug, {
+                  category: active ? null : option.slug,
+                  tag: filters.tag,
+                  query: filters.query,
+                })}
+                className={`${base} ${active ? on : off}`}
+              >
+                {option.name}
+              </Link>
+            </li>
+          );
+        })}
+        {tags.map((option) => {
+          const active = filters.tag === option.slug;
+          return (
+            <li key={`e-${option.slug}`}>
+              <Link
+                href={catalogHref(storeSlug, {
+                  category: filters.category,
+                  tag: active ? null : option.slug,
+                  query: filters.query,
+                })}
+                className={`${base} ${active ? on : off}`}
+              >
+                {option.name}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -121,11 +189,18 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             />
           ) : null}
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{store.name}</h1>
-          <CatalogHeaderActions
-            socialLinks={socialLinks}
-            whatsapp={store.whatsapp}
-            storeName={store.name}
-          />
+          <div className="flex shrink-0 items-center gap-1">
+            {categories.length > 0 || tags.length > 0 ? (
+              <CatalogFilterSheet
+                key={`${category ?? ""}|${tag ?? ""}|${query}`}
+                storeSlug={storeSlug}
+                categories={categories}
+                tags={tags}
+                filters={{ category, tag, query: query || null }}
+              />
+            ) : null}
+            <CatalogHeaderActions socialLinks={socialLinks} storeName={store.name} />
+          </div>
         </div>
       </header>
 
@@ -178,14 +253,16 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
           </div>
         ) : null}
 
-        {categories.length > 0 || tags.length > 0 ? (
-          <CatalogChips
-            storeSlug={storeSlug}
-            categories={categories}
-            tags={tags}
-            filters={{ category, tag, query: query || null }}
-          />
-        ) : null}
+        <noscript>
+          {categories.length > 0 || tags.length > 0 ? (
+            <NoScriptFilters
+              storeSlug={storeSlug}
+              categories={categories}
+              tags={tags}
+              filters={{ category, tag, query: query || null }}
+            />
+          ) : null}
+        </noscript>
 
         {pins.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
