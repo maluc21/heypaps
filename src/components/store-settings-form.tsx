@@ -8,7 +8,7 @@
  * productos.
  */
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,12 +25,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Check, TriangleAlert } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import { Check, ChevronDown, EyeOff, Table2, TriangleAlert } from "lucide-react";
 import { WHATSAPP_MAX_DIGITS, WHATSAPP_MIN_DIGITS } from "@/lib/whatsapp";
 import { StoreLogoManager } from "@/components/store-logo-manager";
 import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 import { ProductModeCards, ProductModeComparison } from "@/components/product-mode-comparison";
-import { toProductMode, type ProductMode } from "@/lib/catalog-mode";
+import {
+  PRODUCT_MODE_LABELS,
+  toProductMode,
+  type ProductMode,
+} from "@/lib/catalog-mode";
 import { SocialIcon, type SocialPlatform as SocialPlatformKey } from "@/components/social-icons";
 import { normalizeSocialLink } from "@/lib/social-links";
 import {
@@ -212,6 +228,94 @@ function splitPhoneNumber(phone: string) {
     : { dialCode: "+504", number: digits };
 }
 
+const SETTINGS_SECTIONS = [
+  { id: "ajustes-catalogo", label: "Catálogo" },
+  { id: "ajustes-link", label: "Link" },
+  { id: "ajustes-precios", label: "Precios" },
+  { id: "ajustes-producto", label: "Producto" },
+  { id: "ajustes-negocio", label: "Negocio" },
+  { id: "ajustes-redes", label: "Redes" },
+  { id: "ajustes-estado", label: "Estado" },
+] as const;
+
+function subscribeToDesktop(callback: () => void) {
+  const media = window.matchMedia("(min-width: 768px)");
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function getDesktopSnapshot() {
+  return window.matchMedia("(min-width: 768px)").matches;
+}
+
+function getDesktopServerSnapshot() {
+  return false;
+}
+
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeToDesktop,
+    getDesktopSnapshot,
+    getDesktopServerSnapshot,
+  );
+}
+
+function CollapsibleSettingsCard({
+  id,
+  title,
+  description,
+  summary,
+  children,
+}: {
+  id: string;
+  title: string;
+  description: string;
+  summary: string;
+  children: ReactNode;
+}) {
+  const isDesktop = useIsDesktop();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Collapsible
+      id={id}
+      open={isDesktop || open}
+      onOpenChange={setOpen}
+      className="scroll-mt-28"
+    >
+      <Card>
+        <CardHeader>
+          <CollapsibleTrigger className="flex w-full items-start justify-between gap-3 text-left">
+            <span className="min-w-0 space-y-1.5">
+              <span className="block font-heading text-base font-medium">
+                {title}
+              </span>
+              <span className="block text-sm text-muted-foreground">
+                {description}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-2 md:hidden">
+              <Badge variant="secondary" className="font-normal">
+                {summary}
+              </Badge>
+              <ChevronDown
+                className={`size-4 shrink-0 transition-transform ${
+                  open ? "rotate-180" : ""
+                }`}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </span>
+          </CollapsibleTrigger>
+        </CardHeader>
+        <CollapsibleContent>
+          <CardContent className="space-y-4">{children}</CardContent>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
+  );
+}
+
 export function StoreSettingsForm({ store, role }: Props) {
   const router = useRouter();
   const isOwner = role === "owner";
@@ -255,6 +359,11 @@ export function StoreSettingsForm({ store, role }: Props) {
   // Error por red social (vacío = sin error). Se calcula al salir del campo y al
   // guardar; mientras hay error, ese campo no se envía y conserva lo ya guardado.
   const [socialErrors, setSocialErrors] = useState<Partial<Record<SocialPlatform, string>>>({});
+  const [comparisonOpen, setComparisonOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>(
+    SETTINGS_SECTIONS[0].id,
+  );
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const origin = useSyncExternalStore(
     subscribeToNothing,
@@ -262,6 +371,78 @@ export function StoreSettingsForm({ store, role }: Props) {
     () => "",
   );
   const publicUrl = origin ? `${origin}/cat/${slug}` : `/cat/${slug}`;
+
+  // Scroll spy: resalta la píldora de la sección visible dentro del <main>.
+  useEffect(() => {
+    const scrollContainer = contentRef.current?.closest("main");
+    if (!scrollContainer) return;
+
+    let frame = 0;
+    const updateActiveSection = () => {
+      frame = 0;
+      const containerTop = scrollContainer.getBoundingClientRect().top;
+      const threshold = containerTop + 140;
+      let current: string = SETTINGS_SECTIONS[0].id;
+
+      for (const section of SETTINGS_SECTIONS) {
+        const element = document.getElementById(section.id);
+        if (!element) continue;
+        if (element.getBoundingClientRect().top <= threshold) {
+          current = section.id;
+        }
+      }
+
+      const atBottom =
+        scrollContainer.scrollTop + scrollContainer.clientHeight >=
+        scrollContainer.scrollHeight - 8;
+      if (atBottom) {
+        const existing = SETTINGS_SECTIONS.filter((section) =>
+          document.getElementById(section.id),
+        );
+        current = existing[existing.length - 1]?.id ?? current;
+      }
+
+      setActiveSection(current);
+    };
+
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(updateActiveSection);
+    };
+
+    updateActiveSection();
+    scrollContainer.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      scrollContainer.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const scrollToSection = (id: string) => {
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActiveSection(id);
+      return;
+    }
+    contentRef.current
+      ?.closest("main")
+      ?.scrollTo({ top: 0, behavior: "smooth" });
+    setActiveSection(SETTINGS_SECTIONS[0].id);
+  };
+
+  const connectedNetworks = Object.values(socialLinks).filter(
+    (value) => value.trim().length > 0,
+  ).length;
+  const socialSummary =
+    connectedNetworks === 0
+      ? "Sin redes"
+      : connectedNetworks === 1
+        ? "1 conectada"
+        : `${connectedNetworks} conectadas`;
+  const logoSummary = logo ? "Con logo" : "Sin logo";
 
   const persist = async (overrides: Partial<{
     name: string;
@@ -443,18 +624,54 @@ export function StoreSettingsForm({ store, role }: Props) {
   };
 
   return (
-    <div className="space-y-4 px-2 py-3 pb-24 sm:p-4 sm:pb-24">
+    <div ref={contentRef} className="space-y-4 px-2 py-3 pb-24 sm:p-4 sm:pb-24">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Ajustes</h2>
         <Badge
           variant="outline"
-          className={`bg-white ${store.status === "published" ? "text-primary-700" : "text-muted-foreground"}`}
+          className={`gap-1.5 ${
+            store.status === "published"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "text-muted-foreground"
+          }`}
         >
+          {store.status === "published" ? (
+            <span
+              className="size-1.5 rounded-full bg-emerald-500"
+              aria-hidden="true"
+            />
+          ) : null}
           {store.status === "published" ? "Publicado" : "Borrador"}
         </Badge>
       </div>
 
-      <Card>
+      <nav
+        aria-label="Secciones de ajustes"
+        className="no-scrollbar sticky top-0 z-20 -mx-2 overflow-x-auto border-b border-border bg-background/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:px-4"
+      >
+        <div className="flex w-max items-center gap-2">
+          {SETTINGS_SECTIONS.map((section) => {
+            const isActive = activeSection === section.id;
+            return (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => scrollToSection(section.id)}
+                aria-current={isActive ? "true" : undefined}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "border-primary-600 bg-primary-600 text-white"
+                    : "border-border bg-white text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {section.label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <Card id="ajustes-catalogo" className="scroll-mt-28">
         <CardHeader>
           <CardTitle>Catálogo</CardTitle>
           <CardDescription>
@@ -535,7 +752,7 @@ export function StoreSettingsForm({ store, role }: Props) {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="ajustes-link" className="scroll-mt-28">
         <CardHeader>
           <CardTitle>Link público</CardTitle>
           <CardDescription className="font-bold break-all text-primary">
@@ -556,10 +773,15 @@ export function StoreSettingsForm({ store, role }: Props) {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11"
+                  className="h-11 gap-1.5"
                   disabled={busy || slug.trim() === store.slug}
                   onClick={requestSlugChange}
                 >
+                  <Check
+                    className="size-4"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                   Cambiar
                 </Button>
               </div>
@@ -613,7 +835,7 @@ export function StoreSettingsForm({ store, role }: Props) {
         </DialogContent>
       </Dialog>
 
-      <Card>
+      <Card id="ajustes-precios" className="scroll-mt-28">
         <CardHeader>
           <CardTitle>Precios</CardTitle>
           <CardDescription>Moneda de tu catálogo y conversión opcional.</CardDescription>
@@ -723,42 +945,61 @@ export function StoreSettingsForm({ store, role }: Props) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Tipo de producto al crear</CardTitle>
-          <CardDescription>
-            Define cuál opción viene marcada en &ldquo;Nuevo producto&rdquo;. Puedes mezclar
-            productos sencillos y completos en el mismo catálogo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <fieldset disabled={!isOwner || saving} className="space-y-3">
-            <ProductModeCards
-              idPrefix="settings-default-mode"
-              value={defaultProductMode}
-              onChange={(mode) => {
-                setDefaultProductMode(mode);
-                persist({ defaultProductMode: mode });
-              }}
-            />
-          </fieldset>
-          <details className="group rounded-xl border border-border bg-white">
-            <summary className="cursor-pointer list-none px-3 py-2 text-sm font-medium">
-              Ver qué incluye cada tipo
-            </summary>
-            <div className="px-3 pb-3">
-              <ProductModeComparison />
-            </div>
-          </details>
-        </CardContent>
-      </Card>
+      <CollapsibleSettingsCard
+        id="ajustes-producto"
+        title="Tipo de producto al crear"
+        description="Define cuál opción viene marcada en “Nuevo producto”. Puedes mezclar productos sencillos y completos en el mismo catálogo."
+        summary={PRODUCT_MODE_LABELS[defaultProductMode]}
+      >
+        <fieldset disabled={!isOwner || saving} className="space-y-3">
+          <ProductModeCards
+            idPrefix="settings-default-mode"
+            value={defaultProductMode}
+            onChange={(mode) => {
+              setDefaultProductMode(mode);
+              persist({ defaultProductMode: mode });
+            }}
+          />
+        </fieldset>
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full justify-center gap-2 md:hidden"
+          onClick={() => setComparisonOpen(true)}
+        >
+          <Table2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+          Ver qué incluye cada tipo
+        </Button>
+        <details className="group hidden rounded-xl border border-border bg-white md:block">
+          <summary className="cursor-pointer list-none px-3 py-2 text-sm font-medium">
+            Ver qué incluye cada tipo
+          </summary>
+          <div className="px-3 pb-3">
+            <ProductModeComparison />
+          </div>
+        </details>
+      </CollapsibleSettingsCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Identificación</CardTitle>
-          <CardDescription>Datos de tu negocio.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <Drawer open={comparisonOpen} onOpenChange={setComparisonOpen}>
+        <DrawerContent className="md:mx-auto md:max-w-lg">
+          <DrawerHeader>
+            <DrawerTitle>Tipos de producto</DrawerTitle>
+            <DrawerDescription>
+              Qué incluye cada tipo al crear un producto.
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="overflow-y-auto pb-2">
+            <ProductModeComparison />
+          </div>
+        </DrawerContent>
+      </Drawer>
+
+      <CollapsibleSettingsCard
+        id="ajustes-negocio"
+        title="Identificación"
+        description="Datos de tu negocio."
+        summary={logoSummary}
+      >
           <div className="space-y-2">
             <Label htmlFor="store-address">Dirección</Label>
             <Input
@@ -833,23 +1074,19 @@ export function StoreSettingsForm({ store, role }: Props) {
               <p className="text-sm text-muted-foreground">Sin logo.</p>
             )}
           </div>
-        </CardContent>
-      </Card>
+      </CollapsibleSettingsCard>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Redes Sociales</CardTitle>
-          <CardDescription>
-            Pega el enlace de tu perfil o escribe solo tu usuario.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <CollapsibleSettingsCard
+        id="ajustes-redes"
+        title="Redes Sociales"
+        description="Pega el enlace de tu perfil o escribe solo tu usuario."
+        summary={socialSummary}
+      >
           {SOCIAL_PLATFORMS.map((platform) => {
             return (
-              <div key={platform.key} className="space-y-2">
-                <Label htmlFor={`social-${platform.key}`}>{platform.label}</Label>
-                <div className="flex gap-2 items-center">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f7f7f7] text-foreground">
+              <div key={platform.key} className="space-y-1">
+                <div className="relative">
+                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
                     <SocialIcon platform={platform.key} className="size-4" />
                   </span>
                   <Input
@@ -857,6 +1094,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                     value={socialLinks[platform.key]}
                     disabled={!isOwner || saving}
                     placeholder={`https://${platform.placeholder}`}
+                    aria-label={platform.label}
                     aria-invalid={socialErrors[platform.key] ? true : undefined}
                     aria-describedby={socialErrors[platform.key] ? `social-${platform.key}-error` : undefined}
                     onChange={(e) => {
@@ -875,7 +1113,7 @@ export function StoreSettingsForm({ store, role }: Props) {
                       // Muestra el enlace tal como se guarda (p. ej. "@tienda" → enlace completo).
                       void persist({ socialLinks: { ...socialLinks, [platform.key]: checked.value } });
                     }}
-                    className="flex-1"
+                    className="pl-10"
                   />
                 </div>
                 {socialErrors[platform.key] ? (
@@ -890,11 +1128,13 @@ export function StoreSettingsForm({ store, role }: Props) {
               </div>
             );
           })}
-        </CardContent>
-      </Card>
+      </CollapsibleSettingsCard>
 
       {isOwner && store.status === "published" ? (
-        <Card className="border-red-200 bg-red-50">
+        <Card
+          id="ajustes-estado"
+          className="scroll-mt-28 border-red-200 bg-red-50"
+        >
           <CardHeader>
             <CardTitle className="text-red-700">Despublicar catálogo</CardTitle>
             <CardDescription className="text-red-700/80">
@@ -907,8 +1147,13 @@ export function StoreSettingsForm({ store, role }: Props) {
               variant="outline"
               disabled={busy}
               onClick={() => setUnpublishConfirmOpen(true)}
-              className="w-full border-red-300 bg-white text-red-700 hover:border-red-300 hover:bg-red-100 hover:text-red-800"
+              className="w-full gap-2 border-red-300 bg-white text-red-700 hover:border-red-300 hover:bg-red-100 hover:text-red-800"
             >
+              <EyeOff
+                className="size-4"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
               Despublicar catálogo
             </Button>
           </CardContent>

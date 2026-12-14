@@ -80,9 +80,15 @@ export function StoreLogoManager({ storeId, logo, storeName, onChange }: Props) 
             </span>
           )}
         </div>
-        <p className="min-w-0 flex-1 wrap-break-word text-sm text-muted-foreground">
-          {selectedFileName ?? "sin archivo seleccionado"}
-        </p>
+        {selectedFileName ? (
+          <p className="min-w-0 flex-1 wrap-break-word text-sm text-muted-foreground">
+            {selectedFileName}
+          </p>
+        ) : logo ? null : (
+          <p className="min-w-0 flex-1 wrap-break-word text-sm text-muted-foreground">
+            sin archivo seleccionado
+          </p>
+        )}
       </div>
 
       <input
