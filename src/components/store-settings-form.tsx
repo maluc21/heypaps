@@ -260,6 +260,20 @@ function useIsDesktop() {
   );
 }
 
+/**
+ * El panel anida un <main> sin scroll dentro del <main> con overflow del layout.
+ * Buscamos el primer ancestro que realmente scrollea para el spy y el sticky.
+ */
+function getScrollContainer(element: HTMLElement | null) {
+  let current = element?.parentElement ?? null;
+  while (current) {
+    const { overflowY } = getComputedStyle(current);
+    if (overflowY === "auto" || overflowY === "scroll") return current;
+    current = current.parentElement;
+  }
+  return null;
+}
+
 function CollapsibleSettingsCard({
   id,
   title,
@@ -364,6 +378,9 @@ export function StoreSettingsForm({ store, role }: Props) {
     SETTINGS_SECTIONS[0].id,
   );
   const contentRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const spySuppressedRef = useRef(false);
+  const spySuppressionTimeoutRef = useRef<number | null>(null);
 
   const origin = useSyncExternalStore(
     subscribeToNothing,
@@ -372,14 +389,18 @@ export function StoreSettingsForm({ store, role }: Props) {
   );
   const publicUrl = origin ? `${origin}/cat/${slug}` : `/cat/${slug}`;
 
-  // Scroll spy: resalta la píldora de la sección visible dentro del <main>.
+  // Scroll spy: resalta la píldora de la sección visible dentro del contenedor
+  // con scroll real del layout.
   useEffect(() => {
-    const scrollContainer = contentRef.current?.closest("main");
+    const scrollContainer = getScrollContainer(contentRef.current);
     if (!scrollContainer) return;
 
     let frame = 0;
     const updateActiveSection = () => {
       frame = 0;
+      // Evita que el scroll suave de un clic revierta la píldora seleccionada
+      // antes de que termine de desplazarse.
+      if (spySuppressedRef.current) return;
       const containerTop = scrollContainer.getBoundingClientRect().top;
       const threshold = containerTop + 140;
       let current: string = SETTINGS_SECTIONS[0].id;
@@ -421,17 +442,51 @@ export function StoreSettingsForm({ store, role }: Props) {
   }, []);
 
   const scrollToSection = (id: string) => {
+    spySuppressedRef.current = true;
+    if (spySuppressionTimeoutRef.current !== null) {
+      window.clearTimeout(spySuppressionTimeoutRef.current);
+    }
+    spySuppressionTimeoutRef.current = window.setTimeout(() => {
+      spySuppressedRef.current = false;
+    }, 900);
     const target = document.getElementById(id);
     if (target) {
       target.scrollIntoView({ behavior: "smooth", block: "start" });
       setActiveSection(id);
       return;
     }
-    contentRef.current
-      ?.closest("main")
-      ?.scrollTo({ top: 0, behavior: "smooth" });
+    getScrollContainer(contentRef.current)?.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
     setActiveSection(SETTINGS_SECTIONS[0].id);
   };
+
+  // Limpia el timeout de supresión del scroll spy al desmontar.
+  useEffect(() => {
+    return () => {
+      if (spySuppressionTimeoutRef.current !== null) {
+        window.clearTimeout(spySuppressionTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  // Mantén la píldora activa dentro del área visible del carrusel.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const button = nav.querySelector<HTMLElement>(
+      `[data-section-id="${activeSection}"]`,
+    );
+    if (!button) return;
+    const navRect = nav.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    const left = buttonRect.left - navRect.left + nav.scrollLeft;
+    const right = left + buttonRect.width;
+    if (left < nav.scrollLeft || right > nav.scrollLeft + nav.clientWidth) {
+      nav.scrollTo({ left: Math.max(0, left - 12), behavior: "smooth" });
+    }
+  }, [activeSection]);
 
   const connectedNetworks = Object.values(socialLinks).filter(
     (value) => value.trim().length > 0,
@@ -625,51 +680,36 @@ export function StoreSettingsForm({ store, role }: Props) {
 
   return (
     <div ref={contentRef} className="space-y-4 px-2 py-3 pb-24 sm:p-4 sm:pb-24">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Ajustes</h2>
-        <Badge
-          variant="outline"
-          className={`gap-1.5 ${
-            store.status === "published"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "text-muted-foreground"
-          }`}
+      <div className="sticky top-0 z-20 -mx-2 flex min-w-0 items-center gap-3 border-b border-border bg-background/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:px-4">
+        <h2 className="shrink-0 text-lg font-semibold">Ajustes</h2>
+        <nav
+          ref={navRef}
+          aria-label="Secciones de ajustes"
+          className="no-scrollbar min-w-0 flex-1 overflow-x-auto"
         >
-          {store.status === "published" ? (
-            <span
-              className="size-1.5 rounded-full bg-emerald-500"
-              aria-hidden="true"
-            />
-          ) : null}
-          {store.status === "published" ? "Publicado" : "Borrador"}
-        </Badge>
+          <div className="flex w-max items-center gap-2">
+            {SETTINGS_SECTIONS.map((section) => {
+              const isActive = activeSection === section.id;
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  data-section-id={section.id}
+                  onClick={() => scrollToSection(section.id)}
+                  aria-current={isActive ? "true" : undefined}
+                  className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                    isActive
+                      ? "border-primary-600 bg-primary-600 text-white"
+                      : "border-border bg-white text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {section.label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
-
-      <nav
-        aria-label="Secciones de ajustes"
-        className="no-scrollbar sticky top-0 z-20 -mx-2 overflow-x-auto border-b border-border bg-background/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:px-4"
-      >
-        <div className="flex w-max items-center gap-2">
-          {SETTINGS_SECTIONS.map((section) => {
-            const isActive = activeSection === section.id;
-            return (
-              <button
-                key={section.id}
-                type="button"
-                onClick={() => scrollToSection(section.id)}
-                aria-current={isActive ? "true" : undefined}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                  isActive
-                    ? "border-primary-600 bg-primary-600 text-white"
-                    : "border-border bg-white text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {section.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
 
       <Card id="ajustes-catalogo" className="scroll-mt-28">
         <CardHeader>
@@ -948,7 +988,7 @@ export function StoreSettingsForm({ store, role }: Props) {
       <CollapsibleSettingsCard
         id="ajustes-producto"
         title="Tipo de producto al crear"
-        description="Define cuál opción viene marcada en “Nuevo producto”. Puedes mezclar productos sencillos y completos en el mismo catálogo."
+        description="Opción predeterminada para “Nuevo producto”."
         summary={PRODUCT_MODE_LABELS[defaultProductMode]}
       >
         <fieldset disabled={!isOwner || saving} className="space-y-3">
