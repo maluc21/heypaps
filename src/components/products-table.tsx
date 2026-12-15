@@ -262,30 +262,23 @@ export function ProductsTable({
       ) : (
         <>
           <div className="space-y-2">
-            <div className="flex min-w-0 gap-2">
+            {/* En escritorio/laptop todos los controles caben en una fila;
+                en anchos intermedios hacen wrap sin romper la tabla. */}
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Input
                 id="product-search"
-                className="min-w-0 flex-1 bg-white"
+                className="min-w-[180px] flex-[2] basis-56 bg-white lg:h-11"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar por nombre o descripción…"
                 aria-label="Buscar productos"
               />
-              <Button
-                render={<Link href="/products/nuevo" />}
-                className="h-11 shrink-0 gap-2 px-5 lg:h-11"
-              >
-                <PackagePlus className="size-5" aria-hidden="true" />
-                Agregar producto
-              </Button>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
               <select
                 aria-label="Filtrar por categoría"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="rounded-md border border-input bg-white px-2 py-2 text-sm"
+                className="h-11 min-w-[140px] flex-1 basis-36 rounded-lg border border-input bg-white px-2.5 text-sm"
               >
                 <option value="">Todas las categorías</option>
                 {categories.map((c) => (
@@ -299,7 +292,7 @@ export function ProductsTable({
                 aria-label="Filtrar por etiqueta"
                 value={tagId}
                 onChange={(e) => setTagId(e.target.value)}
-                className="rounded-md border border-input bg-white px-2 py-2 text-sm"
+                className="h-11 min-w-[140px] flex-1 basis-36 rounded-lg border border-input bg-white px-2.5 text-sm"
               >
                 <option value="">Todas las etiquetas</option>
                 {tags.map((t) => (
@@ -313,13 +306,21 @@ export function ProductsTable({
                 aria-label="Filtrar por estado"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as StatusFilter)}
-                className="rounded-md border border-input bg-white px-2 py-2 text-sm"
+                className="h-11 min-w-[140px] flex-1 basis-36 rounded-lg border border-input bg-white px-2.5 text-sm"
               >
                 <option value="all">Todos los estados</option>
                 <option value="visible">Visibles</option>
                 <option value="hidden">Ocultos</option>
                 <option value="paused">Pausados</option>
               </select>
+
+              <Button
+                render={<Link href="/products/nuevo" />}
+                className="h-11 shrink-0 gap-2 px-5 lg:h-11"
+              >
+                <PackagePlus className="size-5" aria-hidden="true" />
+                Agregar producto
+              </Button>
             </div>
           </div>
 
@@ -362,13 +363,13 @@ export function ProductsTable({
               <table className="w-full min-w-200 bg-white text-sm">
                 <thead>
                   <tr className="h-12 border-b bg-white align-middle">
-                    <th className="w-10 p-3 text-left align-middle">
+                    <th className="w-12 p-3 text-left align-middle">
                       <input
                         type="checkbox"
                         checked={selected.size === filtered.length && filtered.length > 0}
                         onChange={toggleSelectAll}
                         aria-label="Seleccionar todos"
-                        className="block rounded border-gray-300"
+                        className="block size-5 cursor-pointer rounded border-gray-300 accent-primary"
                       />
                     </th>
                     <th className="p-3 text-left align-middle">Producto</th>
@@ -394,7 +395,7 @@ export function ProductsTable({
                             checked={selected.has(p.id)}
                             onChange={() => toggleSelect(p.id)}
                             aria-label={`Seleccionar ${p.name}`}
-                            className="block rounded border-gray-300"
+                            className="block size-5 cursor-pointer rounded border-gray-300 accent-primary"
                           />
                         </td>
                         <td className="p-3">
