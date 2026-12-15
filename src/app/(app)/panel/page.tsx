@@ -101,9 +101,10 @@ export default async function PanelPage() {
     <PanelShell>
       {/* En móvil la altura se ajusta exactamente al viewport (menos TopBar y
           BottomTabBar) para que ambas cards queden visibles sin scroll de página. */}
-      <div className="h-[calc(100dvh-3.5rem-1px-5.25rem-env(safe-area-inset-bottom))] overflow-y-auto p-3 sm:h-[calc(100dvh-4rem-1px-5.25rem-env(safe-area-inset-bottom))] lg:h-auto lg:overflow-visible lg:p-4">
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
-          <Card className="[--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
+      <div className="h-[calc(100dvh-3.5rem-1px-5.25rem-env(safe-area-inset-bottom))] overflow-y-auto sm:h-[calc(100dvh-4rem-1px-5.25rem-env(safe-area-inset-bottom))] lg:h-auto lg:overflow-visible">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-3 sm:px-6 lg:py-6">
+        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+          <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
             <CardHeader>
               <CardTitle>Catálogo</CardTitle>
               <CardAction>
@@ -177,13 +178,13 @@ export default async function PanelPage() {
             </CardContent>
           </Card>
 
-          <Card className="[--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
+          <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
             <CardHeader>
               <CardTitle>Promover</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <CatalogLinkField url={publicLink} />
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                 <Button
                   render={
                     <Link
@@ -205,7 +206,7 @@ export default async function PanelPage() {
                 <Button
                   render={<Link href="/ajustes" />}
                   variant="outline"
-                  className="w-full gap-2 transition-transform active:scale-[0.98]"
+                  className="w-full justify-center gap-2 transition-transform active:scale-[0.98]"
                 >
                   <Share2
                     className="size-4"
@@ -214,10 +215,13 @@ export default async function PanelPage() {
                   />
                   Compartir
                 </Button>
+                <div className="col-span-2 md:col-span-1">
+                  <CatalogQrButton url={publicLink} slug={store.slug} />
+                </div>
               </div>
-              <CatalogQrButton url={publicLink} slug={store.slug} />
             </CardContent>
           </Card>
+        </div>
         </div>
       </div>
     </PanelShell>
