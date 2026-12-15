@@ -28,14 +28,18 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProductImageManager } from "@/components/product-image-manager";
-import { VariantManager, type EditableVariant } from "@/components/variant-manager";
+import {
+  BaseAttributesManager,
+  VariantManager,
+  type EditableVariant,
+} from "@/components/variant-manager";
 import {
   InventoryModeOptions,
   type InventoryMode,
 } from "@/components/inventory-mode-options";
 import { ProductModeSection } from "@/components/product-mode-section";
 import { toProductMode } from "@/lib/catalog-mode";
-import { stockToStorage } from "@/lib/variants";
+import { splitProductVariants, stockToStorage } from "@/lib/variants";
 import { normalizeImageCaptions } from "@/lib/image-captions";
 import {
   PRODUCT_STATUS_OPTIONS,
@@ -144,17 +148,16 @@ export function ProductEditorForm({
     { value: NO_TAG_VALUE, label: tagOptionContent("Sin etiqueta", null) },
     ...tags.map((t) => ({ value: t.id, label: tagOptionContent(t.name, t.color) })),
   ];
-  const attributedVariants = product.variants.filter(
-    (variant) => Object.keys(variant.attributes ?? {}).length > 0,
-  );
+  const {
+    technicalBase: baseVariant,
+    baseAttributes,
+    variants: selectableVariants,
+  } = splitProductVariants(product.variants);
+  const attributedVariants = [...baseAttributes, ...selectableVariants];
   const hasVariants = attributedVariants.length > 0;
   const hasVariantInventory = attributedVariants.some(
     (variant) => variant.stock !== null,
   );
-  const baseVariant =
-    product.variants.find(
-      (variant) => Object.keys(variant.attributes ?? {}).length === 0,
-    ) ?? null;
   const [name, setName] = useState(product.name);
   const [description, setDescription] = useState(product.description ?? "");
   const [productStatus, setProductStatus] = useState<ProductStatus>(
@@ -270,6 +273,8 @@ export function ProductEditorForm({
         stock: baseStock === null ? "" : String(baseStock),
         stockUnit: baseVariant?.stock_unit ?? "",
         active: baseVariant?.active ?? true,
+        attributeRole: "variant",
+        hasCustomPrice: true,
       });
       if (vr.error) {
         toast.error(
@@ -627,15 +632,28 @@ export function ProductEditorForm({
             </CardContent>
           </Card>
           {isSimple ? null : (
-            <div id="variant-manager" className="scroll-mt-20">
-              <VariantManager
-                productId={product.id}
-                productVersion={product.version}
-                currency={currency}
-                variants={product.variants}
-                pricingMode={pricingMode}
-              />
-            </div>
+            <>
+              <div id="base-attributes-manager" className="scroll-mt-20">
+                <BaseAttributesManager
+                  productId={product.id}
+                  productVersion={product.version}
+                  currency={currency}
+                  variants={product.variants}
+                  pricingMode={pricingMode}
+                  basePrice={basePrice}
+                />
+              </div>
+              <div id="variant-manager" className="scroll-mt-20">
+                <VariantManager
+                  productId={product.id}
+                  productVersion={product.version}
+                  currency={currency}
+                  variants={product.variants}
+                  pricingMode={pricingMode}
+                  basePrice={basePrice}
+                />
+              </div>
+            </>
           )}
           <ProductModeSection
             productId={product.id}

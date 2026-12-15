@@ -4,10 +4,33 @@ import {
   discountValueToStorage,
   hidesSinglePresentation,
   pairsFromAttributes,
+  splitProductVariants,
   stockToStorage,
   stockUnitToStorage,
+  toAttributeRole,
   variantLabel,
 } from "@/lib/variants";
+
+describe("roles de atributos", () => {
+  it("normaliza roles desconocidos como variant", () => {
+    expect(toAttributeRole("base")).toBe("base");
+    expect(toAttributeRole("variant")).toBe("variant");
+    expect(toAttributeRole(undefined)).toBe("variant");
+  });
+
+  it("separa fila tecnica, atributos base y variantes seleccionables", () => {
+    const variants = [
+      { id: "tech", attributes: {} },
+      { id: "base", attributes: { Peso: "1 kg" }, attribute_role: "base" },
+      { id: "legacy-base-shape", attributes: { Color: "Rojo" } },
+      { id: "variant", attributes: { Talla: "M" }, attribute_role: "variant" },
+    ];
+    const split = splitProductVariants(variants);
+    expect(split.technicalBase?.id).toBe("tech");
+    expect(split.baseAttributes.map((v) => v.id)).toEqual(["base"]);
+    expect(split.variants.map((v) => v.id)).toEqual(["legacy-base-shape", "variant"]);
+  });
+});
 
 describe("attributesFromPairs", () => {
   it("convierte pares en objeto y descarta filas vacías", () => {

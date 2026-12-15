@@ -89,6 +89,9 @@ export type PublicVariant = {
   image_file_id: string | null;
   active: boolean;
   position: number;
+  /** Separa atributos base (especificaciones) de variantes seleccionables. */
+  attribute_role?: "base" | "variant";
+  has_custom_price?: boolean;
 };
 
 export type PublicProduct = {
@@ -102,6 +105,11 @@ export type PublicProduct = {
   active: boolean;
   status: string;
   price_from: number | null;
+  /** true si las opciones activas tienen precios finales distintos. */
+  price_is_range?: boolean;
+  /** Precio general del producto (fila técnica), redactado por price_visible. */
+  base_price_cents?: number | null;
+  base_final_price_cents?: number | null;
   show_price: boolean;
   variants: PublicVariant[];
 };
@@ -242,7 +250,7 @@ export async function getOgProduct(
 
   const product = data.product;
   const priceFrom = product.price_from;
-  const { isRange } = priceRange(product.variants);
+  const isRange = product.price_is_range ?? priceRange(product.variants).isRange;
 
   return {
     storeName: data.store.name,

@@ -8,7 +8,9 @@ import {
   discountValueToStorage,
   stockToStorage,
   stockUnitToStorage,
+  toAttributeRole,
   type AttributePair,
+  type AttributeRole,
   type DiscountType,
 } from "@/lib/variants";
 
@@ -26,6 +28,8 @@ export type VariantInput = {
   stock: string;
   stockUnit: string;
   active: boolean;
+  attributeRole: AttributeRole;
+  hasCustomPrice: boolean;
 };
 
 /**
@@ -43,14 +47,43 @@ export async function saveVariant(
     return { error: "Variante inválida." };
   }
 
+  const attributeRole = toAttributeRole(input.attributeRole);
+  const hasCustomPrice = input.hasCustomPrice || input.discountType !== "none";
+  const supabase = await createServerClient();
+
+  const { data: baseVariant } = await supabase
+    .from("variants")
+    .select("id, price_cents")
+    .eq("product_id", productId)
+    .eq("attribute_role", "variant")
+    .eq("attributes", {})
+    .maybeSingle();
+  const basePriceCents =
+    baseVariant && typeof (baseVariant as { price_cents?: unknown }).price_cents === "number"
+      ? (baseVariant as { price_cents: number }).price_cents
+      : null;
+
   let payload;
   try {
-    const priceCents = parseAmountToCents(input.price);
-    if (priceCents === null || priceCents < 0) {
-      throw new Error(amountError(input.price) ?? "El precio debe ser mayor que cero (usa 450 o 450.50).");
+    const attributes = attributesFromPairs(input.attributes);
+    if (attributeRole === "base" && Object.keys(attributes).length !== 1) {
+      throw new Error("Un atributo base necesita un tipo y un valor.");
+    }
+    let priceCents = parseAmountToCents(input.price);
+    if (!hasCustomPrice) {
+      if (basePriceCents === null) {
+        throw new Error(
+          amountError(input.price) ?? "El producto no tiene un precio general válido.",
+        );
+      }
+      priceCents = basePriceCents;
+    } else if (priceCents === null || priceCents <= 0) {
+      throw new Error(
+        amountError(input.price) ?? "El precio debe ser mayor que cero (usa 450 o 450.50).",
+      );
     }
     payload = {
-      attributes: attributesFromPairs(input.attributes),
+      attributes,
       priceCents,
       discountType: input.discountType,
       discountValue: discountValueToStorage(input.discountType, input.discountValue, priceCents),
@@ -60,20 +93,17 @@ export async function saveVariant(
   } catch (err) {
     return { error: (err as Error).message };
   }
-  const supabase = await createServerClient();
 
-  // Regla: las variantes con atributos no pueden costar menos que la variante
-  // base (la de atributos vacíos). Si existe una base, se valida aquí.
-  if (payload.attributes && Object.keys(payload.attributes).length > 0) {
-    const { data: baseVariant } = await supabase
-      .from("variants")
-      .select("id, price_cents")
-      .eq("product_id", productId)
-      .eq("attributes", {})
-      .maybeSingle();
-    if (baseVariant && payload.priceCents < (baseVariant as { price_cents: number }).price_cents) {
-      return { error: "El precio de la variante no puede ser menor al precio base." };
-    }
+  // Regla: las variantes seleccionables no pueden costar menos que la variante
+  // base (la de atributos vacíos). Los atributos base pueden tener precio propio.
+  if (
+    hasCustomPrice &&
+    attributeRole === "variant" &&
+    Object.keys(payload.attributes).length > 0 &&
+    basePriceCents !== null &&
+    payload.priceCents < basePriceCents
+  ) {
+    return { error: "El precio de la variante no puede ser menor al precio base." };
   }
 
   const { data, error } = await supabase.rpc("upsert_variant", {
@@ -89,6 +119,8 @@ export async function saveVariant(
     p_active: input.active,
     p_position: 0,
     p_expected_version: expectedVersion,
+    p_attribute_role: attributeRole,
+    p_has_custom_price: hasCustomPrice,
   });
 
   if (error) {

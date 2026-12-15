@@ -88,8 +88,8 @@ function whatsAppMessage(): string {
 }
 
 function clickAttribute(label: string) {
-  const button = [...container.querySelectorAll("button")].find(
-    (el) => el.textContent?.trim() === label,
+  const button = [...container.querySelectorAll('[role="radio"]')].find(
+    (el) => el.textContent?.trim().startsWith(label),
   );
   expect(button).toBeTruthy();
   act(() => {
@@ -156,10 +156,10 @@ describe("precio en la ficha pública", () => {
     );
     render(reordered, { whatsapp: "50499999999" });
     expect(container.textContent).toContain(`desde ${formatMoney(300, "HNL")}`);
-    const barata = [...container.querySelectorAll("button")].find(
-      (el) => el.textContent?.trim() === "1 kg",
+    const barata = [...container.querySelectorAll('[role="radio"]')].find(
+      (el) => el.textContent?.trim().startsWith("1 kg"),
     );
-    expect(barata?.getAttribute("aria-pressed")).toBe("true");
+    expect(barata?.getAttribute("aria-checked")).toBe("true");
     expect(whatsAppMessage()).toContain(`Precio: desde ${formatMoney(300, "HNL")}`);
   });
 });

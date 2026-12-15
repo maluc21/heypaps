@@ -33,6 +33,7 @@ export type AttributePair = {
   dimensions?: SizeDimensions;
 };
 export type DiscountType = "none" | "percent" | "fixed";
+export type AttributeRole = "base" | "variant";
 
 function normalizePositiveMeasurement(input: string, label: string): string {
   const normalized = input.trim().replace(",", ".");
@@ -290,4 +291,51 @@ export function hidesSinglePresentation(
 export function variantLabel(attributes: Record<string, unknown>): string {
   const parts = Object.entries(attributes).map(([name, value]) => `${name} ${String(value)}`);
   return parts.length > 0 ? parts.join(" / ") : "Única";
+}
+
+/** Normaliza el rol guardado en la base; lo desconocido cuenta como variante. */
+export function toAttributeRole(value: unknown): AttributeRole {
+  return value === "base" ? "base" : "variant";
+}
+
+/** La fila tecnica con attributes = {} guarda el precio general del producto. */
+export function isTechnicalBaseVariant(variant: {
+  attributes?: Record<string, unknown> | null;
+}): boolean {
+  return Object.keys(variant.attributes ?? {}).length === 0;
+}
+
+export function isBaseAttribute(variant: {
+  attributes?: Record<string, unknown> | null;
+  attribute_role?: unknown;
+}): boolean {
+  return (
+    toAttributeRole(variant.attribute_role) === "base" &&
+    !isTechnicalBaseVariant(variant)
+  );
+}
+
+export function isSelectableVariant(variant: {
+  attributes?: Record<string, unknown> | null;
+  attribute_role?: unknown;
+}): boolean {
+  return (
+    toAttributeRole(variant.attribute_role) === "variant" &&
+    !isTechnicalBaseVariant(variant)
+  );
+}
+
+export function splitProductVariants<
+  T extends { attributes?: Record<string, unknown> | null; attribute_role?: unknown },
+>(
+  variants: readonly T[],
+): {
+  technicalBase: T | null;
+  baseAttributes: T[];
+  variants: T[];
+} {
+  const technicalBase = variants.find(isTechnicalBaseVariant) ?? null;
+  const baseAttributes = variants.filter(isBaseAttribute);
+  const selectable = variants.filter(isSelectableVariant);
+  return { technicalBase, baseAttributes, variants: selectable };
 }

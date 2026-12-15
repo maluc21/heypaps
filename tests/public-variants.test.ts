@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { PublicVariant } from "@/lib/catalog";
 import {
   findAvailableVariant,
+  groupSelectableVariants,
   isVariantSoldOut,
   pickInitialVariant,
   priceRange,
+  resolveBasePrice,
+  selectionPriceRange,
+  splitPublicAttributes,
+  variantEffectivePrice,
 } from "@/lib/public-variants";
+import type { PublicProduct } from "@/lib/catalog";
 
 function variant(
   id: string,
@@ -133,6 +139,121 @@ describe("pickInitialVariant", () => {
       make("segunda", 200, { stock: 0 }),
     ]);
     expect(initial?.id).toBe("primera");
+  });
+});
+
+describe("separacion de atributos base y variantes", () => {
+  const roleVariant = (
+    id: string,
+    attributes: Record<string, string>,
+    overrides: Partial<PublicVariant> = {},
+  ): PublicVariant => ({ ...variant(id, attributes, null), ...overrides });
+
+  it("separa atributos base activos, variantes seleccionables y fila tecnica", () => {
+    const split = splitPublicAttributes([
+      roleVariant("tech", {}),
+      roleVariant("base", { Peso: "1 kg" }, { attribute_role: "base" }),
+      roleVariant("base-off", { Peso: "2 kg" }, { attribute_role: "base", active: false }),
+      roleVariant("color", { Color: "Rojo" }),
+    ]);
+
+    expect(split.baseAttributes.map((a) => `${a.name}:${a.value}`)).toEqual(["Peso:1 kg"]);
+    expect(split.selectableVariants.map((v) => v.id)).toEqual(["color"]);
+    expect(split.technicalBase?.id).toBe("tech");
+  });
+
+  it("agrupa por tipo y elige la variante inicial disponible más barata", () => {
+    const variants = [
+      roleVariant("rojo", { Color: "Rojo" }, { position: 0, final_price_cents: 1000, price_cents: 1000 }),
+      roleVariant("azul", { Color: "Azul" }, { position: 1, final_price_cents: 1200, price_cents: 1200 }),
+      roleVariant("m", { Talla: "M" }, { position: 2, final_price_cents: 1000, price_cents: 1000 }),
+      roleVariant("s", { Talla: "S" }, { position: 3, final_price_cents: 1000, price_cents: 1000 }),
+    ];
+    const groups = groupSelectableVariants(variants);
+    expect(groups.map((g) => g.name)).toEqual(["Color", "Talla"]);
+    expect(pickInitialVariant(variants)?.id).toBe("rojo");
+  });
+
+  it("calcula precio base, rango y precio efectivo de variantes con precio propio o heredado", () => {
+    const tech = roleVariant("tech", {}, { price_cents: 1000, final_price_cents: 1000 });
+    const base = roleVariant(
+      "base",
+      { Peso: "1 kg" },
+      { attribute_role: "base", price_cents: 1000, final_price_cents: 800 },
+    );
+    const rojo = roleVariant("rojo", { Color: "Rojo" }, { price_cents: 1200, final_price_cents: 1200 });
+    const azul = roleVariant(
+      "azul",
+      { Color: "Azul" },
+      { price_cents: 1400, final_price_cents: 1400, position: 1 },
+    );
+    const s = roleVariant("s", { Talla: "S" }, { has_custom_price: false, price_cents: 1000, final_price_cents: 1000 });
+    const product: PublicProduct = {
+      id: "p",
+      slug: "p",
+      name: "P",
+      description: null,
+      images: [],
+      active: true,
+      status: "Disponible",
+      price_from: 800,
+      show_price: true,
+      variants: [tech, base, rojo, azul, s],
+    };
+    const split = splitPublicAttributes(product.variants);
+    const priceBase = resolveBasePrice({
+      product,
+      variants: product.variants,
+      baseAttributes: split.baseAttributes,
+      selectableVariants: split.selectableVariants,
+    });
+    expect(priceBase).toEqual({ final: 800, list: 1000 });
+
+    const range = selectionPriceRange(priceBase, split.selectableVariants);
+    expect(range.isRange).toBe(true);
+    expect(range.min).toBe(800);
+    expect(range.max).toBe(1400);
+    expect(variantEffectivePrice(azul, priceBase)).toEqual({ final: 1400, list: 1400 });
+    expect(variantEffectivePrice(s, priceBase)).toEqual({ final: 800, list: 1000 });
+  });
+
+  it("excluye agotadas del rango cuando hay opciones disponibles, igual que el pricing SQL", () => {
+    const tech = roleVariant("tech", {}, { price_cents: 1000, final_price_cents: 1000 });
+    const base = roleVariant("base", { Peso: "1 kg" }, { attribute_role: "base", price_cents: 1000, final_price_cents: 800 });
+    const soldOut = roleVariant(
+      "agotada",
+      { Color: "Rojo" },
+      { price_cents: 1000, final_price_cents: 1000, stock: 0 },
+    );
+    const available = roleVariant(
+      "disponible",
+      { Color: "Azul" },
+      { price_cents: 1200, final_price_cents: 1200, stock: 5 },
+    );
+    const product: PublicProduct = {
+      id: "p",
+      slug: "p",
+      name: "P",
+      description: null,
+      images: [],
+      active: true,
+      status: "Disponible",
+      price_from: 800,
+      show_price: true,
+      variants: [tech, base, soldOut, available],
+    };
+    const split = splitPublicAttributes(product.variants);
+    const priceBase = resolveBasePrice({
+      product,
+      variants: product.variants,
+      baseAttributes: split.baseAttributes,
+      selectableVariants: split.selectableVariants,
+    });
+    expect(selectionPriceRange(priceBase, split.selectableVariants)).toEqual({
+      isRange: false,
+      min: 1200,
+      max: 1200,
+    });
   });
 });
 

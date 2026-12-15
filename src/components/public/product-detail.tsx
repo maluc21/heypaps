@@ -1,17 +1,13 @@
 "use client";
 
 /**
- * Ficha de producto: galería, selector de variantes y CTA de WhatsApp.
- *
- * Reglas de precio (plan §4.4): si todas las variantes activas cuestan lo
- * mismo, se muestra el precio simple; si difieren, "desde $X" (el mínimo)
- * hasta que el comprador elige una variante, y entonces su precio exacto.
- * El botón queda deshabilitado cuando la variante elegida está agotada.
+ * Ficha de producto: galería, especificaciones (atributos base), opciones
+ * seleccionables (variantes) y CTA de WhatsApp.
  */
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { ChevronLeft, ChevronRight, Info, Maximize2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Info, Maximize2 } from "lucide-react";
 import { useId, useMemo, useRef, useState, type TouchEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatMoney } from "@/lib/utils";
@@ -20,11 +16,17 @@ import { WhatsAppButton } from "@/components/public/whatsapp-button";
 import { COLOR_HEX } from "@/lib/colors";
 import {
   findAvailableVariant,
+  groupSelectableVariants,
+  isColorAttribute,
   isVariantSoldOut,
+  optionPriceDelta,
   pickInitialVariant,
-  priceRange,
+  resolveBasePrice,
+  selectionPriceRange,
+  splitPublicAttributes,
+  variantEffectivePrice,
 } from "@/lib/public-variants";
-import type { PublicProduct, PublicVariant } from "@/lib/catalog";
+import type { PublicProduct } from "@/lib/catalog";
 
 // El visor usa el Dialog de shadcn/Base UI: se carga solo al abrir para no
 // sumar su runtime al bundle inicial de la ficha (plan pinterest §6).
@@ -33,17 +35,7 @@ const ProductLightbox = dynamic(
     import("@/components/public/product-lightbox").then(
       (mod) => mod.ProductLightbox,
     ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        role="status"
-        className="fixed inset-0 z-50 grid place-items-center bg-black/90 text-sm text-white"
-      >
-        Abriendo imagen…
-      </div>
-    ),
-  },
+  { ssr: false },
 );
 
 const preloadLightbox = () => {
@@ -71,19 +63,6 @@ function ProductPlaceholder({ name }: { name: string }) {
   );
 }
 
-/** Etiquetas disponibles de un atributo (Talle: S/M/L). */
-function attributeNames(variants: PublicVariant[]): string[] {
-  const names = new Set<string>();
-  for (const v of variants) {
-    for (const key of Object.keys(v.attributes ?? {})) names.add(key);
-  }
-  return [...names];
-}
-
-function valueFor(variant: PublicVariant, name: string): string | undefined {
-  return variant.attributes?.[name];
-}
-
 type Props = {
   store: { name: string; whatsapp: string | null; currency: string; pricing_mode?: string };
   storeId: string;
@@ -93,23 +72,108 @@ type Props = {
 
 export function ProductDetail({ store, storeId, product, productUrl }: Props) {
   const variants = product.variants;
-  const [selectedId, setSelectedId] = useState<string | null>(
-    () => pickInitialVariant(variants)?.id ?? null,
+
+  const { baseAttributes, selectableVariants, technicalBase } = useMemo(
+    () => splitPublicAttributes(variants),
+    [variants],
+  );
+  const groups = useMemo(
+    () => groupSelectableVariants(selectableVariants),
+    [selectableVariants],
+  );
+  const basePrice = useMemo(
+    () =>
+      resolveBasePrice({
+        product,
+        variants,
+        baseAttributes,
+        selectableVariants,
+      }),
+    [product, variants, baseAttributes, selectableVariants],
   );
 
-  const selected = useMemo(
-    () => variants.find((v) => v.id === selectedId) ?? variants[0] ?? null,
-    [variants, selectedId],
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
+    () => pickInitialVariant(selectableVariants, basePrice)?.id ?? null,
   );
-
-  // "desde $X" solo si las variantes activas difieren en precio (plan §4.4);
-  // al elegir una variante se muestra su precio exacto.
   const [userPickedVariant, setUserPickedVariant] = useState(false);
-  const priceFrom = product.price_from;
-  const selectedPrice = selected ? selected.final_price_cents : priceFrom;
-  const range = priceRange(variants);
+
+  const selectedVariant = useMemo(
+    () =>
+      selectableVariants.find((variant) => variant.id === selectedVariantId) ??
+      pickInitialVariant(selectableVariants, basePrice) ??
+      null,
+    [selectableVariants, selectedVariantId, basePrice],
+  );
+  const exactPrice = useMemo(
+    () =>
+      selectedVariant
+        ? variantEffectivePrice(selectedVariant, basePrice)
+        : basePrice,
+    [selectedVariant, basePrice],
+  );
+  const range = useMemo(
+    () => selectionPriceRange(basePrice, selectableVariants),
+    [basePrice, selectableVariants],
+  );
+
+  const pricingMode = store.pricing_mode ?? "SHOW_ALL";
+  const canShowPrice =
+    pricingMode === "SHOW_ALL" ||
+    (pricingMode === "CUSTOM" && (product.show_price ?? true));
   const showFrom = range.isRange && !userPickedVariant;
-  const headlinePrice = showFrom ? range.min : selectedPrice;
+  const headlinePrice = showFrom ? range.min : exactPrice.final;
+  const headlineList =
+    !showFrom && exactPrice.list !== null && exactPrice.final !== null && exactPrice.list > exactPrice.final
+      ? exactPrice.list
+      : null;
+
+  const stockInfo = useMemo(() => {
+    const current = selectedVariant ?? technicalBase;
+    if (!current) return { soldOut: false, stock: null, stockUnit: null };
+    return {
+      soldOut: isVariantSoldOut(current),
+      stock: current.stock,
+      stockUnit: current.stock_unit,
+    };
+  }, [selectedVariant, technicalBase]);
+
+  const selectedAttributes = useMemo(() => {
+    const entries = Object.entries(selectedVariant?.attributes ?? {}).filter(
+      ([, value]) => value !== undefined && value !== null && String(value) !== "",
+    );
+    return entries.length > 0 ? Object.fromEntries(entries) : null;
+  }, [selectedVariant]);
+
+  const messagePrice = !canShowPrice
+    ? null
+    : showFrom && range.min !== null
+      ? `desde ${formatMoney(range.min, store.currency)}`
+      : exactPrice.final !== null
+        ? formatMoney(exactPrice.final, store.currency)
+        : null;
+  const message = buildProductMessage({
+    storeName: store.name,
+    productName: product.name,
+    variantAttributes: showFrom || !selectedVariant ? null : selectedAttributes,
+    price: messagePrice,
+    productUrl,
+  });
+
+  const soldOut = stockInfo.soldOut;
+  // Producto pausado por la tienda: se ve, pero no se puede pedir.
+  const paused = product.status === "Pausado";
+  const canOrder = Boolean(store.whatsapp) && !soldOut && !paused;
+
+  const hasSelection = Boolean(selectedVariant || technicalBase);
+  const statusBadgeLabel = paused
+    ? "Pausado"
+    : soldOut
+      ? "Agotado"
+      : hasSelection
+        ? stockInfo.stock === null
+          ? "Por encargo"
+          : "Disponible"
+        : product.status;
 
   const gallery = product.images;
   const [activeImage, setActiveImage] = useState(0);
@@ -158,47 +222,6 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
       Math.max(0, Math.min(gallery.length - 1, current + (deltaX < 0 ? 1 : -1))),
     );
   }
-
-  const names = attributeNames(variants);
-
-  const pricingMode = store.pricing_mode ?? "SHOW_ALL";
-  const canShowPrice =
-    pricingMode === "SHOW_ALL" ||
-    (pricingMode === "CUSTOM" && (product.show_price ?? true));
-  // Mientras no se elige variante y el titular muestra "desde X", el mensaje
-  // usa el mismo "desde X" y omite atributos: así WhatsApp nunca comunica un
-  // precio distinto al que se ve en pantalla (plan §4.4).
-  const messagePrice = !canShowPrice
-    ? null
-    : showFrom && range.min !== null
-      ? `desde ${formatMoney(range.min, store.currency)}`
-      : selectedPrice !== null
-        ? formatMoney(selectedPrice, store.currency)
-        : null;
-  const message = buildProductMessage({
-    storeName: store.name,
-    productName: product.name,
-    variantAttributes: showFrom ? null : (selected?.attributes ?? null),
-    price: messagePrice,
-    productUrl,
-  });
-
-  const soldOut = selected ? isVariantSoldOut(selected) : false;
-  // Producto pausado por la tienda: se ve, pero no se puede pedir.
-  const paused = product.status === "Pausado";
-  const canOrder = Boolean(store.whatsapp) && !soldOut && !paused;
-
-  // Badge de disponibilidad calculado con la variante elegida; si no hay
-  // variantes activas se usa el estado que ya devuelve la RPC.
-  const statusBadgeLabel = paused
-    ? "Pausado"
-    : soldOut
-      ? "Agotado"
-      : selected
-        ? selected.stock === null
-          ? "Por encargo"
-          : "Disponible"
-        : product.status;
 
   return (
     <>
@@ -338,10 +361,17 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
 
           <div className="flex flex-wrap items-center gap-2">
             {canShowPrice && headlinePrice !== null ? (
-              <p className="text-2xl font-bold tracking-tight">
-                {showFrom ? "desde " : ""}
-                {formatMoney(headlinePrice, store.currency)}
-              </p>
+              <div className="flex flex-wrap items-baseline gap-2">
+                <p className="text-2xl font-bold tracking-tight">
+                  {showFrom ? "desde " : ""}
+                  {formatMoney(headlinePrice, store.currency)}
+                </p>
+                {headlineList !== null ? (
+                  <p className="text-sm text-muted-foreground line-through">
+                    {formatMoney(headlineList, store.currency)}
+                  </p>
+                ) : null}
+              </div>
             ) : !canShowPrice ? (
               store.whatsapp && !paused ? (
                 <WhatsAppButton
@@ -377,65 +407,136 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
           ) : null}
         </div>
 
-        {names.length > 0 ? (
+        {baseAttributes.length > 0 ? (
           <Card className="gap-3 rounded-2xl border-border/70">
             <CardContent className="space-y-3">
               <h2 className="text-sm font-semibold">Especificaciones</h2>
               <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                {names.map((name) => {
-                  const values = [
-                    ...new Set(
-                      variants
-                        .map((v) => valueFor(v, name))
-                        .filter((v): v is string => Boolean(v)),
-                    ),
-                  ];
-                  return (
-                    <div key={name} className="min-w-0 space-y-1.5">
-                      <p className="text-xs text-muted-foreground">{name}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {values.map((value) => {
-                          const candidate = findAvailableVariant(variants, selected, name, value);
-                          const isSelected = selected ? valueFor(selected, name) === value : false;
-                          return (
-                            <button
-                              key={value}
-                              type="button"
-                              onClick={() => {
-                                if (!candidate) return;
-                                setUserPickedVariant(true);
-                                setSelectedId(candidate.id);
-                              }}
-                              disabled={!candidate}
-                              aria-pressed={isSelected}
-                              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1 text-sm font-medium transition-colors ${
-                                isSelected
-                                  ? "bg-foreground text-background"
-                                  : "bg-muted/60 text-foreground hover:bg-muted"
-                              } disabled:cursor-not-allowed disabled:opacity-40`}
-                            >
-                              {name.toLowerCase() === "color" && COLOR_HEX[value] ? (
-                                <span
-                                  aria-hidden="true"
-                                  className="inline-block size-3.5 shrink-0 rounded-full border border-border"
-                                  style={{ backgroundColor: COLOR_HEX[value] }}
-                                />
-                              ) : null}
-                              {value}
-                            </button>
-                          );
-                        })}
-                      </div>
+                {baseAttributes.map((attribute) => (
+                  <div key={attribute.id} className="min-w-0 space-y-1">
+                    <p className="text-xs text-muted-foreground">{attribute.name}</p>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      {attribute.isColor && COLOR_HEX[attribute.value] ? (
+                        <span
+                          aria-hidden="true"
+                          className="inline-block size-3.5 shrink-0 rounded-full border border-border"
+                          style={{ backgroundColor: COLOR_HEX[attribute.value] }}
+                        />
+                      ) : null}
+                      <p className="min-w-0 break-words text-sm font-medium text-foreground">
+                        {attribute.value}
+                      </p>
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
+            </CardContent>
+          </Card>
+        ) : null}
 
-              {selected && selected.stock !== null && selected.stock > 0 ? (
+        {groups.length > 0 ? (
+          <Card className="gap-3 rounded-2xl border-border/70">
+            <CardContent className="space-y-4">
+              <h2 className="text-sm font-semibold">Opciones disponibles</h2>
+              {groups.map((group) => {
+                const currentValue = selectedVariant?.attributes?.[group.name];
+                const selectedOption = group.options.find(
+                  (option) => option.value === currentValue,
+                );
+                return (
+                  <div
+                    key={group.name}
+                    role="radiogroup"
+                    aria-label={group.name}
+                    className="space-y-2"
+                  >
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium text-foreground">{group.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {group.name}: {selectedOption?.value ?? "Sin seleccionar"}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {group.options.map((option) => {
+                        const candidate = findAvailableVariant(
+                          selectableVariants,
+                          selectedVariant,
+                          group.name,
+                          option.value,
+                        );
+                        const isSelected =
+                          currentValue === option.value &&
+                          selectedVariant?.attributes?.[group.name] === option.value;
+                        const displayOption = candidate
+                          ? { ...option, variant: candidate }
+                          : option;
+                        const delta = canShowPrice
+                          ? optionPriceDelta(displayOption, basePrice)
+                          : null;
+                        const colorHex =
+                          isColorAttribute(group.name, option.value)
+                            ? COLOR_HEX[option.value]
+                            : undefined;
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            disabled={!candidate}
+                            onClick={() => {
+                              if (!candidate) return;
+                              setUserPickedVariant(true);
+                              setSelectedVariantId(candidate.id);
+                            }}
+                            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 ${
+                              isSelected
+                                ? "border-2 border-primary bg-primary text-primary-foreground shadow-2xs ring-2 ring-primary/20"
+                                : "border border-input bg-background shadow-2xs hover:bg-muted/60"
+                            }`}
+                          >
+                            {colorHex ? (
+                              <span
+                                aria-hidden="true"
+                                className="inline-block size-3.5 shrink-0 rounded-full border border-border"
+                                style={{ backgroundColor: colorHex }}
+                              />
+                            ) : null}
+                            <span>{option.value}</span>
+                            {delta ? (
+                              <span
+                                className={`text-[11px] font-semibold tabular-nums ${
+                                  isSelected
+                                    ? "text-primary-foreground/90"
+                                    : "text-muted-foreground"
+                                }`}
+                              >
+                                {delta.final > 0
+                                  ? `+${formatMoney(delta.final, store.currency)}`
+                                  : delta.final < 0
+                                    ? `−${formatMoney(Math.abs(delta.final), store.currency)}`
+                                    : formatMoney(
+                                        displayOption.variant.final_price_cents ?? 0,
+                                        store.currency,
+                                      )}
+                              </span>
+                            ) : null}
+                            {isSelected ? (
+                              <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {stockInfo.stock !== null && stockInfo.stock > 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  {selected.stock_unit
-                    ? `${selected.stock} ${selected.stock_unit}`
-                    : `${selected.stock} disponible(s)`}
+                  {stockInfo.stockUnit
+                    ? `${stockInfo.stock} ${stockInfo.stockUnit}`
+                    : `${stockInfo.stock} disponible(s)`}
                 </p>
               ) : null}
             </CardContent>

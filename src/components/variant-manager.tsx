@@ -1,11 +1,9 @@
 "use client";
 
 /**
- * Editor de variantes del producto (plan §2.3): tallas, colores, precio,
- * descuento, stock y visibilidad de cada combinación.
- *
- * Las reglas de negocio viven en src/lib/variants.ts y en la base; aquí solo
- * se captura el formulario y se muestran los errores.
+ * Editor de atributos del producto: "Atributos base" (caracteristicas) y
+ * "Variantes" (opciones seleccionables). Comparten la misma estructura de
+ * campos; las reglas de negocio viven en src/lib/variants.ts y en la base.
  */
 
 import { useState } from "react";
@@ -16,22 +14,54 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { deleteVariant, saveVariant, type VariantInput } from "@/lib/actions/variant";
 import { COLOR_OPTIONS } from "@/lib/colors";
 import { parseAmountToCents } from "@/lib/money";
 import { formatMoney } from "@/lib/utils";
 import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
-import { Pencil, Trash2 } from "lucide-react";
+import {
+  Check,
+  EllipsisVertical,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   attributesFromPairs,
   hidesSinglePresentation,
+  isBaseAttribute,
+  isSelectableVariant,
   pairsFromAttributes,
   stockToStorage,
+  toAttributeRole,
   variantLabel,
   SIZE_UNITS,
   WEIGHT_UNITS,
   type AttributePair,
+  type AttributeRole,
   type AttributeTypeKey,
   type DiscountType,
   type SizeDimensions,
@@ -49,14 +79,17 @@ export type EditableVariant = {
   stock_unit: string | null;
   active: boolean;
   position: number;
+  attribute_role?: string;
+  has_custom_price?: boolean;
 };
 
-type Props = {
+type ManagerProps = {
   productId: string;
   productVersion: number;
   currency: string;
   variants: EditableVariant[];
   pricingMode?: string;
+  basePrice?: string;
 };
 
 // Tipos de atributos típicos con sus valores predefinidos.
@@ -76,7 +109,10 @@ const SIZE_DIMENSION_FIELDS = [
 ] as const;
 
 /** Estado inicial del formulario: vacío para crear, o lo guardado para editar. */
-function toFormState(variant: EditableVariant | null): VariantInput {
+function toFormState(
+  variant: EditableVariant | null,
+  role: AttributeRole,
+): VariantInput {
   if (!variant) {
     return {
       variantId: null,
@@ -89,6 +125,8 @@ function toFormState(variant: EditableVariant | null): VariantInput {
       stock: "",
       stockUnit: "",
       active: true,
+      attributeRole: role,
+      hasCustomPrice: false,
     };
   }
   const pairs = pairsFromAttributes(variant.attributes);
@@ -109,10 +147,35 @@ function toFormState(variant: EditableVariant | null): VariantInput {
     stock: variant.stock === null ? "" : String(variant.stock),
     stockUnit: variant.stock_unit ?? "",
     active: variant.active,
+    attributeRole: toAttributeRole(variant.attribute_role ?? role),
+    hasCustomPrice:
+      variant.has_custom_price !== false || variant.discount_type !== "none",
   };
 }
 
-export function VariantManager({ productId, productVersion, currency, variants, pricingMode = "SHOW_ALL" }: Props) {
+type AttributeManagerProps = ManagerProps & {
+  role: AttributeRole;
+  title: string;
+  description: string;
+  addLabel: string;
+  emptyLabel: string;
+  itemName: string;
+};
+
+function AttributeManager({
+  productId,
+  productVersion,
+  currency,
+  variants,
+  pricingMode = "SHOW_ALL",
+  basePrice = "",
+  role,
+  title,
+  description,
+  addLabel,
+  emptyLabel,
+  itemName,
+}: AttributeManagerProps) {
   const router = useRouter();
   const [editing, setEditing] = useState<VariantInput | null>(null);
   const [busy, setBusy] = useState(false);
@@ -139,22 +202,29 @@ export function VariantManager({ productId, productVersion, currency, variants, 
       return;
     }
     const attributes = attributesFromPairs(input.attributes);
-    const hidSingle = hidesSinglePresentation(
-      attributes,
-      input.active,
-      variants,
-      input.variantId,
-    );
+    const hidSingle =
+      input.attributeRole === "variant" &&
+      hidesSinglePresentation(attributes, input.active, variants, input.variantId);
     if (hidSingle) {
       toast.success("Variante creada. La presentación única se ocultó porque ya hay opciones.");
     } else {
-      toast.success(input.variantId ? "Variante actualizada." : "Variante creada.");
+      toast.success(
+        input.variantId
+          ? `${itemName} actualizado.`
+          : `${itemName} creado.`,
+      );
     }
     afterChange();
   };
 
   const handleDelete = async (variant: EditableVariant) => {
-    if (!window.confirm(`¿Eliminar la variante "${variantLabel(variant.attributes)}"?`)) return;
+    if (
+      !window.confirm(
+        `¿Eliminar ${itemName.toLowerCase()} "${variantLabel(variant.attributes)}"?`,
+      )
+    ) {
+      return;
+    }
     setBusy(true);
     const res = await deleteVariant(productId, variant.id, productVersion);
     setBusy(false);
@@ -162,118 +232,58 @@ export function VariantManager({ productId, productVersion, currency, variants, 
       handleError(res.error);
       return;
     }
-    toast.success("Variante eliminada.");
+    toast.success(`${itemName} eliminado.`);
     router.refresh();
   };
 
-  // La variante sin atributos es la "presentación única" (precio base del
-  // producto): se edita desde el campo Precio del editor, no aparece como item.
-  const attributedVariants = variants.filter(
-    (v) => Object.keys(v.attributes ?? {}).length > 0,
+  const attributedVariants = variants.filter((variant) =>
+    role === "base" ? isBaseAttribute(variant) : isSelectableVariant(variant),
   );
-  const sorted = [...attributedVariants].sort(
-    (a, b) => a.final_price_cents - b.final_price_cents,
+  const sorted = [...attributedVariants].sort((a, b) =>
+    role === "variant"
+      ? a.final_price_cents - b.final_price_cents
+      : a.position - b.position || a.final_price_cents - b.final_price_cents,
   );
   const editingVariantIndex = editing?.variantId
     ? sorted.findIndex((variant) => variant.id === editing.variantId)
     : -1;
   const editingVariantNumber =
     editingVariantIndex >= 0 ? editingVariantIndex + 1 : sorted.length + 1;
-  const baseVariant = variants.find((v) => Object.keys(v.attributes ?? {}).length === 0);
-  const basePrice = baseVariant ? (baseVariant.price_cents / 100).toFixed(2) : "";
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Variantes</CardTitle>
-        <CardDescription className="text-xs sm:text-sm">
-          Color, talla, peso, tamaño, personalizado
-        </CardDescription>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription className="text-xs sm:text-sm">{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {sorted.length > 0 ? (
           <ul className="space-y-2">
             {sorted.map((variant) => (
-              <li
+              <AttributeRow
                 key={variant.id}
-                className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2 sm:block">
-                    <p className="min-w-0 truncate text-sm font-bold">
-                      {variantLabel(variant.attributes)}
-                    </p>
-                    <Badge
-                      className="shrink-0 sm:hidden"
-                      variant={variant.active ? "default" : "secondary"}
-                    >
-                      {variant.active ? "Activa" : "Inactiva"}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {formatMoney(variant.final_price_cents, currency)}
-                    {variant.final_price_cents !== variant.price_cents ? (
-                      <span className="line-through"> {formatMoney(variant.price_cents, currency)}</span>
-                    ) : null}
-                    {variant.stock !== null ? (
-                      <>
-                        {" · "}
-                        {variant.stock > 0
-                          ? variant.stock_unit
-                            ? `${variant.stock} ${variant.stock_unit}`
-                            : `${variant.stock} en stock`
-                          : "Agotado"}
-                      </>
-                    ) : null}
-                  </p>
-                  {variant.sku?.trim() ? (
-                    <Badge variant="secondary" className="mt-1 max-w-full">
-                      <span className="truncate">
-                        Código propio: {variant.sku.trim()}
-                      </span>
-                    </Badge>
-                  ) : null}
-                </div>
-                <Badge
-                  className="hidden sm:inline-flex"
-                  variant={variant.active ? "default" : "secondary"}
-                >
-                  {variant.active ? "Activa" : "Inactiva"}
-                </Badge>
-                <div className="flex w-full items-center gap-2 sm:w-auto">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-10 min-w-0 flex-1 justify-center gap-2 px-2 text-xs sm:h-8 sm:flex-none sm:gap-1.5 sm:px-2.5"
-                    disabled={busy}
-                    onClick={() => setEditing(toFormState(variant))}
-                    aria-label={`Editar ${variantLabel(variant.attributes)}`}
-                  >
-                    <Pencil className="size-4 sm:size-3.5" aria-hidden="true" />
-                    Editar
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-10 min-w-0 flex-1 justify-center gap-2 px-2 text-xs text-destructive hover:border-border hover:bg-destructive/10 hover:text-destructive sm:h-8 sm:flex-none sm:gap-1.5 sm:px-2.5"
-                    disabled={busy}
-                    onClick={() => void handleDelete(variant)}
-                    aria-label={`Eliminar ${variantLabel(variant.attributes)}`}
-                  >
-                    <Trash2 className="size-4 sm:size-3.5" aria-hidden="true" />
-                    <span>Eliminar</span>
-                  </Button>
-                </div>
-              </li>
+                variant={variant}
+                itemName={itemName}
+                currency={currency}
+                busy={busy}
+                onEdit={() => setEditing(toFormState(variant, role))}
+                onDelete={() => void handleDelete(variant)}
+              />
             ))}
           </ul>
-        ) : null}
+        ) : (
+          <p className="rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+            {emptyLabel}
+          </p>
+        )}
 
         {editing ? (
-          <VariantForm
-            key={editing.variantId ?? "new"}
+          <AttributeForm
+            key={editing.variantId ?? `new-${role}`}
             initial={editing}
-            variantNumber={editingVariantNumber}
+            itemNumber={editingVariantNumber}
+            itemName={itemName}
+            idPrefix={role === "base" ? "base-attribute" : "variant"}
             currency={currency}
             basePrice={basePrice}
             busy={busy}
@@ -283,12 +293,14 @@ export function VariantManager({ productId, productVersion, currency, variants, 
           />
         ) : (
           <Button
+            type="button"
             variant="outline"
-            className="w-full"
+            className="min-h-11 w-full md:min-h-9"
             disabled={busy}
-            onClick={() => setEditing(toFormState(null))}
+            onClick={() => setEditing(toFormState(null, role))}
           >
-            Agregar variante
+            <Plus className="size-4" aria-hidden="true" />
+            {addLabel}
           </Button>
         )}
       </CardContent>
@@ -296,9 +308,183 @@ export function VariantManager({ productId, productVersion, currency, variants, 
   );
 }
 
-function VariantForm({
+function AttributeRow({
+  variant,
+  itemName,
+  currency,
+  busy,
+  onEdit,
+  onDelete,
+}: {
+  variant: EditableVariant;
+  itemName: string;
+  currency: string;
+  busy: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const label = variantLabel(variant.attributes);
+  const hasCustomPrice =
+    variant.has_custom_price !== false || variant.discount_type !== "none";
+  const actionLabel = `Acciones de ${label}`;
+
+  const handleEdit = () => {
+    setMenuOpen(false);
+    onEdit();
+  };
+
+  const handleDelete = () => {
+    setMenuOpen(false);
+    onDelete();
+  };
+
+  return (
+    <li className="flex flex-col gap-3 rounded-lg border border-border p-3 md:flex-row md:items-center">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2 md:block">
+          <p className="min-w-0 truncate text-sm font-bold">{label}</p>
+          <Badge
+            className="shrink-0 md:hidden"
+            variant={variant.active ? "default" : "secondary"}
+          >
+            {variant.active ? "Activa" : "Inactiva"}
+          </Badge>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {hasCustomPrice ? (
+            <>
+              {formatMoney(variant.final_price_cents, currency)}
+              {variant.final_price_cents !== variant.price_cents ? (
+                <span className="line-through">
+                  {" "}
+                  {formatMoney(variant.price_cents, currency)}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            "Precio general"
+          )}
+          {variant.stock !== null ? (
+            <>
+              {" · "}
+              {variant.stock > 0
+                ? variant.stock_unit
+                  ? `${variant.stock} ${variant.stock_unit}`
+                  : `${variant.stock} en stock`
+                : "Agotado"}
+            </>
+          ) : null}
+        </p>
+        {variant.sku?.trim() ? (
+          <Badge variant="secondary" className="mt-1 max-w-full">
+            <span className="truncate">Código propio: {variant.sku.trim()}</span>
+          </Badge>
+        ) : null}
+      </div>
+
+      <Badge
+        className="hidden shrink-0 md:inline-flex"
+        variant={variant.active ? "default" : "secondary"}
+      >
+        {variant.active ? "Activa" : "Inactiva"}
+      </Badge>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        className="h-11 w-11 shrink-0 text-muted-foreground transition-transform active:scale-[0.98] md:hidden"
+        aria-label={actionLabel}
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+        disabled={busy}
+        onClick={() => setMenuOpen(true)}
+      >
+        <EllipsisVertical className="size-5" strokeWidth={1.75} aria-hidden="true" />
+      </Button>
+
+      <Drawer open={menuOpen} onOpenChange={setMenuOpen}>
+        <DrawerContent className="md:mx-auto md:max-w-md">
+          <DrawerHeader>
+            <DrawerTitle className="line-clamp-1 text-left">{label}</DrawerTitle>
+            <DrawerDescription>{itemName}: acciones</DrawerDescription>
+          </DrawerHeader>
+          <div className="flex flex-col gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-12 w-full justify-start gap-3 text-base hover:bg-muted hover:text-foreground"
+              aria-label={`Editar ${label}`}
+              disabled={busy}
+              onClick={handleEdit}
+            >
+              <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              Editar
+            </Button>
+            <Separator className="my-1" />
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-12 w-full justify-start gap-3 text-base text-destructive"
+              aria-label={`Eliminar ${label}`}
+              disabled={busy}
+              onClick={handleDelete}
+            >
+              <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              Eliminar
+            </Button>
+          </div>
+        </DrawerContent>
+      </Drawer>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="hidden size-10 shrink-0 text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground md:inline-flex"
+              aria-label={actionLabel}
+              disabled={busy}
+            />
+          }
+        >
+          <EllipsisVertical className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem
+            className="h-10 gap-2"
+            aria-label={`Editar ${label}`}
+            disabled={busy}
+            onClick={onEdit}
+          >
+            <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            Editar
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            className="h-10 gap-2"
+            aria-label={`Eliminar ${label}`}
+            disabled={busy}
+            onClick={onDelete}
+          >
+            <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            Eliminar
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </li>
+  );
+}
+
+function AttributeForm({
   initial,
-  variantNumber,
+  itemNumber,
+  itemName,
+  idPrefix,
   currency,
   basePrice,
   busy,
@@ -307,7 +493,9 @@ function VariantForm({
   onSave,
 }: {
   initial: VariantInput;
-  variantNumber: number;
+  itemNumber: number;
+  itemName: string;
+  idPrefix: string;
   currency: string;
   basePrice: string;
   busy: boolean;
@@ -316,21 +504,22 @@ function VariantForm({
   onSave: (input: VariantInput) => void;
 }) {
   const [form, setForm] = useState<VariantInput>(initial);
-  const [showPrice, setShowPrice] = useState(initial.variantId !== null);
+  const [showPrice, setShowPrice] = useState(
+    initial.variantId !== null ? initial.hasCustomPrice : false,
+  );
   const [showDiscount, setShowDiscount] = useState(initial.discountType !== "none");
   const [showSku, setShowSku] = useState(Boolean(initial.sku && initial.sku.trim() !== ""));
 
   useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initial));
 
-  // Solo usamos el primer par de atributos (tipo + valor) para esta variante.
   const pair: AttributePair = form.attributes[0] ?? {
     name: "",
     value: "",
     type: undefined,
   };
   const customAttributes = pair.type === "libre";
+  const fieldId = (suffix: string) => `${idPrefix}-${suffix}`;
 
-  // Stock: se valida mientras se escribe, antes de enviar.
   let stockError: string | null = null;
   try {
     stockToStorage(form.stock, form.madeToOrder);
@@ -338,7 +527,6 @@ function VariantForm({
     stockError = (err as Error).message;
   }
 
-  // Precio con descuento calculado en vivo para la vista previa.
   const priceCents = parseAmountToCents(form.price);
   let discountedPriceCents: number | null = null;
   if (showDiscount && priceCents !== null && priceCents > 0) {
@@ -429,7 +617,8 @@ function VariantForm({
       className="space-y-4 rounded-xl border border-border p-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const next = { ...form };
+        const hasCustomPrice = showPrice || showDiscount;
+        const next: VariantInput = { ...form, hasCustomPrice };
         if (
           pair.type === "tamano" &&
           !Object.values(next.attributes[0]?.dimensions ?? {}).some((value) => value.trim())
@@ -448,21 +637,39 @@ function VariantForm({
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-semibold text-muted-foreground">
-          Variante {variantNumber}
+          {itemName} {itemNumber}
         </p>
         <div className="flex items-center gap-2">
           <Switch
-            id="variant-active"
+            id={fieldId("active")}
             checked={form.active}
             disabled={busy}
             onCheckedChange={(checked) => setForm({ ...form, active: checked })}
           />
-          <Label htmlFor="variant-active">
+          <Label htmlFor={fieldId("active")}>
             {form.active ? "Activa" : "Inactiva"}
           </Label>
         </div>
       </div>
-      {/* Tipo y Valor de la variante */}
+
+      <div className="space-y-2">
+        <Label htmlFor={fieldId("role")}>Clasificación</Label>
+        <select
+          id={fieldId("role")}
+          value={form.attributeRole}
+          onChange={(event) =>
+            setForm({
+              ...form,
+              attributeRole: toAttributeRole(event.target.value),
+            })
+          }
+          className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
+        >
+          <option value="base">Atributo base</option>
+          <option value="variant">Variante</option>
+        </select>
+      </div>
+
       <div className="space-y-2">
         <div
           className={
@@ -470,13 +677,13 @@ function VariantForm({
               ? "grid grid-cols-1 gap-3 sm:grid-cols-3"
               : pair.type === "tamano"
                 ? "grid grid-cols-1 gap-3"
-                : "grid grid-cols-2 gap-3"
+                : "grid grid-cols-1 gap-3 sm:grid-cols-2"
           }
         >
           <div className="space-y-2">
-            <Label htmlFor="variant-type">Tipo</Label>
+            <Label htmlFor={fieldId("type")}>Tipo</Label>
             <select
-              id="variant-type"
+              id={fieldId("type")}
               value={pair.type ?? ""}
               onChange={(event) => {
                 if (!event.target.value) return;
@@ -484,7 +691,7 @@ function VariantForm({
                   setType(event.target.value as AttributeTypeKey);
                 }
               }}
-              className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+              className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
             >
               <option value="" disabled>
                 Seleccionar Tipo
@@ -499,9 +706,10 @@ function VariantForm({
           {customAttributes ? (
             <>
               <div className="space-y-2">
-                <Label htmlFor="variant-custom-type">Nombre del tipo</Label>
+                <Label htmlFor={fieldId("custom-type")}>Nombre del tipo</Label>
                 <Input
-                  id="variant-custom-type"
+                  id={fieldId("custom-type")}
+                  className="h-11 md:h-10"
                   value={pair.name}
                   onChange={(e) =>
                     setForm((current) => ({
@@ -512,9 +720,10 @@ function VariantForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="variant-value">Valor</Label>
+                <Label htmlFor={fieldId("value")}>Valor</Label>
                 <Input
-                  id="variant-value"
+                  id={fieldId("value")}
+                  className="h-11 md:h-10"
                   value={pair.value}
                   onChange={(e) => setValue(e.target.value)}
                 />
@@ -522,26 +731,24 @@ function VariantForm({
             </>
           ) : pair.type === undefined ? (
             <div className="space-y-2">
-              <Label htmlFor="variant-value">Valor</Label>
+              <Label htmlFor={fieldId("value")}>Valor</Label>
               <select
-                id="variant-value"
+                id={fieldId("value")}
                 value=""
                 disabled
-                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-muted-foreground"
+                className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-muted-foreground md:h-10"
               >
-                <option value="">
-                  Seleccionar Valor
-                </option>
+                <option value="">Seleccionar Valor</option>
               </select>
             </div>
           ) : pair.type === "color" ? (
             <div className="space-y-2">
-              <Label htmlFor="variant-value">Valor</Label>
+              <Label htmlFor={fieldId("value")}>Valor</Label>
               <select
-                id="variant-value"
+                id={fieldId("value")}
                 value={pair.value}
                 onChange={(event) => setValue(event.target.value)}
-                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
               >
                 <option value="" disabled>
                   Seleccionar color
@@ -556,26 +763,27 @@ function VariantForm({
           ) : pair.type === "peso" ? (
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,auto)] gap-2">
               <div className="space-y-2">
-                <Label htmlFor="variant-value">Valor</Label>
+                <Label htmlFor={fieldId("value")}>Valor</Label>
                 <Input
-                  id="variant-value"
+                  id={fieldId("value")}
                   type="number"
                   inputMode="decimal"
                   min="0.001"
                   step="any"
                   required
                   placeholder="0.5"
+                  className="h-11 md:h-10"
                   value={pair.value}
                   onChange={(e) => setValue(e.target.value)}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="variant-weight-unit">Unidad</Label>
+                <Label htmlFor={fieldId("weight-unit")}>Unidad</Label>
                 <select
-                  id="variant-weight-unit"
+                  id={fieldId("weight-unit")}
                   value={pair.unit ?? "kg"}
                   onChange={(event) => setUnit(event.target.value)}
-                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
                 >
                   {WEIGHT_UNITS.map((unit) => (
                     <option key={unit} value={unit}>
@@ -587,12 +795,12 @@ function VariantForm({
             </div>
           ) : pair.type === "tamano" ? null : (
             <div className="space-y-2">
-              <Label htmlFor="variant-value">Valor</Label>
+              <Label htmlFor={fieldId("value")}>Valor</Label>
               <select
-                id="variant-value"
+                id={fieldId("value")}
                 value={pair.value}
                 onChange={(event) => setValue(event.target.value)}
-                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
               >
                 <option value="" disabled>
                   Seleccionar valor
@@ -611,30 +819,27 @@ function VariantForm({
             <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-4">
               {SIZE_DIMENSION_FIELDS.map((dimension) => (
                 <div key={dimension.key} className="space-y-2">
-                  <Label htmlFor={`variant-${dimension.key}`}>
-                    {dimension.label}
-                  </Label>
+                  <Label htmlFor={fieldId(dimension.key)}>{dimension.label}</Label>
                   <Input
-                    id={`variant-${dimension.key}`}
+                    id={fieldId(dimension.key)}
                     type="number"
                     inputMode="decimal"
                     min="0.001"
                     step="any"
                     placeholder="0"
+                    className="h-11 md:h-10"
                     value={pair.dimensions?.[dimension.key] ?? ""}
-                    onChange={(e) =>
-                      setDimension(dimension.key, e.target.value)
-                    }
+                    onChange={(e) => setDimension(dimension.key, e.target.value)}
                   />
                 </div>
               ))}
               <div className="space-y-2">
-                <Label htmlFor="variant-size-unit">Unidad</Label>
+                <Label htmlFor={fieldId("size-unit")}>Unidad</Label>
                 <select
-                  id="variant-size-unit"
+                  id={fieldId("size-unit")}
                   value={pair.unit ?? "cm"}
                   onChange={(event) => setUnit(event.target.value)}
-                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
                 >
                   {SIZE_UNITS.map((unit) => (
                     <option key={unit} value={unit}>
@@ -653,46 +858,46 @@ function VariantForm({
 
       <div className="space-y-6 rounded-lg border border-border bg-white p-3">
         <p className="text-sm font-semibold">Opcionales</p>
-        {/* Precio toggle */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Switch
-              id="variant-show-price"
+              id={fieldId("show-price")}
               className="data-unchecked:border-transparent"
               checked={showPrice}
               disabled={pricingMode === "REQUEST_ALL"}
               onCheckedChange={setShowPrice}
             />
-            <Label htmlFor="variant-show-price">Precio específico</Label>
+            <Label htmlFor={fieldId("show-price")}>Precio específico</Label>
           </div>
           {showPrice ? (
             <div className="space-y-2">
-              <Label htmlFor="variant-price" className="sr-only">
+              <Label htmlFor={fieldId("price")} className="sr-only">
                 Precio específico
               </Label>
               <Input
-                id="variant-price"
+                id={fieldId("price")}
                 type="number"
                 step="any"
                 inputMode="decimal"
                 placeholder={basePrice || "450.50"}
+                className="h-11 md:h-10"
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
                 disabled={pricingMode === "REQUEST_ALL"}
-                className={pricingMode === "REQUEST_ALL" ? "opacity-50 cursor-not-allowed bg-muted" : ""}
               />
               {pricingMode === "REQUEST_ALL" ? (
-                <p className="text-xs text-muted-foreground">Precio bloqueado por la configuración global de la tienda.</p>
+                <p className="text-xs text-muted-foreground">
+                  Precio bloqueado por la configuración global de la tienda.
+                </p>
               ) : null}
             </div>
           ) : null}
         </div>
 
-        {/* Descuento toggle */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Switch
-              id="variant-show-discount"
+              id={fieldId("show-discount")}
               className="data-unchecked:border-transparent"
               checked={showDiscount}
               onCheckedChange={(checked) => {
@@ -708,33 +913,38 @@ function VariantForm({
                 }));
               }}
             />
-            <Label htmlFor="variant-show-discount">Descuento</Label>
+            <Label htmlFor={fieldId("show-discount")}>Descuento</Label>
           </div>
           {showDiscount ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="variant-discount-type">Tipo</Label>
+                <Label htmlFor={fieldId("discount-type")}>Tipo</Label>
                 <select
-                  id="variant-discount-type"
+                  id={fieldId("discount-type")}
                   value={form.discountType}
                   onChange={(e) =>
-                    setForm({ ...form, discountType: e.target.value as DiscountType, discountValue: "" })
+                    setForm({
+                      ...form,
+                      discountType: e.target.value as DiscountType,
+                      discountValue: "",
+                    })
                   }
-                  className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                  className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
                 >
                   <option value="percent">Porcentaje (%)</option>
                   <option value="fixed">Fijo</option>
                 </select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="variant-discount-value">
+                <Label htmlFor={fieldId("discount-value")}>
                   {form.discountType === "percent" ? "Porcentaje" : "Monto"}
                 </Label>
                 <Input
-                  id="variant-discount-value"
+                  id={fieldId("discount-value")}
                   type="number"
                   step="any"
                   inputMode="decimal"
+                  className="h-11 md:h-10"
                   placeholder={form.discountType === "percent" ? "10" : "50.00"}
                   value={form.discountValue}
                   onChange={(e) => setForm({ ...form, discountValue: e.target.value })}
@@ -744,57 +954,71 @@ function VariantForm({
           ) : null}
           {showDiscount && discountedPriceCents !== null && priceCents !== null ? (
             <div className="rounded-md border border-primary-200 bg-primary-50 px-3 py-2 text-sm text-primary-800">
-              <span className="line-through text-muted-foreground mr-2">
+              <span className="mr-2 text-muted-foreground line-through">
                 {formatMoney(priceCents, currency)}
               </span>
-              <span className="font-semibold">{formatMoney(discountedPriceCents, currency)}</span>
+              <span className="font-semibold">
+                {formatMoney(discountedPriceCents, currency)}
+              </span>
             </div>
           ) : null}
         </div>
 
-        {/* Controla si la variante tiene inventario */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Switch
-              id="variant-inventory-mode"
+              id={fieldId("inventory-mode")}
               className="data-unchecked:border-transparent"
               checked={!form.madeToOrder}
-              onCheckedChange={(checked) => setForm({ ...form, madeToOrder: !checked })}
+              onCheckedChange={(checked) =>
+                setForm({ ...form, madeToOrder: !checked })
+              }
             />
-            <Label htmlFor="variant-inventory-mode">Con Inventario</Label>
+            <Label htmlFor={fieldId("inventory-mode")}>Con Inventario</Label>
           </div>
           {!form.madeToOrder ? (
             <div className="space-y-2">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="variant-stock">Cantidad disponible</Label>
+                  <Label htmlFor={fieldId("stock")}>Cantidad disponible</Label>
                   <Input
-                    id="variant-stock"
+                    id={fieldId("stock")}
                     type="number"
                     step="1"
                     inputMode="numeric"
+                    className="h-11 md:h-10"
                     aria-invalid={stockError !== null}
-                    aria-describedby={stockError ? "variant-stock-error" : undefined}
+                    aria-describedby={stockError ? fieldId("stock-error") : undefined}
                     value={form.stock}
                     onChange={(e) => setForm({ ...form, stock: e.target.value })}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="variant-stock-unit">Nombre de la cantidad (opcional)</Label>
+                  <Label htmlFor={fieldId("stock-unit")}>
+                    Nombre de la cantidad (opcional)
+                  </Label>
                   <Input
-                    id="variant-stock-unit"
+                    id={fieldId("stock-unit")}
                     maxLength={40}
+                    className="h-11 md:h-10"
                     value={form.stockUnit}
                     onChange={(e) => setForm({ ...form, stockUnit: e.target.value })}
-                    aria-describedby="variant-stock-unit-hint"
+                    aria-describedby={fieldId("stock-unit-hint")}
                   />
-                  <p id="variant-stock-unit-hint" className="text-xs text-muted-foreground">
+                  <p
+                    id={fieldId("stock-unit-hint")}
+                    className="text-xs text-muted-foreground"
+                  >
                     Ej. cajas
                   </p>
                 </div>
               </div>
               {stockError ? (
-                <p id="variant-stock-error" className="text-xs text-destructive" role="alert">
+                <p
+                  id={fieldId("stock-error")}
+                  className="text-xs text-destructive"
+                  role="alert"
+                >
                   {stockError}
                 </p>
               ) : null}
@@ -802,11 +1026,10 @@ function VariantForm({
           ) : null}
         </div>
 
-        {/* Código propio toggle */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Switch
-              id="variant-show-sku"
+              id={fieldId("show-sku")}
               className="data-unchecked:border-transparent"
               checked={showSku}
               onCheckedChange={(checked) => {
@@ -814,12 +1037,13 @@ function VariantForm({
                 if (!checked) setForm((current) => ({ ...current, sku: "" }));
               }}
             />
-            <Label htmlFor="variant-show-sku">Código propio</Label>
+            <Label htmlFor={fieldId("show-sku")}>Código propio</Label>
           </div>
           {showSku ? (
             <div className="space-y-2">
               <Input
-                id="variant-sku"
+                id={fieldId("sku")}
+                className="h-11 md:h-10"
                 value={form.sku}
                 onChange={(e) => setForm({ ...form, sku: e.target.value })}
               />
@@ -829,17 +1053,56 @@ function VariantForm({
             </div>
           ) : null}
         </div>
-
       </div>
 
       <div className="flex gap-2">
-        <Button type="button" variant="outline" className="flex-1" onClick={onCancel} disabled={busy}>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 flex-1"
+          onClick={onCancel}
+          disabled={busy}
+        >
+          <X className="size-4" aria-hidden="true" />
           Cancelar
         </Button>
-        <Button type="submit" className="flex-1" disabled={busy || stockError !== null}>
-          {busy ? "Guardando…" : "Guardar variante"}
+        <Button
+          type="submit"
+          className="min-h-11 flex-1"
+          disabled={busy || stockError !== null}
+        >
+          <Check className="size-4" aria-hidden="true" />
+          {busy ? "Guardando…" : `Guardar ${itemName.toLowerCase()}`}
         </Button>
       </div>
     </form>
+  );
+}
+
+export function VariantManager(props: ManagerProps) {
+  return (
+    <AttributeManager
+      {...props}
+      role="variant"
+      title="Variantes"
+      description="Opciones adicionales que el cliente puede seleccionar en el catálogo (ej. Color, Talla) y que opcionalmente tienen precio diferenciado."
+      addLabel="Agregar variante"
+      emptyLabel="Aún no hay variantes seleccionables."
+      itemName="Variante"
+    />
+  );
+}
+
+export function BaseAttributesManager(props: ManagerProps) {
+  return (
+    <AttributeManager
+      {...props}
+      role="base"
+      title="Atributos base"
+      description="Características iniciales del producto. Pueden heredar el precio general o definir precio, descuento, inventario y código inicial."
+      addLabel="Agregar atributo base"
+      emptyLabel="Aún no hay atributos base."
+      itemName="Atributo base"
+    />
   );
 }
