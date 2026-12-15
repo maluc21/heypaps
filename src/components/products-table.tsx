@@ -39,7 +39,6 @@ import {
   Maximize2,
   Package,
   PackagePlus,
-  Pencil,
   Trash2,
   X,
 } from "lucide-react";
@@ -619,22 +618,6 @@ export function ProductsTable({
                             className="flex items-center justify-center gap-1"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <Button
-                                    render={<Link href={`/products/${p.slug}`} />}
-                                    size="icon"
-                                    variant="outline"
-                                    className="size-9 border-border bg-white text-[#181818]"
-                                    aria-label={`Editar ${p.name}`}
-                                  >
-                                    <Pencil className="size-4" aria-hidden="true" />
-                                  </Button>
-                                }
-                              />
-                              <TooltipContent>Editar</TooltipContent>
-                            </Tooltip>
                             {storeSlug ? (
                               <Tooltip>
                                 <TooltipTrigger
@@ -648,8 +631,8 @@ export function ProductsTable({
                                         />
                                       }
                                       size="icon"
-                                      variant="outline"
-                                      className="size-9 border-border bg-white text-[#181818]"
+                                      variant="ghost"
+                                      className="h-8 w-8 text-muted-foreground/75 transition-colors group-hover:text-muted-foreground hover:bg-muted hover:text-foreground"
                                       aria-label={`Ver ${p.name} en el catálogo público`}
                                     >
                                       <ExternalLink className="size-4" aria-hidden="true" />
@@ -664,8 +647,8 @@ export function ProductsTable({
                                 render={
                                   <Button
                                     size="icon"
-                                    variant="outline"
-                                    className="size-9 border-border bg-white text-[#181818]"
+                                    variant="ghost"
+                                    className="h-8 w-8 text-muted-foreground/75 transition-colors group-hover:text-muted-foreground hover:bg-muted hover:text-foreground"
                                     disabled={duplicatingId !== null}
                                     onClick={() => void duplicate(p.id)}
                                     aria-label={`Duplicar ${p.name}`}
@@ -681,13 +664,13 @@ export function ProductsTable({
                                 render={
                                   <Button
                                     size="icon"
-                                    variant="outline"
-                                    className="size-9 border-border bg-white text-[#181818] hover:border-destructive hover:bg-destructive"
+                                    variant="ghost"
+                                    className="h-8 w-8 text-muted-foreground/75 transition-colors group-hover:text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                     disabled={deleting}
                                     onClick={() => requestDelete(p)}
                                     aria-label={`Eliminar ${p.name} del catálogo`}
                                   >
-                                    <Trash2 className="size-4 group-hover/button:text-white" aria-hidden="true" />
+                                    <Trash2 className="size-4" aria-hidden="true" />
                                   </Button>
                                 }
                               />
