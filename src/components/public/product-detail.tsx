@@ -4,7 +4,8 @@
  * Ficha de producto: galería, selector de variantes y CTA de WhatsApp.
  *
  * Reglas de precio (plan §4.4): si todas las variantes activas cuestan lo
- * mismo, se muestra el precio simple; si difieren, "desde $X" (el mínimo).
+ * mismo, se muestra el precio simple; si difieren, "desde $X" (el mínimo)
+ * hasta que el comprador elige una variante, y entonces su precio exacto.
  * El botón queda deshabilitado cuando la variante elegida está agotada.
  */
 
@@ -17,7 +18,11 @@ import { formatMoney } from "@/lib/utils";
 import { buildProductMessage } from "@/lib/whatsapp";
 import { WhatsAppButton } from "@/components/public/whatsapp-button";
 import { COLOR_HEX } from "@/lib/colors";
-import { findAvailableVariant, isVariantSoldOut } from "@/lib/public-variants";
+import {
+  findAvailableVariant,
+  isVariantSoldOut,
+  priceRange,
+} from "@/lib/public-variants";
 import type { PublicProduct, PublicVariant } from "@/lib/catalog";
 
 // El visor usa el Dialog de shadcn/Base UI: se carga solo al abrir para no
@@ -86,9 +91,14 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
     [variants, selectedId],
   );
 
-  // "desde $X" solo si las variantes activas difieren en precio (plan §4.4).
+  // "desde $X" solo si las variantes activas difieren en precio (plan §4.4);
+  // al elegir una variante se muestra su precio exacto.
+  const [userPickedVariant, setUserPickedVariant] = useState(false);
   const priceFrom = product.price_from;
   const selectedPrice = selected ? selected.final_price_cents : priceFrom;
+  const range = priceRange(variants);
+  const showFrom = range.isRange && !userPickedVariant;
+  const headlinePrice = showFrom ? range.min : selectedPrice;
 
   const gallery = product.images;
   const [activeImage, setActiveImage] = useState(0);
@@ -306,9 +316,10 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
           <h1 className="text-xl font-semibold leading-tight md:text-2xl">{product.name}</h1>
 
           <div className="flex flex-wrap items-center gap-2">
-            {canShowPrice && selectedPrice !== null ? (
+            {canShowPrice && headlinePrice !== null ? (
               <p className="text-2xl font-bold tracking-tight">
-                {formatMoney(selectedPrice, store.currency)}
+                {showFrom ? "desde " : ""}
+                {formatMoney(headlinePrice, store.currency)}
               </p>
             ) : !canShowPrice ? (
               store.whatsapp && !paused ? (
@@ -369,7 +380,11 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                             <button
                               key={value}
                               type="button"
-                              onClick={() => candidate && setSelectedId(candidate.id)}
+                              onClick={() => {
+                                if (!candidate) return;
+                                setUserPickedVariant(true);
+                                setSelectedId(candidate.id);
+                              }}
                               disabled={!candidate}
                               aria-pressed={isSelected}
                               className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-colors ${

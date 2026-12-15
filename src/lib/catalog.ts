@@ -11,6 +11,7 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { priceRange } from "@/lib/public-variants";
 import { formatMoney } from "@/lib/utils";
 
 export type PublicStore = {
@@ -238,11 +239,15 @@ export async function getOgProduct(
 
   const product = data.product;
   const priceFrom = product.price_from;
+  const { isRange } = priceRange(product.variants);
 
   return {
     storeName: data.store.name,
     productName: product.name,
-    price: priceFrom === null ? null : formatMoney(priceFrom, data.store.currency),
+    price:
+      priceFrom === null
+        ? null
+        : `${isRange ? "Desde " : ""}${formatMoney(priceFrom, data.store.currency)}`,
     currency: data.store.currency,
     imageUrl: product.images[0]
       ? `${appUrl.replace(/\/+$/, "")}/${product.images[0]}`
