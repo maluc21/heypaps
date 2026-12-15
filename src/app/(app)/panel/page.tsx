@@ -57,22 +57,34 @@ export default async function PanelPage() {
     );
   }
 
-  const [{ count: productCount }, { data: storage }] = await Promise.all([
-    supabase
-      .from("products")
-      .select("id", { count: "exact", head: true })
-      .eq("store_id", store.id)
-      .is("deleted_at", null),
-    supabase
-      .from("store_storage")
-      .select("bytes_used")
-      .eq("store_id", store.id)
-      .maybeSingle(),
-  ]);
+  const [{ count: productCount }, { data: storage }, { data: productImages }] =
+    await Promise.all([
+      supabase
+        .from("products")
+        .select("id", { count: "exact", head: true })
+        .eq("store_id", store.id)
+        .is("deleted_at", null),
+      supabase
+        .from("store_storage")
+        .select("bytes_used")
+        .eq("store_id", store.id)
+        .maybeSingle(),
+      supabase
+        .from("products")
+        .select("images")
+        .eq("store_id", store.id)
+        .is("deleted_at", null),
+    ]);
 
   const plan = await getPlanLimits(store.plan_code);
   const used = Number(storage?.bytes_used ?? 0);
+  const imagesUsed = (productImages ?? []).reduce(
+    (total, product) => total + (product.images?.length ?? 0),
+    0,
+  );
+  const imagesAllowed = plan.max_images_per_product * plan.max_products;
   const productUsage = getUsagePercent(productCount ?? 0, plan.max_products);
+  const imagesUsage = getUsagePercent(imagesUsed, imagesAllowed);
   const storageUsage = getUsagePercent(used, plan.max_storage_bytes);
   const isPublished = store.status === "published";
 
@@ -124,6 +136,13 @@ export default async function PanelPage() {
                 <UsageProgress value={productUsage} label="Uso de productos" />
                 <span className="whitespace-nowrap text-right text-xs tabular-nums">
                   {productCount ?? 0} de {plan.max_products}
+                </span>
+              </div>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+                <span className="truncate text-muted-foreground">Imágenes</span>
+                <UsageProgress value={imagesUsage} label="Uso de imágenes" />
+                <span className="whitespace-nowrap text-right text-xs tabular-nums">
+                  {imagesUsed} de {imagesAllowed}
                 </span>
               </div>
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
