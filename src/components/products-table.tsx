@@ -18,7 +18,31 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Copy, ExternalLink, Maximize2, Package, PackagePlus, Trash2 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  EyeOff,
+  Maximize2,
+  Package,
+  PackagePlus,
+  Pencil,
+  Trash2,
+  X,
+} from "lucide-react";
 import { ProductStatusBadge } from "@/components/product-status-badge";
 import { useDuplicateProduct } from "@/components/use-duplicate-product";
 import { ProductLightbox } from "@/components/public/product-lightbox";
@@ -151,6 +175,55 @@ export function ProductsTable({
     [tags],
   );
 
+  const statusItems = useMemo(
+    () => [
+      { value: "all", label: "Todos los estados" },
+      { value: "visible", label: "Visibles" },
+      { value: "hidden", label: "Ocultos" },
+      { value: "paused", label: "Pausados" },
+    ],
+    [],
+  );
+  const categoryItems = useMemo(
+    () => [
+      { value: "all", label: "Todas las categorías" },
+      ...categories.map((c) => ({ value: c.id, label: c.name })),
+    ],
+    [categories],
+  );
+  const tagItems = useMemo(
+    () => [
+      { value: "all", label: "Todas las etiquetas" },
+      ...tags.map((t) => ({
+        value: t.id,
+        label: (
+          <span className="inline-flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full bg-[#181818]/20"
+              style={t.color ? { backgroundColor: t.color } : undefined}
+            />
+            {t.name}
+          </span>
+        ),
+      })),
+    ],
+    [tags],
+  );
+
+  const hasActiveFilters =
+    query.trim() !== "" ||
+    categoryId !== "" ||
+    tagId !== "" ||
+    status !== "all";
+
+  const clearFilters = () => {
+    setQuery("");
+    setCategoryId("");
+    setTagId("");
+    setStatus("all");
+  };
+
   const handleBulk = async (action: string) => {
     const ids = Array.from(selected);
     if (ids.length === 0) {
@@ -237,6 +310,7 @@ export function ProductsTable({
   };
 
   return (
+    <TooltipProvider>
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <h2 className="text-lg font-semibold">Productos</h2>
@@ -274,45 +348,84 @@ export function ProductsTable({
                 placeholder="Buscar por nombre o descripción…"
                 aria-label="Buscar productos"
               />
-              <select
-                aria-label="Filtrar por categoría"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="h-11 min-w-[140px] flex-1 basis-36 rounded-lg border border-input bg-white px-2.5 text-sm"
+              <Select
+                items={categoryItems}
+                value={categoryId || "all"}
+                onValueChange={(value) =>
+                  setCategoryId(!value || value === "all" ? "" : value)
+                }
               >
-                <option value="">Todas las categorías</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label="Filtrar por categoría"
+                  className="h-11 min-w-[140px] flex-1 basis-36 bg-white text-sm lg:h-11"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {categoryItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-              <select
-                aria-label="Filtrar por etiqueta"
-                value={tagId}
-                onChange={(e) => setTagId(e.target.value)}
-                className="h-11 min-w-[140px] flex-1 basis-36 rounded-lg border border-input bg-white px-2.5 text-sm"
+              <Select
+                items={tagItems}
+                value={tagId || "all"}
+                onValueChange={(value) =>
+                  setTagId(!value || value === "all" ? "" : value)
+                }
               >
-                <option value="">Todas las etiquetas</option>
-                {tags.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label="Filtrar por etiqueta"
+                  className="h-11 min-w-[140px] flex-1 basis-36 bg-white text-sm lg:h-11"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {tagItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-              <select
-                aria-label="Filtrar por estado"
+              <Select
+                items={statusItems}
                 value={status}
-                onChange={(e) => setStatus(e.target.value as StatusFilter)}
-                className="h-11 min-w-[140px] flex-1 basis-36 rounded-lg border border-input bg-white px-2.5 text-sm"
+                onValueChange={(value) =>
+                  setStatus((value ?? "all") as StatusFilter)
+                }
               >
-                <option value="all">Todos los estados</option>
-                <option value="visible">Visibles</option>
-                <option value="hidden">Ocultos</option>
-                <option value="paused">Pausados</option>
-              </select>
+                <SelectTrigger
+                  aria-label="Filtrar por estado"
+                  className="h-11 min-w-[140px] flex-1 basis-36 bg-white text-sm lg:h-11"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {statusItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="h-11 shrink-0 gap-1.5 px-3 lg:h-11"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                  Limpiar
+                </Button>
+              ) : null}
 
               <Button
                 render={<Link href="/products/nuevo" />}
@@ -332,18 +445,36 @@ export function ProductsTable({
             <>
             {selected.size > 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/50 p-3">
-              <span className="text-sm font-medium">
-                {selected.size} producto(s) seleccionado(s)
-              </span>
+              <div className="flex items-center gap-1">
+                <span className="text-sm font-medium">
+                  {selected.size === 1
+                    ? "1 producto seleccionado"
+                    : `${selected.size} productos seleccionados`}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelected(new Set())}
+                  className="h-8 gap-1 px-2 text-muted-foreground"
+                  aria-label="Deseleccionar todos"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                  Deseleccionar
+                </Button>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => handleBulk("activate")} size="sm">
-                  Activar
-                </Button>
-                <Button onClick={() => handleBulk("deactivate")} variant="outline" size="sm">
-                  Desactivar
+                  <Check className="size-4" aria-hidden="true" />
+                  Disponible
                 </Button>
                 <Button onClick={() => handleBulk("pause")} variant="outline" size="sm">
-                  Pausar
+                  <EyeOff className="size-4" aria-hidden="true" />
+                  Agotado
+                </Button>
+                <Button onClick={() => handleBulk("deactivate")} variant="outline" size="sm">
+                  <EyeOff className="size-4" aria-hidden="true" />
+                  Ocultar
                 </Button>
                 <Button
                   onClick={() => setBulkDeleteOpen(true)}
@@ -375,8 +506,8 @@ export function ProductsTable({
                     <th className="p-3 text-left align-middle">Producto</th>
                     <th className="p-3 text-left align-middle">Categoría</th>
                     <th className="p-3 text-left align-middle">Etiqueta</th>
-                    <th className="p-3 text-right align-middle">Precio</th>
-                    <th className="p-3 text-left align-middle">Estado</th>
+                    <th className="p-3 pr-6 text-right align-middle">Precio</th>
+                    <th className="p-3 pl-5 text-left align-middle">Estado</th>
                     <th className="p-3 text-center align-middle">Acciones</th>
                   </tr>
                 </thead>
@@ -387,9 +518,10 @@ export function ProductsTable({
                     return (
                       <tr
                         key={p.id}
-                        className="group border-b bg-white align-middle transition-colors last:border-b-0 hover:bg-[#f9f9f9]"
+                        onClick={() => router.push(`/products/${p.slug}`)}
+                        className="group cursor-pointer border-b bg-white align-middle transition-colors last:border-b-0 hover:bg-muted/50"
                       >
-                        <td className="p-3">
+                        <td className="p-3" onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
                             checked={selected.has(p.id)}
@@ -403,7 +535,10 @@ export function ProductsTable({
                             {image ? (
                               <button
                                 type="button"
-                                onClick={() => openGallery(p)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openGallery(p);
+                                }}
                                 aria-label={`Ver foto de ${p.name} en tamaño completo`}
                                 title="Ver foto completa"
                                 className="group/thumb relative grid size-12 shrink-0 cursor-zoom-in place-items-center overflow-hidden rounded-lg border border-border/60 bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -435,7 +570,7 @@ export function ProductsTable({
                             <div className="min-w-0">
                               <Link
                                 href={`/products/${p.slug}`}
-                                className="text-base font-semibold text-foreground underline-offset-4 transition-colors group-hover:text-primary group-hover:underline"
+                                className="block line-clamp-1 text-base font-semibold text-foreground underline-offset-4 transition-colors group-hover:underline decoration-muted-foreground/50"
                               >
                                 {p.name}
                               </Link>
@@ -473,54 +608,91 @@ export function ProductsTable({
                             "—"
                           )}
                         </td>
-                        <td className="p-3 text-right">
+                        <td className="p-3 pr-6 text-right tabular-nums whitespace-nowrap">
                           {priceFrom(p) == null ? "—" : formatMoney(priceFrom(p)!, currency)}
                         </td>
-                        <td className="p-3">
+                        <td className="p-3 pl-5">
                           <ProductStatusBadge product={p} />
                         </td>
                         <td className="p-3 text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            {storeSlug ? (
-                              <Button
+                          <div
+                            className="flex items-center justify-center gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <Tooltip>
+                              <TooltipTrigger
                                 render={
-                                  <Link
-                                    href={`/cat/${storeSlug}/${p.slug}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  />
+                                  <Button
+                                    render={<Link href={`/products/${p.slug}`} />}
+                                    size="icon"
+                                    variant="outline"
+                                    className="size-9 border-border bg-white text-[#181818]"
+                                    aria-label={`Editar ${p.name}`}
+                                  >
+                                    <Pencil className="size-4" aria-hidden="true" />
+                                  </Button>
                                 }
-                                size="icon"
-                                variant="outline"
-                                className="size-9 border-border bg-white text-[#181818]"
-                                aria-label={`Ver ${p.name} en el catálogo público`}
-                                title="Abrir producto público en una pestaña nueva"
-                              >
-                                <ExternalLink className="size-4" aria-hidden="true" />
-                              </Button>
+                              />
+                              <TooltipContent>Editar</TooltipContent>
+                            </Tooltip>
+                            {storeSlug ? (
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <Button
+                                      render={
+                                        <Link
+                                          href={`/cat/${storeSlug}/${p.slug}`}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                        />
+                                      }
+                                      size="icon"
+                                      variant="outline"
+                                      className="size-9 border-border bg-white text-[#181818]"
+                                      aria-label={`Ver ${p.name} en el catálogo público`}
+                                    >
+                                      <ExternalLink className="size-4" aria-hidden="true" />
+                                    </Button>
+                                  }
+                                />
+                                <TooltipContent>Ver en catálogo</TooltipContent>
+                              </Tooltip>
                             ) : null}
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="size-9 border-border bg-white text-[#181818]"
-                              disabled={duplicatingId !== null}
-                              onClick={() => void duplicate(p.id)}
-                              aria-label={`Duplicar ${p.name}`}
-                              title={`Duplicar ${p.name}`}
-                            >
-                              <Copy className="size-4" aria-hidden="true" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="outline"
-                              className="size-9 border-border bg-white text-[#181818] hover:border-destructive hover:bg-destructive"
-                              disabled={deleting}
-                              onClick={() => requestDelete(p)}
-                              aria-label={`Eliminar ${p.name} del catálogo`}
-                              title={`Eliminar ${p.name} del catálogo`}
-                            >
-                              <Trash2 className="size-4 group-hover/button:text-white" aria-hidden="true" />
-                            </Button>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Button
+                                    size="icon"
+                                    variant="outline"
+                                    className="size-9 border-border bg-white text-[#181818]"
+                                    disabled={duplicatingId !== null}
+                                    onClick={() => void duplicate(p.id)}
+                                    aria-label={`Duplicar ${p.name}`}
+                                  >
+                                    <Copy className="size-4" aria-hidden="true" />
+                                  </Button>
+                                }
+                              />
+                              <TooltipContent>Duplicar</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <Button
+                                    size="icon"
+                                    variant="outline"
+                                    className="size-9 border-border bg-white text-[#181818] hover:border-destructive hover:bg-destructive"
+                                    disabled={deleting}
+                                    onClick={() => requestDelete(p)}
+                                    aria-label={`Eliminar ${p.name} del catálogo`}
+                                  >
+                                    <Trash2 className="size-4 group-hover/button:text-white" aria-hidden="true" />
+                                  </Button>
+                                }
+                              />
+                              <TooltipContent>Eliminar</TooltipContent>
+                            </Tooltip>
                           </div>
                         </td>
                       </tr>
@@ -623,5 +795,6 @@ export function ProductsTable({
         </DialogContent>
       </Dialog>
     </div>
+    </TooltipProvider>
   );
 }
