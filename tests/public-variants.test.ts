@@ -3,6 +3,7 @@ import type { PublicVariant } from "@/lib/catalog";
 import {
   findAvailableVariant,
   isVariantSoldOut,
+  pickInitialVariant,
   priceRange,
 } from "@/lib/public-variants";
 
@@ -73,6 +74,65 @@ describe("public product variants", () => {
     expect(
       findAvailableVariant([madeToOrder], redMedium, "Color", "Azul")?.id,
     ).toBe("blue-medium-order");
+  });
+});
+
+describe("pickInitialVariant", () => {
+  const make = (
+    id: string,
+    price: number | null,
+    options: { active?: boolean; stock?: number | null; position?: number } = {},
+  ): PublicVariant => ({
+    ...variant(id, {}, options.stock ?? null),
+    active: options.active ?? true,
+    position: options.position ?? 0,
+    price_cents: price ?? 0,
+    final_price_cents: price,
+  });
+
+  it("sin variantes no elige nada", () => {
+    expect(pickInitialVariant([])).toBeNull();
+  });
+
+  it("elige la más barata disponible aunque no sea la primera", () => {
+    const initial = pickInitialVariant([
+      make("base", 1250, { position: 0 }),
+      make("barata", 300, { position: 1 }),
+      make("media", 700, { position: 2 }),
+    ]);
+    expect(initial?.id).toBe("barata");
+  });
+
+  it("desempata por posición", () => {
+    const initial = pickInitialVariant([
+      make("b", 300, { position: 2 }),
+      make("a", 300, { position: 1 }),
+    ]);
+    expect(initial?.id).toBe("a");
+  });
+
+  it("excluye agotadas aunque sean más baratas", () => {
+    const initial = pickInitialVariant([
+      make("agotada", 100, { stock: 0 }),
+      make("disponible", 300, { stock: 2 }),
+    ]);
+    expect(initial?.id).toBe("disponible");
+  });
+
+  it("sin precios visibles elige la primera disponible", () => {
+    const initial = pickInitialVariant([
+      make("oculta", null, { position: 0 }),
+      make("otra", null, { position: 1 }),
+    ]);
+    expect(initial?.id).toBe("oculta");
+  });
+
+  it("si todas están agotadas devuelve la primera para mostrar Agotado", () => {
+    const initial = pickInitialVariant([
+      make("primera", 100, { stock: 0 }),
+      make("segunda", 200, { stock: 0 }),
+    ]);
+    expect(initial?.id).toBe("primera");
   });
 });
 

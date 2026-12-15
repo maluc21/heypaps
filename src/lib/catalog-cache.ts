@@ -42,6 +42,7 @@ export async function invalidateProductCatalogs(
 
     stores.add(store.slug);
     updateTag(`product:${store.slug}:${row.slug}`);
+    updateTag(`og:product:${store.slug}:${row.slug}`);
     await deleteCache(`product-published:${store.slug}:${row.slug}`);
   }
 
@@ -68,6 +69,7 @@ export async function invalidateStoreCatalog(
     .maybeSingle();
   if (store?.slug) {
     updateTag(`catalog:${store.slug}`);
+    updateTag(`og:store:${store.slug}`);
     await deleteCache(`store-published:${store.slug}`);
   }
 }

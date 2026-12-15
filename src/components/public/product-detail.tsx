@@ -21,6 +21,7 @@ import { COLOR_HEX } from "@/lib/colors";
 import {
   findAvailableVariant,
   isVariantSoldOut,
+  pickInitialVariant,
   priceRange,
 } from "@/lib/public-variants";
 import type { PublicProduct, PublicVariant } from "@/lib/catalog";
@@ -32,7 +33,17 @@ const ProductLightbox = dynamic(
     import("@/components/public/product-lightbox").then(
       (mod) => mod.ProductLightbox,
     ),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        className="fixed inset-0 z-50 grid place-items-center bg-black/90 text-sm text-white"
+      >
+        Abriendo imagen…
+      </div>
+    ),
+  },
 );
 
 const preloadLightbox = () => {
@@ -83,7 +94,7 @@ type Props = {
 export function ProductDetail({ store, storeId, product, productUrl }: Props) {
   const variants = product.variants;
   const [selectedId, setSelectedId] = useState<string | null>(
-    () => variants.find((variant) => !isVariantSoldOut(variant))?.id ?? variants[0]?.id ?? null,
+    () => pickInitialVariant(variants)?.id ?? null,
   );
 
   const selected = useMemo(
@@ -150,19 +161,29 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
 
   const names = attributeNames(variants);
 
-  const message = buildProductMessage({
-    storeName: store.name,
-    productName: product.name,
-    variantAttributes: selected?.attributes ?? null,
-    price: selectedPrice !== null ? formatMoney(selectedPrice, store.currency) : null,
-    productUrl,
-  });
-
-  const soldOut = selected ? isVariantSoldOut(selected) : false;
   const pricingMode = store.pricing_mode ?? "SHOW_ALL";
   const canShowPrice =
     pricingMode === "SHOW_ALL" ||
     (pricingMode === "CUSTOM" && (product.show_price ?? true));
+  // Mientras no se elige variante y el titular muestra "desde X", el mensaje
+  // usa el mismo "desde X" y omite atributos: así WhatsApp nunca comunica un
+  // precio distinto al que se ve en pantalla (plan §4.4).
+  const messagePrice = !canShowPrice
+    ? null
+    : showFrom && range.min !== null
+      ? `desde ${formatMoney(range.min, store.currency)}`
+      : selectedPrice !== null
+        ? formatMoney(selectedPrice, store.currency)
+        : null;
+  const message = buildProductMessage({
+    storeName: store.name,
+    productName: product.name,
+    variantAttributes: showFrom ? null : (selected?.attributes ?? null),
+    price: messagePrice,
+    productUrl,
+  });
+
+  const soldOut = selected ? isVariantSoldOut(selected) : false;
   // Producto pausado por la tienda: se ve, pero no se puede pedir.
   const paused = product.status === "Pausado";
   const canOrder = Boolean(store.whatsapp) && !soldOut && !paused;
@@ -387,7 +408,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                               }}
                               disabled={!candidate}
                               aria-pressed={isSelected}
-                              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-colors ${
+                              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1 text-sm font-medium transition-colors ${
                                 isSelected
                                   ? "bg-foreground text-background"
                                   : "bg-muted/60 text-foreground hover:bg-muted"

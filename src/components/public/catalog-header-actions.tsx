@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FaceSlightlySmilingPlus, X } from "lucide-react";
 import { SocialIcon, type SocialPlatform } from "@/components/social-icons";
 import { ShareButton } from "@/components/public/share-button";
+import { SOCIAL_LABELS } from "@/lib/social-links";
 
 type SocialLink = { platform: SocialPlatform; href: string };
 
@@ -108,7 +109,7 @@ export function CatalogHeaderActions({ socialLinks, storeName }: Props) {
                     >
                       <SocialIcon platform={platform} className="size-7 shrink-0" />
                       <span className="min-w-0 truncate">
-                        {platform.charAt(0).toUpperCase() + platform.slice(1)}
+                        {SOCIAL_LABELS[platform] ?? platform}
                       </span>
                     </a>
                   </li>

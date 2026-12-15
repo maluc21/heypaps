@@ -62,17 +62,29 @@ const samePrice = product(
 let container: HTMLDivElement;
 let root: Root;
 
-function render(p: PublicProduct) {
+function render(p: PublicProduct, storeOverrides: { whatsapp?: string | null } = {}) {
   act(() => {
     root.render(
       h(ProductDetail, {
-        store: { name: "Tienda", whatsapp: null, currency: "HNL" },
+        store: {
+          name: "Tienda",
+          whatsapp: storeOverrides.whatsapp ?? null,
+          currency: "HNL",
+        },
         storeId: "s1",
         product: p,
         productUrl: "https://example.com/camisa",
       }),
     );
   });
+}
+
+function whatsAppMessage(): string {
+  const link = container.querySelector<HTMLAnchorElement>(
+    'a[data-wa-label="Pedir por WhatsApp"]',
+  );
+  expect(link).toBeTruthy();
+  return new URL(link!.href).searchParams.get("text") ?? "";
 }
 
 function clickAttribute(label: string) {
@@ -117,5 +129,37 @@ describe("precio en la ficha pública", () => {
     render(samePrice);
     expect(container.textContent).toContain(formatMoney(1000, "HNL"));
     expect(container.textContent).not.toContain("desde ");
+  });
+
+  it("el mensaje de WhatsApp coincide con el 'desde' inicial y luego usa el precio exacto", () => {
+    render(variable, { whatsapp: "50499999999" });
+    const initial = whatsAppMessage();
+    expect(initial).toContain(`Precio: desde ${formatMoney(1000, "HNL")}`);
+    expect(initial).not.toContain(formatMoney(1500, "HNL"));
+    expect(initial).not.toContain("Variante:");
+
+    clickAttribute("M");
+    const picked = whatsAppMessage();
+    expect(picked).toContain("Variante: Talla M");
+    expect(picked).toContain(`Precio: ${formatMoney(1500, "HNL")}`);
+    expect(picked).not.toContain("desde ");
+  });
+
+  it("selecciona inicialmente la variante más barata disponible y la marca", () => {
+    const reordered = product(
+      [
+        variant("base", {}, 1250),
+        variant("barata", { Peso: "1 kg" }, 300),
+        variant("cara", { Peso: "2 kg" }, 900),
+      ],
+      300,
+    );
+    render(reordered, { whatsapp: "50499999999" });
+    expect(container.textContent).toContain(`desde ${formatMoney(300, "HNL")}`);
+    const barata = [...container.querySelectorAll("button")].find(
+      (el) => el.textContent?.trim() === "1 kg",
+    );
+    expect(barata?.getAttribute("aria-pressed")).toBe("true");
+    expect(whatsAppMessage()).toContain(`Precio: desde ${formatMoney(300, "HNL")}`);
   });
 });

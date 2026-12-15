@@ -24,6 +24,29 @@ export function priceRange(variants: readonly PublicVariant[]): {
   };
 }
 
+/**
+ * Variante inicial de la ficha: la más barata disponible (no agotada y con
+ * precio visible). Así el precio, el estado y el mensaje de WhatsApp parten de
+ * una variante real y coherente. Si ninguna tiene precio visible, la primera
+ * disponible; si todas están agotadas, la primera (la UI mostrará Agotado).
+ */
+export function pickInitialVariant(
+  variants: readonly PublicVariant[],
+): PublicVariant | null {
+  const available = variants.filter((variant) => !isVariantSoldOut(variant));
+  const priced = available.filter(
+    (variant): variant is PublicVariant & { final_price_cents: number } =>
+      variant.final_price_cents !== null,
+  );
+  if (priced.length > 0) {
+    return [...priced].sort(
+      (a, b) =>
+        a.final_price_cents - b.final_price_cents || a.position - b.position,
+    )[0]!;
+  }
+  return available[0] ?? variants[0] ?? null;
+}
+
 export function findAvailableVariant(
   variants: PublicVariant[],
   selected: PublicVariant | null,

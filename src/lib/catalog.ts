@@ -232,6 +232,9 @@ export async function getOgProduct(
 ): Promise<OgProduct | null> {
   "use cache";
   cacheTag(`og:product:${storeSlug}:${productSlug}`);
+  // También depende de la tienda (nombre en la imagen): se invalida con
+  // og:store cuando cambian los ajustes de la tienda.
+  cacheTag(`og:store:${storeSlug}`);
   cacheLife("max");
 
   const data = await getPublicProduct(storeSlug, productSlug);

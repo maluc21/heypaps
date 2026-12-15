@@ -74,6 +74,8 @@ describe("invalidateStoreCatalog (cambios no-producto)", () => {
     await invalidateStoreCatalog(supabase as any, storeId);
     await new Promise((r) => setTimeout(r, 0));
     expect(await getCache(`store-published:${slug}`)).toBeNull();
+    expect(tags.has(`catalog:${slug}`)).toBe(true);
+    expect(tags.has(`og:store:${slug}`)).toBe(true);
   });
 
   it("no falla si la tienda no tiene slug", async () => {
@@ -103,6 +105,7 @@ describe("invalidateProductCatalog (cambio de precio/producto)", () => {
     expect(from).toHaveBeenCalledTimes(1);
     expect(tags.has(`catalog:${slug}`)).toBe(true);
     expect(tags.has(`product:${slug}:${productSlug}`)).toBe(true);
+    expect(tags.has(`og:product:${slug}:${productSlug}`)).toBe(true);
   });
 
   it("no falla si el producto no tiene store_id", async () => {

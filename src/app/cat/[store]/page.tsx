@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { headers } from "next/headers";
 import { preconnect } from "react-dom";
 import { userAgentFromString } from "next/server";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { CatalogFilterSheet } from "@/components/public/catalog-filter-sheet";
 import { CatalogHeaderActions } from "@/components/public/catalog-header-actions";
 import { PinFeed } from "@/components/public/pin-feed";
@@ -174,6 +174,10 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
   );
 
   const hasFilters = Boolean(category || tag);
+  const activeCategory = category
+    ? (categories.find((c) => c.slug === category) ?? null)
+    : null;
+  const activeTag = tag ? (tags.find((t) => t.slug === tag) ?? null) : null;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-3 pb-10 sm:px-4">
@@ -253,6 +257,43 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
           </div>
         ) : null}
 
+        {hasFilters ? (
+          <div
+            className="flex flex-wrap items-center gap-2 text-sm"
+            aria-live="polite"
+          >
+            {activeCategory ? (
+              <Link
+                href={catalogHref(storeSlug, { tag, query: query || null })}
+                prefetch={false}
+                aria-label={`Quitar categoría ${activeCategory.name}`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3.5 font-medium"
+              >
+                {activeCategory.name}
+                <X className="size-3.5" aria-hidden="true" />
+              </Link>
+            ) : null}
+            {activeTag ? (
+              <Link
+                href={catalogHref(storeSlug, { category, query: query || null })}
+                prefetch={false}
+                aria-label={`Quitar etiqueta ${activeTag.name}`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3.5 font-medium"
+              >
+                {activeTag.name}
+                <X className="size-3.5" aria-hidden="true" />
+              </Link>
+            ) : null}
+            <Link
+              href={catalogHref(storeSlug, { query: query || null })}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center px-1 font-medium text-primary-700 underline-offset-4 hover:underline"
+            >
+              Limpiar filtros
+            </Link>
+          </div>
+        ) : null}
+
         <noscript>
           {categories.length > 0 || tags.length > 0 ? (
             <NoScriptFilters
@@ -269,7 +310,9 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             {query
               ? `No encontramos productos para “${query}”. Prueba con otro término.`
               : hasFilters
-                ? "No hay productos disponibles con esta selección."
+                ? `No hay productos disponibles${
+                    activeCategory ? ` en “${activeCategory.name}”` : ""
+                  }${activeTag ? ` con la etiqueta “${activeTag.name}”` : ""}.`
                 : "Este catálogo todavía no tiene productos publicados."}
           </p>
         ) : (

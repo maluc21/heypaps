@@ -138,7 +138,7 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
                   })}
                   prefetch={false}
                   aria-label={`Quitar categoría ${activeCategory.name}`}
-                  className="relative inline-flex min-h-9 items-center gap-1.5 overflow-hidden rounded-full bg-muted px-3 text-sm font-medium"
+                  className="relative inline-flex min-h-11 items-center gap-1.5 overflow-hidden rounded-full bg-muted px-3.5 text-sm font-medium"
                 >
                   {activeCategory.name}
                   <X className="size-3.5" aria-hidden="true" />
@@ -154,7 +154,7 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
                   })}
                   prefetch={false}
                   aria-label={`Quitar etiqueta ${activeTag.name}`}
-                  className="relative inline-flex min-h-9 items-center gap-1.5 overflow-hidden rounded-full bg-muted px-3 text-sm font-medium"
+                  className="relative inline-flex min-h-11 items-center gap-1.5 overflow-hidden rounded-full bg-muted px-3.5 text-sm font-medium"
                 >
                   {activeTag.name}
                   <X className="size-3.5" aria-hidden="true" />
