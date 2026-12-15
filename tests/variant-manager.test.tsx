@@ -37,8 +37,8 @@ function renderManager(Manager: typeof BaseAttributesManager | typeof VariantMan
   });
 }
 
-function clickButton(label: string) {
-  const button = [...container.querySelectorAll("button")].find((el) =>
+function clickButton(label: string, within: Element = container) {
+  const button = [...within.querySelectorAll("button")].find((el) =>
     el.textContent?.includes(label),
   );
   expect(button).toBeTruthy();
@@ -69,11 +69,67 @@ describe("editor de atributos del producto", () => {
     expect(container.textContent).toContain("Código propio");
   });
 
+  it("no muestra precio específico en la tarjeta base aunque se cambie la clasificación", () => {
+    renderManager(BaseAttributesManager);
+    clickButton("Agregar atributo base");
+
+    const roleSelect = container.querySelector<HTMLSelectElement>("#base-attribute-role");
+    expect(roleSelect).toBeTruthy();
+    act(() => {
+      roleSelect!.value = "variant";
+      roleSelect!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    expect(container.textContent).not.toContain("Precio específico");
+    expect(container.textContent).toContain("Descuento");
+  });
+
   it("mantiene precio y descuento para una variante", () => {
     renderManager(VariantManager);
     clickButton("Agregar variante");
 
     expect(container.textContent).toContain("Precio específico");
     expect(container.textContent).toContain("Descuento");
+  });
+
+  it("tampoco pide precio al editar un atributo base existente", () => {
+    act(() => {
+      root.render(
+        h(BaseAttributesManager, {
+          productId: "00000000-0000-0000-0000-000000000001",
+          productVersion: 1,
+          currency: "HNL",
+          basePrice: "100.00",
+          variants: [
+            {
+              id: "base-1",
+              attributes: { Material: "Cuero" },
+              sku: null,
+              price_cents: 10000,
+              final_price_cents: 10000,
+              discount_type: "none",
+              discount_value: 0,
+              stock: null,
+              stock_unit: null,
+              active: true,
+              position: 0,
+              attribute_role: "base",
+              has_custom_price: false,
+            },
+          ],
+        }),
+      );
+    });
+
+    const actions = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Acciones de Material Cuero"]',
+    );
+    expect(actions).toBeTruthy();
+    act(() => {
+      actions!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    });
+    clickButton("Editar", document.body);
+    expect(document.body.textContent).not.toContain("Precio específico");
+    expect(document.body.textContent).toContain("Descuento");
   });
 });

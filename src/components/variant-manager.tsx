@@ -285,6 +285,7 @@ function AttributeManager({
           <AttributeForm
             key={editing.variantId ?? `new-${role}`}
             initial={editing}
+            cardRole={role}
             itemNumber={editingVariantNumber}
             itemName={itemName}
             idPrefix={role === "base" ? "base-attribute" : "variant"}
@@ -489,6 +490,7 @@ function AttributeRow({
 
 function AttributeForm({
   initial,
+  cardRole,
   itemNumber,
   itemName,
   idPrefix,
@@ -500,6 +502,7 @@ function AttributeForm({
   onSave,
 }: {
   initial: VariantInput;
+  cardRole: AttributeRole;
   itemNumber: number;
   itemName: string;
   idPrefix: string;
@@ -511,7 +514,7 @@ function AttributeForm({
   onSave: (input: VariantInput) => void;
 }) {
   const [form, setForm] = useState<VariantInput>(initial);
-  const isBase = form.attributeRole === "base";
+  const isBase = cardRole === "base" || form.attributeRole === "base";
   const [showPrice, setShowPrice] = useState(
     !isBase && (initial.variantId !== null ? initial.hasCustomPrice : false),
   );
