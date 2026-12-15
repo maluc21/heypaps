@@ -31,6 +31,7 @@ const ROWS: Array<{ label: string; simple: boolean }> = [
   { label: "Descuentos", simple: false },
   { label: "Estado del producto", simple: true },
   { label: "Mostrar u ocultar el precio", simple: false },
+  { label: "Atributos base / Especificaciones", simple: false },
 ];
 
 export function ProductModeCards({

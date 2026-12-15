@@ -18,6 +18,13 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -226,9 +233,23 @@ function splitPhoneNumber(phone: string) {
   );
 
   return country
-    ? { dialCode: country.dialCode, number: digits.slice(country.dialCode.length - 1) }
-    : { dialCode: "+504", number: digits };
+    ? {
+        dialCode: country.dialCode,
+        number: digits.slice(country.dialCode.length - 1),
+        countryName: country.name,
+      }
+    : { dialCode: "+504", number: digits, countryName: "Honduras" };
 }
+
+const CURRENCY_ITEMS = CURRENCIES.map((currency) => ({
+  value: currency.code,
+  label: currency.label,
+}));
+
+const PHONE_COUNTRY_ITEMS = PHONE_COUNTRIES.map((country) => ({
+  value: `${country.dialCode} ${country.name}`,
+  label: `${country.dialCode} ${country.name}`,
+}));
 
 const SETTINGS_SECTIONS = [
   { id: "ajustes-catalogo", label: "Catálogo" },
@@ -346,6 +367,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
   const storedWhatsapp = store.whatsapp_e164 ?? "";
   const initialPhone = splitPhoneNumber(storedWhatsapp);
   const [whatsappDialCode, setWhatsappDialCode] = useState<string>(initialPhone.dialCode);
+  const [whatsappCountry, setWhatsappCountry] = useState<string>(initialPhone.countryName);
   const [whatsappNumber, setWhatsappNumber] = useState(initialPhone.number);
   const [whatsappDirty, setWhatsappDirty] = useState(false);
   const [slugConfirmOpen, setSlugConfirmOpen] = useState(false);
@@ -686,8 +708,8 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
   };
 
   return (
-    <div ref={contentRef} className="mx-auto w-full max-w-6xl space-y-4 px-2 py-3 pb-24 sm:p-4 sm:pb-24 md:px-6 md:pt-6">
-      <div className="sticky top-0 z-20 -mx-2 flex min-w-0 items-center gap-3 border-b border-border bg-background/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:px-4 md:-mx-6 md:px-6">
+    <div ref={contentRef} className="mx-auto w-full max-w-6xl space-y-4 px-4 pt-3 pb-24 sm:px-6 md:pt-6">
+      <div className="sticky top-0 z-20 -mx-4 flex min-w-0 items-center gap-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
         <nav
           ref={navRef}
           aria-label="Secciones de ajustes"
@@ -752,26 +774,37 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           <div className="space-y-2">
             <Label htmlFor="store-whatsapp">WhatsApp</Label>
             <div className="grid grid-cols-[minmax(0,0.44fr)_minmax(0,0.56fr)] gap-2">
-              <select
-                aria-label="País y prefijo telefónico"
-                value={whatsappDialCode}
+              <Select
+                items={PHONE_COUNTRY_ITEMS}
+                value={`${whatsappDialCode} ${whatsappCountry}`}
                 disabled={!isOwner || saving}
-                onChange={(e) => {
-                  const dialCode = e.target.value;
+                onValueChange={(value) => {
+                  if (!value) return;
+                  const spaceIndex = value.indexOf(" ");
+                  const dialCode = value.slice(0, spaceIndex);
+                  const name = value.slice(spaceIndex + 1);
                   setWhatsappDialCode(dialCode);
+                  setWhatsappCountry(name);
                   setWhatsappDirty(true);
                   persist({
                     whatsapp: whatsappNumber ? `${dialCode}${whatsappNumber}` : "",
                   });
                 }}
-                className="min-h-11 min-w-0 rounded-md border border-input bg-white px-2 text-base"
               >
-                {PHONE_COUNTRIES.map((item, index) => (
-                  <option key={`${item.name}-${index}`} value={item.dialCode}>
-                    {item.dialCode} {item.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label="País y prefijo telefónico"
+                  className="w-full min-w-0 bg-white text-base md:text-sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PHONE_COUNTRY_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Input
                 id="store-whatsapp"
                 type="tel"
@@ -887,47 +920,66 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           <CardDescription>Moneda de tu catálogo y conversión opcional.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="store-currency">Moneda principal</Label>
-            <select
-              id="store-currency"
-              value={currency}
-              disabled={!isOwner || saving}
-              onChange={(e) => {
-                const v = e.target.value;
-                setCurrency(v);
-                persist({ currency: v });
-              }}
-              className="min-h-11 w-full rounded-md border border-input bg-white px-3 text-base"
-            >
-              {CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="store-currency">Moneda principal</Label>
+              <Select
+                items={CURRENCY_ITEMS}
+                value={currency}
+                disabled={!isOwner || saving}
+                onValueChange={(value) => {
+                  if (!value) return;
+                  setCurrency(value);
+                  persist({ currency: value });
+                }}
+              >
+                <SelectTrigger
+                  id="store-currency"
+                  className="w-full bg-white text-base md:text-sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CURRENCY_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="store-secondary">Segunda moneda (opcional)</Label>
-            <select
-              id="store-secondary"
-              value={secondaryCurrency}
-              disabled={!isOwner || saving}
-              onChange={(e) => {
-                const v = e.target.value;
-                setSecondaryCurrency(v);
-                persist({ secondaryCurrency: v });
-              }}
-              className="min-h-11 w-full rounded-md border border-input bg-white px-3 text-base"
-            >
-              <option value="">Ninguna</option>
-              {CURRENCIES.filter((c) => c.code !== currency).map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
+            <div className="space-y-2">
+              <Label htmlFor="store-secondary">Segunda moneda (opcional)</Label>
+              <Select
+                items={[
+                  { value: "__none__", label: "Ninguna" },
+                  ...CURRENCY_ITEMS.filter((item) => item.value !== currency),
+                ]}
+                value={secondaryCurrency || "__none__"}
+                disabled={!isOwner || saving}
+                onValueChange={(value) => {
+                  const next = !value || value === "__none__" ? "" : value;
+                  setSecondaryCurrency(next);
+                  persist({ secondaryCurrency: next });
+                }}
+              >
+                <SelectTrigger
+                  id="store-secondary"
+                  className="w-full bg-white text-base md:text-sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Ninguna</SelectItem>
+                  {CURRENCY_ITEMS.filter((item) => item.value !== currency).map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {secondaryCurrency ? (
@@ -954,7 +1006,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
 
           <fieldset className="space-y-3 pt-2">
             <legend className="text-sm font-medium">Visibilidad de precios</legend>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
               {[
                 { value: "SHOW_ALL", title: "Mostrar precio en todos los productos" },
                 { value: "REQUEST_ALL", title: "Sin precio en todos los productos. A solicitud." },
@@ -1010,15 +1062,27 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
         <Button
           type="button"
           variant="outline"
-          className="w-full justify-center gap-2 md:hidden"
+          className="w-full justify-center gap-2 focus:outline-none focus-visible:ring-2 md:hidden"
           onClick={() => setComparisonOpen(true)}
         >
           <Table2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
           Ver qué incluye cada tipo
+          <ChevronDown
+            className={`size-4 transition-transform ${
+              comparisonOpen ? "rotate-180" : ""
+            }`}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
         </Button>
         <details className="group hidden rounded-xl border border-border bg-white md:block">
-          <summary className="cursor-pointer list-none px-3 py-2 text-sm font-medium">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Ver qué incluye cada tipo
+            <ChevronDown
+              className="size-4 shrink-0 transition-transform group-open:rotate-180"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
           </summary>
           <div className="px-3 pb-3">
             <ProductModeComparison />
@@ -1046,17 +1110,30 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
         description="Datos de tu negocio."
         summary={logoSummary}
       >
-          <div className="space-y-2">
-            <Label htmlFor="store-address">Dirección</Label>
-            <Input
-              id="store-address"
-              value={address}
-              disabled={!isOwner || saving}
-              onChange={(e) => setAddress(e.target.value)}
-              onBlur={() => persist()}
-            />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="store-address">Dirección</Label>
+              <Input
+                id="store-address"
+                value={address}
+                disabled={!isOwner || saving}
+                onChange={(e) => setAddress(e.target.value)}
+                onBlur={() => persist()}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="store-email">Correo electrónico</Label>
+              <Input
+                id="store-email"
+                type="email"
+                value={email}
+                disabled={!isOwner || saving}
+                onChange={(e) => setEmail(e.target.value)}
+                onBlur={() => persist()}
+              />
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="store-city">Ciudad</Label>
               <Input
@@ -1069,43 +1146,48 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="store-country">País</Label>
-              <select
-                id="store-country"
-                value={country}
+              <Select
+                items={[
+                  ...(!country
+                    ? [{ value: "__select__", label: "Selecciona un país" }]
+                    : []),
+                  ...(country && !PHONE_COUNTRIES.some((item) => item.name === country)
+                    ? [{ value: country, label: country }]
+                    : []),
+                  ...PHONE_COUNTRIES.map((item) => ({
+                    value: item.name,
+                    label: item.name,
+                  })),
+                ]}
+                value={country || "__select__"}
                 disabled={!isOwner || saving}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setCountry(v);
-                  persist({ country: v });
+                onValueChange={(value) => {
+                  if (!value || value === "__select__") return;
+                  setCountry(value);
+                  persist({ country: value });
                 }}
-                className="min-h-11 w-full rounded-md border border-input bg-white px-3 text-base"
               >
-                {!country ? <option value="">Selecciona un país</option> : null}
-                {country && !PHONE_COUNTRIES.some((item) => item.name === country) ? (
-                  <option value={country}>{country}</option>
-                ) : null}
-                {Object.entries(COUNTRIES_BY_REGION).map(([region, countries]) => (
-                  <optgroup key={region} label={region}>
-                    {countries.map((item) => (
-                      <option key={item.name} value={item.name}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+                <SelectTrigger
+                  id="store-country"
+                  className="w-full bg-white text-base md:text-sm"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {!country ? (
+                    <SelectItem value="__select__">Selecciona un país</SelectItem>
+                  ) : null}
+                  {country && !PHONE_COUNTRIES.some((item) => item.name === country) ? (
+                    <SelectItem value={country}>{country}</SelectItem>
+                  ) : null}
+                  {PHONE_COUNTRIES.map((item) => (
+                    <SelectItem key={item.name} value={item.name}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="store-email">Correo electrónico</Label>
-            <Input
-              id="store-email"
-              type="email"
-              value={email}
-              disabled={!isOwner || saving}
-              onChange={(e) => setEmail(e.target.value)}
-              onBlur={() => persist()}
-            />
           </div>
           <div className="space-y-2">
             <Label>Logo</Label>
@@ -1128,52 +1210,54 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
         description="Gestión de perfiles de marca."
         summary={socialSummary}
       >
-          {SOCIAL_PLATFORMS.map((platform) => {
-            return (
-              <div key={platform.key} className="space-y-1">
-                <div className="relative">
-                  <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
-                    <SocialIcon platform={platform.key} className="size-4" />
-                  </span>
-                  <Input
-                    id={`social-${platform.key}`}
-                    value={socialLinks[platform.key]}
-                    disabled={!isOwner || saving}
-                    placeholder={`https://${platform.placeholder}`}
-                    aria-label={platform.label}
-                    aria-invalid={socialErrors[platform.key] ? true : undefined}
-                    aria-describedby={socialErrors[platform.key] ? `social-${platform.key}-error` : undefined}
-                    onChange={(e) => {
-                      setSocialLinks((prev) => ({ ...prev, [platform.key]: e.target.value }));
-                      // El error se quita al empezar a corregir; se vuelve a evaluar al salir del campo.
-                      if (socialErrors[platform.key]) {
-                        setSocialErrors((prev) => ({ ...prev, [platform.key]: undefined }));
-                      }
-                    }}
-                    onBlur={() => {
-                      const checked = normalizeSocialLink(platform.key, socialLinks[platform.key]);
-                      if (!checked.ok) {
-                        setSocialErrors((prev) => ({ ...prev, [platform.key]: checked.error }));
-                        return;
-                      }
-                      // Muestra el enlace tal como se guarda (p. ej. "@tienda" → enlace completo).
-                      void persist({ socialLinks: { ...socialLinks, [platform.key]: checked.value } });
-                    }}
-                    className="pl-10"
-                  />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {SOCIAL_PLATFORMS.map((platform) => {
+              return (
+                <div key={platform.key} className="space-y-1">
+                  <div className="relative">
+                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">
+                      <SocialIcon platform={platform.key} className="size-4" />
+                    </span>
+                    <Input
+                      id={`social-${platform.key}`}
+                      value={socialLinks[platform.key]}
+                      disabled={!isOwner || saving}
+                      placeholder={`https://${platform.placeholder}`}
+                      aria-label={platform.label}
+                      aria-invalid={socialErrors[platform.key] ? true : undefined}
+                      aria-describedby={socialErrors[platform.key] ? `social-${platform.key}-error` : undefined}
+                      onChange={(e) => {
+                        setSocialLinks((prev) => ({ ...prev, [platform.key]: e.target.value }));
+                        // El error se quita al empezar a corregir; se vuelve a evaluar al salir del campo.
+                        if (socialErrors[platform.key]) {
+                          setSocialErrors((prev) => ({ ...prev, [platform.key]: undefined }));
+                        }
+                      }}
+                      onBlur={() => {
+                        const checked = normalizeSocialLink(platform.key, socialLinks[platform.key]);
+                        if (!checked.ok) {
+                          setSocialErrors((prev) => ({ ...prev, [platform.key]: checked.error }));
+                          return;
+                        }
+                        // Muestra el enlace tal como se guarda (p. ej. "@tienda" → enlace completo).
+                        void persist({ socialLinks: { ...socialLinks, [platform.key]: checked.value } });
+                      }}
+                      className="pl-10"
+                    />
+                  </div>
+                  {socialErrors[platform.key] ? (
+                    <p
+                      id={`social-${platform.key}-error`}
+                      role="alert"
+                      className="pl-10 text-sm text-destructive"
+                    >
+                      {socialErrors[platform.key]}
+                    </p>
+                  ) : null}
                 </div>
-                {socialErrors[platform.key] ? (
-                  <p
-                    id={`social-${platform.key}-error`}
-                    role="alert"
-                    className="pl-10 text-sm text-destructive"
-                  >
-                    {socialErrors[platform.key]}
-                  </p>
-                ) : null}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
       </CollapsibleSettingsCard>
 
       <CollapsibleSettingsCard
@@ -1194,19 +1278,19 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           id="ajustes-estado"
           className="scroll-mt-14 border-red-200 bg-red-50"
         >
-          <CardHeader>
-            <CardTitle className="text-red-700">Despublicar catálogo</CardTitle>
-            <CardDescription className="text-red-700/80">
-              Tu catálogo dejará de ser visible para tus clientes.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="min-w-0 space-y-1">
+              <CardTitle className="text-red-700">Despublicar catálogo</CardTitle>
+              <CardDescription className="text-red-700/80">
+                Tu catálogo dejará de ser visible para tus clientes.
+              </CardDescription>
+            </div>
             <Button
               type="button"
               variant="outline"
               disabled={busy}
               onClick={() => setUnpublishConfirmOpen(true)}
-              className="w-full gap-2 border-red-300 bg-white text-red-700 hover:border-red-300 hover:bg-red-100 hover:text-red-800"
+              className="w-full shrink-0 gap-2 border-red-300 bg-white text-red-700 hover:border-red-300 hover:bg-red-100 hover:text-red-800 md:h-9 md:w-auto"
             >
               <EyeOff
                 className="size-4"

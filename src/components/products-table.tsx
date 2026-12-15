@@ -19,13 +19,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -174,42 +167,6 @@ export function ProductsTable({
     [tags],
   );
 
-  const statusItems = useMemo(
-    () => [
-      { value: "all", label: "Todos los estados" },
-      { value: "visible", label: "Visibles" },
-      { value: "hidden", label: "Ocultos" },
-      { value: "paused", label: "Pausados" },
-    ],
-    [],
-  );
-  const categoryItems = useMemo(
-    () => [
-      { value: "all", label: "Todas las categorías" },
-      ...categories.map((c) => ({ value: c.id, label: c.name })),
-    ],
-    [categories],
-  );
-  const tagItems = useMemo(
-    () => [
-      { value: "all", label: "Todas las etiquetas" },
-      ...tags.map((t) => ({
-        value: t.id,
-        label: (
-          <span className="inline-flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="size-2 shrink-0 rounded-full bg-[#181818]/20"
-              style={t.color ? { backgroundColor: t.color } : undefined}
-            />
-            {t.name}
-          </span>
-        ),
-      })),
-    ],
-    [tags],
-  );
-
   const hasActiveFilters =
     query.trim() !== "" ||
     categoryId !== "" ||
@@ -347,71 +304,51 @@ export function ProductsTable({
                 placeholder="Buscar por nombre o descripción…"
                 aria-label="Buscar productos"
               />
-              <Select
-                items={categoryItems}
+              <select
+                aria-label="Filtrar por categoría"
                 value={categoryId || "all"}
-                onValueChange={(value) =>
-                  setCategoryId(!value || value === "all" ? "" : value)
+                onChange={(e) =>
+                  setCategoryId(!e.target.value || e.target.value === "all" ? "" : e.target.value)
                 }
+                className="h-11 min-w-[140px] flex-1 basis-36 rounded-md border border-input bg-white px-3 text-sm lg:h-11"
               >
-                <SelectTrigger
-                  aria-label="Filtrar por categoría"
-                  className="h-11 min-w-[140px] flex-1 basis-36 bg-white text-sm lg:h-11"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {categoryItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <option value="all">Todas las categorías</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
 
-              <Select
-                items={tagItems}
+              <select
+                aria-label="Filtrar por etiqueta"
                 value={tagId || "all"}
-                onValueChange={(value) =>
-                  setTagId(!value || value === "all" ? "" : value)
+                onChange={(e) =>
+                  setTagId(!e.target.value || e.target.value === "all" ? "" : e.target.value)
                 }
+                className="h-11 min-w-[140px] flex-1 basis-36 rounded-md border border-input bg-white px-3 text-sm lg:h-11"
               >
-                <SelectTrigger
-                  aria-label="Filtrar por etiqueta"
-                  className="h-11 min-w-[140px] flex-1 basis-36 bg-white text-sm lg:h-11"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {tagItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <option value="all">Todas las etiquetas</option>
+                {tags.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
 
-              <Select
-                items={statusItems}
+              <select
+                aria-label="Filtrar por estado"
                 value={status}
-                onValueChange={(value) =>
-                  setStatus((value ?? "all") as StatusFilter)
+                onChange={(e) =>
+                  setStatus((e.target.value || "all") as StatusFilter)
                 }
+                className="h-11 min-w-[140px] flex-1 basis-36 rounded-md border border-input bg-white px-3 text-sm lg:h-11"
               >
-                <SelectTrigger
-                  aria-label="Filtrar por estado"
-                  className="h-11 min-w-[140px] flex-1 basis-36 bg-white text-sm lg:h-11"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {statusItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                <option value="all">Todos los estados</option>
+                <option value="visible">Visibles</option>
+                <option value="hidden">Ocultos</option>
+                <option value="paused">Pausados</option>
+              </select>
 
               {hasActiveFilters ? (
                 <Button
