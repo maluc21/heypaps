@@ -1110,7 +1110,7 @@ export function BaseAttributesManager(props: ManagerProps) {
       {...props}
       role="base"
       title="Atributos base"
-      description="Características iniciales del producto. Usan el precio definido en la card principal y pueden definir descuento, inventario y código inicial."
+      description="Características generales del producto. Para agregar más opciones utilice variantes."
       addLabel="Agregar atributo base"
       emptyLabel="Aún no hay atributos base."
       itemName="Atributo base"

@@ -6,6 +6,7 @@ import { invalidateProductCatalog } from "@/lib/catalog-cache";
 import {
   attributesFromPairs,
   discountValueToStorage,
+  isTechnicalBaseVariant,
   stockToStorage,
   stockUnitToStorage,
   toAttributeRole,
@@ -53,16 +54,28 @@ export async function saveVariant(
     !isBase && (input.hasCustomPrice || input.discountType !== "none");
   const supabase = await createServerClient();
 
-  const { data: baseVariant } = await supabase
+  // La fila tecnica (attributes = {}) guarda el precio general del producto.
+  // Se filtra en JS porque `eq("attributes", {})` se serializa como
+  // "[object Object]" en postgrest-js y nunca coincide con un jsonb vacio.
+  const { data: productVariants } = await supabase
     .from("variants")
-    .select("id, price_cents")
-    .eq("product_id", productId)
-    .eq("attribute_role", "variant")
-    .eq("attributes", {})
-    .maybeSingle();
+    .select("id, price_cents, attributes, attribute_role")
+    .eq("product_id", productId);
+  const baseVariant = (
+    (productVariants ?? []) as Array<{
+      id: string;
+      price_cents?: unknown;
+      attributes?: Record<string, unknown> | null;
+      attribute_role?: unknown;
+    }>
+  ).find(
+    (variant) =>
+      toAttributeRole(variant.attribute_role) === "variant" &&
+      isTechnicalBaseVariant(variant),
+  );
   const basePriceCents =
-    baseVariant && typeof (baseVariant as { price_cents?: unknown }).price_cents === "number"
-      ? (baseVariant as { price_cents: number }).price_cents
+    baseVariant && typeof baseVariant.price_cents === "number"
+      ? baseVariant.price_cents
       : null;
 
   let payload;
