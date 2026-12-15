@@ -310,8 +310,8 @@ export function ProductsTable({
 
   return (
     <TooltipProvider>
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3 md:hidden">
         <h2 className="text-lg font-semibold">Productos</h2>
         {initialProducts.length > 0 ? (
           <Badge variant="outline" className="h-6 min-w-6 px-2.5 text-sm" aria-live="polite">
@@ -687,6 +687,11 @@ export function ProductsTable({
             </div>
             </>
           )}
+          <p className="text-xs text-muted-foreground">
+            {filtered.length === initialProducts.length
+              ? `${initialProducts.length} ${initialProducts.length === 1 ? "producto" : "productos"}`
+              : `Mostrando ${filtered.length} de ${initialProducts.length} productos`}
+          </p>
         </>
       )}
 
