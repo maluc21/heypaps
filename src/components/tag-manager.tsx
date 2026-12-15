@@ -165,8 +165,8 @@ export function TagManager({ storeId, tags }: Props) {
       : undefined;
 
   return (
-    <div className="space-y-4 pb-24">
-      <div className="space-y-1">
+    <div className="flex flex-col gap-4 pb-24">
+      <div className="space-y-1 md:hidden">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Etiquetas</h2>
           <Badge variant="outline">{tags.length}</Badge>
@@ -309,6 +309,10 @@ export function TagManager({ storeId, tags }: Props) {
           })}
         </ul>
       )}
+
+      <p className="hidden text-xs text-muted-foreground md:block">
+        {tags.length === 1 ? "1 etiqueta" : `${tags.length} etiquetas`}
+      </p>
 
       <Dialog
         open={colorPickerTarget !== undefined}

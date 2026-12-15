@@ -686,9 +686,8 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
   };
 
   return (
-    <div ref={contentRef} className="space-y-4 px-2 py-3 pb-24 sm:p-4 sm:pb-24">
-      <div className="sticky top-0 z-20 -mx-2 flex min-w-0 items-center gap-3 border-b border-border bg-background/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:px-4">
-        <h2 className="shrink-0 text-lg font-semibold">Ajustes</h2>
+    <div ref={contentRef} className="mx-auto w-full max-w-6xl space-y-4 px-2 py-3 pb-24 sm:p-4 sm:pb-24 md:px-6 md:pt-6">
+      <div className="sticky top-0 z-20 -mx-2 flex min-w-0 items-center gap-3 border-b border-border bg-background/95 px-2 py-2 backdrop-blur sm:-mx-4 sm:px-4 md:-mx-6 md:px-6">
         <nav
           ref={navRef}
           aria-label="Secciones de ajustes"

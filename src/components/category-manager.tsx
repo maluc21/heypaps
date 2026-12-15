@@ -176,8 +176,8 @@ export function CategoryManager({ storeId, categories }: Props) {
   };
 
   return (
-    <div className="space-y-4 pb-24">
-      <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-4 pb-24">
+      <div className="flex items-center justify-between md:hidden">
         <h2 className="text-lg font-semibold">Categorías</h2>
         <Badge variant="outline">{categories.length}</Badge>
       </div>
@@ -340,6 +340,10 @@ export function CategoryManager({ storeId, categories }: Props) {
           })}
         </ul>
       )}
+
+      <p className="hidden text-xs text-muted-foreground md:block">
+        {categories.length === 1 ? "1 categoría" : `${categories.length} categorías`}
+      </p>
 
       <Dialog
         open={pending !== null}

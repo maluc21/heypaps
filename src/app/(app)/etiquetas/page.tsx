@@ -25,7 +25,7 @@ export default async function TagsPage() {
   if (!store) {
     return (
       <PanelShell>
-        <div className="p-3 sm:p-4">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-3 pb-3 sm:px-6 sm:pb-4 md:pt-6">
           <p className="rounded-xl border border-border bg-card p-6 text-center text-muted-foreground">
             Todavía no tienes una tienda.{" "}
             <a href="/onboarding" className="underline">
