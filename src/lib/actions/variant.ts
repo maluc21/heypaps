@@ -48,7 +48,9 @@ export async function saveVariant(
   }
 
   const attributeRole = toAttributeRole(input.attributeRole);
-  const hasCustomPrice = input.hasCustomPrice || input.discountType !== "none";
+  const isBase = attributeRole === "base";
+  const hasCustomPrice =
+    !isBase && (input.hasCustomPrice || input.discountType !== "none");
   const supabase = await createServerClient();
 
   const { data: baseVariant } = await supabase
@@ -86,7 +88,11 @@ export async function saveVariant(
       attributes,
       priceCents,
       discountType: input.discountType,
-      discountValue: discountValueToStorage(input.discountType, input.discountValue, priceCents),
+      discountValue: discountValueToStorage(
+        input.discountType,
+        input.discountValue,
+        priceCents,
+      ),
       stock: stockToStorage(input.stock, input.madeToOrder),
       stockUnit: stockUnitToStorage(input.stockUnit, input.madeToOrder),
     };
@@ -95,7 +101,8 @@ export async function saveVariant(
   }
 
   // Regla: las variantes seleccionables no pueden costar menos que la variante
-  // base (la de atributos vacíos). Los atributos base pueden tener precio propio.
+  // base (la de atributos vacíos). Los atributos base heredan siempre el precio
+  // general definido en la card principal.
   if (
     hasCustomPrice &&
     attributeRole === "variant" &&

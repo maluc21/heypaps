@@ -129,6 +129,8 @@ function toFormState(
       hasCustomPrice: false,
     };
   }
+  const attributeRole = toAttributeRole(variant.attribute_role ?? role);
+  const isBase = attributeRole === "base";
   const pairs = pairsFromAttributes(variant.attributes);
   return {
     variantId: variant.id,
@@ -147,9 +149,10 @@ function toFormState(
     stock: variant.stock === null ? "" : String(variant.stock),
     stockUnit: variant.stock_unit ?? "",
     active: variant.active,
-    attributeRole: toAttributeRole(variant.attribute_role ?? role),
+    attributeRole,
     hasCustomPrice:
-      variant.has_custom_price !== false || variant.discount_type !== "none",
+      !isBase &&
+      (variant.has_custom_price !== false || variant.discount_type !== "none"),
   };
 }
 
@@ -263,6 +266,7 @@ function AttributeManager({
               <AttributeRow
                 key={variant.id}
                 variant={variant}
+                role={role}
                 itemName={itemName}
                 currency={currency}
                 busy={busy}
@@ -310,6 +314,7 @@ function AttributeManager({
 
 function AttributeRow({
   variant,
+  role,
   itemName,
   currency,
   busy,
@@ -317,6 +322,7 @@ function AttributeRow({
   onDelete,
 }: {
   variant: EditableVariant;
+  role: AttributeRole;
   itemName: string;
   currency: string;
   busy: boolean;
@@ -326,7 +332,8 @@ function AttributeRow({
   const [menuOpen, setMenuOpen] = useState(false);
   const label = variantLabel(variant.attributes);
   const hasCustomPrice =
-    variant.has_custom_price !== false || variant.discount_type !== "none";
+    (role !== "base" && variant.has_custom_price !== false) ||
+    variant.discount_type !== "none";
   const actionLabel = `Acciones de ${label}`;
 
   const handleEdit = () => {
@@ -504,10 +511,13 @@ function AttributeForm({
   onSave: (input: VariantInput) => void;
 }) {
   const [form, setForm] = useState<VariantInput>(initial);
+  const isBase = form.attributeRole === "base";
   const [showPrice, setShowPrice] = useState(
-    initial.variantId !== null ? initial.hasCustomPrice : false,
+    !isBase && (initial.variantId !== null ? initial.hasCustomPrice : false),
   );
-  const [showDiscount, setShowDiscount] = useState(initial.discountType !== "none");
+  const [showDiscount, setShowDiscount] = useState(
+    initial.discountType !== "none",
+  );
   const [showSku, setShowSku] = useState(Boolean(initial.sku && initial.sku.trim() !== ""));
 
   useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initial));
@@ -527,7 +537,7 @@ function AttributeForm({
     stockError = (err as Error).message;
   }
 
-  const priceCents = parseAmountToCents(form.price);
+  const priceCents = parseAmountToCents(isBase ? basePrice : form.price);
   let discountedPriceCents: number | null = null;
   if (showDiscount && priceCents !== null && priceCents > 0) {
     if (form.discountType === "percent") {
@@ -617,7 +627,7 @@ function AttributeForm({
       className="space-y-4 rounded-xl border border-border p-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const hasCustomPrice = showPrice || showDiscount;
+        const hasCustomPrice = !isBase && (showPrice || showDiscount);
         const next: VariantInput = { ...form, hasCustomPrice };
         if (
           pair.type === "tamano" &&
@@ -626,8 +636,8 @@ function AttributeForm({
           toast.error("Indica al menos una medida: alto, ancho o profundidad.");
           return;
         }
-        if (!showPrice && basePrice) {
-          next.price = basePrice;
+        if (isBase || !showPrice) {
+          if (basePrice) next.price = basePrice;
         }
         if (pricingMode === "REQUEST_ALL") {
           if (!next.price) next.price = basePrice || "0";
@@ -657,12 +667,11 @@ function AttributeForm({
         <select
           id={fieldId("role")}
           value={form.attributeRole}
-          onChange={(event) =>
-            setForm({
-              ...form,
-              attributeRole: toAttributeRole(event.target.value),
-            })
-          }
+          onChange={(event) => {
+            const attributeRole = toAttributeRole(event.target.value);
+            if (attributeRole === "base") setShowPrice(false);
+            setForm({ ...form, attributeRole });
+          }}
           className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
         >
           <option value="base">Atributo base</option>
@@ -858,41 +867,43 @@ function AttributeForm({
 
       <div className="space-y-6 rounded-lg border border-border bg-white p-3">
         <p className="text-sm font-semibold">Opcionales</p>
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Switch
-              id={fieldId("show-price")}
-              className="data-unchecked:border-transparent"
-              checked={showPrice}
-              disabled={pricingMode === "REQUEST_ALL"}
-              onCheckedChange={setShowPrice}
-            />
-            <Label htmlFor={fieldId("show-price")}>Precio específico</Label>
-          </div>
-          {showPrice ? (
-            <div className="space-y-2">
-              <Label htmlFor={fieldId("price")} className="sr-only">
-                Precio específico
-              </Label>
-              <Input
-                id={fieldId("price")}
-                type="number"
-                step="any"
-                inputMode="decimal"
-                placeholder={basePrice || "450.50"}
-                className="h-11 md:h-10"
-                value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
+        {!isBase ? (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Switch
+                id={fieldId("show-price")}
+                className="data-unchecked:border-transparent"
+                checked={showPrice}
                 disabled={pricingMode === "REQUEST_ALL"}
+                onCheckedChange={setShowPrice}
               />
-              {pricingMode === "REQUEST_ALL" ? (
-                <p className="text-xs text-muted-foreground">
-                  Precio bloqueado por la configuración global de la tienda.
-                </p>
-              ) : null}
+              <Label htmlFor={fieldId("show-price")}>Precio específico</Label>
             </div>
-          ) : null}
-        </div>
+            {showPrice ? (
+              <div className="space-y-2">
+                <Label htmlFor={fieldId("price")} className="sr-only">
+                  Precio específico
+                </Label>
+                <Input
+                  id={fieldId("price")}
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  placeholder={basePrice || "450.50"}
+                  className="h-11 md:h-10"
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  disabled={pricingMode === "REQUEST_ALL"}
+                />
+                {pricingMode === "REQUEST_ALL" ? (
+                  <p className="text-xs text-muted-foreground">
+                    Precio bloqueado por la configuración global de la tienda.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="space-y-2">
           <div className="flex items-center gap-2">
@@ -1099,7 +1110,7 @@ export function BaseAttributesManager(props: ManagerProps) {
       {...props}
       role="base"
       title="Atributos base"
-      description="Características iniciales del producto. Pueden heredar el precio general o definir precio, descuento, inventario y código inicial."
+      description="Características iniciales del producto. Usan el precio definido en la card principal y pueden definir descuento, inventario y código inicial."
       addLabel="Agregar atributo base"
       emptyLabel="Aún no hay atributos base."
       itemName="Atributo base"
