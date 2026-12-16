@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { ArrowLeft } from "lucide-react";
+import { CatalogTracker } from "@/components/public/catalog-tracker";
 import { ProductDetail } from "@/components/public/product-detail";
 import { ShareButton } from "@/components/public/share-button";
 import { getCatalog, getPublicProduct } from "@/lib/catalog";
@@ -71,6 +72,11 @@ export default async function PublicProductPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-4 pb-10 md:pb-12">
+      <CatalogTracker
+        storeId={catalog.store.id}
+        productId={data.product.id}
+        eventType="product_view"
+      />
       <header className="sticky top-0 z-20 -mx-4 border-b border-border/60 bg-background/95 px-4 py-2 backdrop-blur">
         <div className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <Link

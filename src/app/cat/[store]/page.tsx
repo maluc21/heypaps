@@ -9,6 +9,7 @@ import { userAgentFromString } from "next/server";
 import { Search, X } from "lucide-react";
 import { CatalogFilterSheet } from "@/components/public/catalog-filter-sheet";
 import { CatalogHeaderActions } from "@/components/public/catalog-header-actions";
+import { CatalogTracker } from "@/components/public/catalog-tracker";
 import { PinFeed } from "@/components/public/pin-feed";
 import { getCatalog } from "@/lib/catalog";
 import type { PublicCategory, PublicTag } from "@/lib/catalog";
@@ -181,6 +182,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-3 pb-10 sm:px-4">
+      <CatalogTracker storeId={store.id} eventType="catalog_view" />
       <header className="sticky top-0 z-30 -mx-3 border-b border-border bg-background/95 px-3 py-1 backdrop-blur sm:-mx-4 sm:px-4">
         <div className="flex min-h-11 items-center gap-3">
           {store.logo ? (

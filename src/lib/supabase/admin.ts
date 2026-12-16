@@ -8,6 +8,8 @@
  *     admite service_role: registrar un archivo (register_store_file_trusted,
  *     0042), liberar sus bytes (release_store_file, 0024) y el escaneo del cron
  *     de limpieza (cleanup_scan, 0041). El peso real lo lee el servidor del DAM.
+ *   - registro de telemetría pública desde /api/track mediante la RPC
+ *     track_catalog_event (0053), que solo admite service_role.
  *
  * No usarlo para leer ni escribir datos de negocio de un inquilino.
  */

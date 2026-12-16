@@ -223,6 +223,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308)
   }
 
+  // La telemetría del catálogo debe llegar al Route Handler también cuando
+  // la página se sirve desde un subdominio de tienda.
+  const isTrackRequest = request.nextUrl.pathname === '/api/track'
+
   // Subdominio de tienda: sub.dominio.tld (al menos 3 partes)
   if (parts.length >= 3) {
     const subdomain = parts[0]
@@ -232,7 +236,7 @@ export async function proxy(request: NextRequest) {
       url.pathname = `/super${url.pathname === '/' ? '' : url.pathname}`
       effectivePath = url.pathname
       response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
-    } else if (!RESERVED_SUBDOMAINS.has(subdomain)) {
+    } else if (!RESERVED_SUBDOMAINS.has(subdomain) && !isTrackRequest) {
       const url = request.nextUrl.clone()
       const prefix = `/cat/${subdomain}`
       const pathname = url.pathname

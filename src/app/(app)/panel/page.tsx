@@ -20,6 +20,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PanelShell } from "@/components/panel-shell";
+import {
+  ActivityMetricsCard,
+  parseStoreMetrics,
+} from "@/components/panel/activity-metrics-card";
+import { CatalogHealthCard } from "@/components/panel/catalog-health-card";
+import {
+  computeCatalogHealth,
+  type CatalogHealthProduct,
+} from "@/lib/catalog-health";
 
 export const metadata = {
   title: "Panel · Catálogo SaaS",
@@ -28,7 +37,16 @@ export const metadata = {
 
 export const instant = false;
 
-export default async function PanelPage() {
+type PanelPageProps = {
+  searchParams: Promise<{ periodo?: string | string[] }>;
+};
+
+function parsePeriod(value: string | string[] | undefined): 7 | 30 {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === "30" ? 30 : 7;
+}
+
+export default async function PanelPage({ searchParams }: PanelPageProps) {
   // Render dinámico por petición: datos privados del inquilino.
   await connection();
   const supabase = await createServerClient();
@@ -57,11 +75,17 @@ export default async function PanelPage() {
     );
   }
 
-  const [{ count: productCount }, { data: storage }, { data: productImages }] =
+  const { periodo: rawPeriodo } = await searchParams;
+  const period = parsePeriod(rawPeriodo);
+  const canViewMetrics = store.role === "owner";
+
+  const [productsResult, storageResult, metricsResult, plan] =
     await Promise.all([
       supabase
         .from("products")
-        .select("id", { count: "exact", head: true })
+        .select(
+          "id, active, paused, images, variants(active, stock, discount_type, discount_value)",
+        )
         .eq("store_id", store.id)
         .is("deleted_at", null),
       supabase
@@ -69,21 +93,31 @@ export default async function PanelPage() {
         .select("bytes_used")
         .eq("store_id", store.id)
         .maybeSingle(),
-      supabase
-        .from("products")
-        .select("images")
-        .eq("store_id", store.id)
-        .is("deleted_at", null),
+      canViewMetrics
+        ? supabase.rpc("get_store_metrics", {
+            p_store_id: store.id,
+            p_days: period,
+          })
+        : Promise.resolve({ data: null, error: null }),
+      getPlanLimits(store.plan_code),
     ]);
 
-  const plan = await getPlanLimits(store.plan_code);
+  const products = (productsResult.data ?? []) as unknown as CatalogHealthProduct[];
+  const productCount = products.length;
+  const storage = storageResult.data;
+  const metrics =
+    canViewMetrics && !metricsResult.error
+      ? parseStoreMetrics(metricsResult.data)
+      : null;
+  const health = computeCatalogHealth(products);
+
   const used = Number(storage?.bytes_used ?? 0);
-  const imagesUsed = (productImages ?? []).reduce(
+  const imagesUsed = products.reduce(
     (total, product) => total + (product.images?.length ?? 0),
     0,
   );
   const imagesAllowed = plan.max_images_per_product * plan.max_products;
-  const productUsage = getUsagePercent(productCount ?? 0, plan.max_products);
+  const productUsage = getUsagePercent(productCount, plan.max_products);
   const imagesUsage = getUsagePercent(imagesUsed, imagesAllowed);
   const storageUsage = getUsagePercent(used, plan.max_storage_bytes);
   const isPublished = store.status === "published";
@@ -99,8 +133,8 @@ export default async function PanelPage() {
 
   return (
     <PanelShell>
-      {/* En móvil la altura se ajusta exactamente al viewport (menos TopBar y
-          BottomTabBar) para que ambas cards queden visibles sin scroll de página. */}
+      {/* En móvil la altura se ajusta al viewport (menos TopBar y BottomTabBar)
+          y el contenido scrollea dentro del contenedor, sin scroll de página. */}
       <div className="h-[calc(100dvh-3.5rem-1px-5.25rem-env(safe-area-inset-bottom))] overflow-y-auto sm:h-[calc(100dvh-4rem-1px-5.25rem-env(safe-area-inset-bottom))] lg:h-auto lg:overflow-visible">
         <div className="max-w-6xl mx-auto w-full space-y-6 px-4 py-3 sm:px-6 lg:py-6">
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
@@ -136,7 +170,7 @@ export default async function PanelPage() {
                 <span className="truncate text-muted-foreground">Productos</span>
                 <UsageProgress value={productUsage} label="Uso de productos" />
                 <span className="whitespace-nowrap text-right text-xs tabular-nums">
-                  {productCount ?? 0} de {plan.max_products}
+                  {productCount} de {plan.max_products}
                 </span>
               </div>
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
@@ -221,6 +255,15 @@ export default async function PanelPage() {
               </div>
             </CardContent>
           </Card>
+        </div>
+
+        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+          <ActivityMetricsCard
+            period={period}
+            metrics={metrics}
+            canViewMetrics={canViewMetrics}
+          />
+          <CatalogHealthCard health={health} />
         </div>
         </div>
       </div>
