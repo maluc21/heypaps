@@ -102,7 +102,7 @@ export default async function PanelPage() {
       {/* En móvil la altura se ajusta exactamente al viewport (menos TopBar y
           BottomTabBar) para que ambas cards queden visibles sin scroll de página. */}
       <div className="h-[calc(100dvh-3.5rem-1px-5.25rem-env(safe-area-inset-bottom))] overflow-y-auto sm:h-[calc(100dvh-4rem-1px-5.25rem-env(safe-area-inset-bottom))] lg:h-auto lg:overflow-visible">
-        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-3 sm:px-6 lg:py-6">
+        <div className="max-w-6xl mx-auto w-full space-y-6 px-4 py-3 sm:px-6 lg:py-6">
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
           <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
             <CardHeader>

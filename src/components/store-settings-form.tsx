@@ -708,7 +708,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
   };
 
   return (
-    <div ref={contentRef} className="mx-auto w-full max-w-6xl space-y-4 px-4 pt-3 pb-24 sm:px-6 md:pt-6">
+    <div ref={contentRef} className="max-w-6xl mx-auto w-full space-y-4 px-4 pt-3 pb-24 sm:px-6 md:pt-6">
       <div className="sticky top-0 z-20 -mx-4 flex min-w-0 items-center gap-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
         <nav
           ref={navRef}

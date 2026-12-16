@@ -28,7 +28,7 @@ export default async function CategoriesPage() {
   if (!store) {
     return (
       <PanelShell>
-      <div className="mx-auto w-full max-w-6xl px-4 pt-3 pb-3 sm:px-6 sm:pb-4 md:pt-6">
+      <div className="max-w-6xl mx-auto w-full px-4 pt-3 pb-3 sm:px-6 sm:pb-4 md:pt-6">
           <p className="rounded-xl border border-border bg-card p-6 text-center text-muted-foreground">
             Todavía no tienes una tienda.{" "}
             <a href="/onboarding" className="underline">

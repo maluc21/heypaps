@@ -71,7 +71,7 @@ export default async function ProductsPage() {
 
   return (
     <PanelShell>
-      <div className="mx-auto w-full max-w-6xl space-y-4 px-4 pt-3 pb-3 sm:px-6 sm:pb-4 md:pt-6">
+      <div className="max-w-6xl mx-auto w-full space-y-4 px-4 pt-3 pb-3 sm:px-6 sm:pb-4 md:pt-6">
         <ProductsView
           products={(products ?? []) as unknown as ProductWithVariants[]}
           categories={categories ?? []}

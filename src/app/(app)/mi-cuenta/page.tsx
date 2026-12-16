@@ -59,7 +59,7 @@ export default async function AccountPage() {
 
   return (
     <PanelShell>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-3 sm:px-6 md:pt-6">
+      <div className="max-w-6xl mx-auto w-full flex flex-col gap-4 px-4 pt-3 sm:px-6 md:pt-6">
         <h1 className="text-lg font-semibold md:hidden">Mi cuenta</h1>
         <AccountProfileForm initialName={initialName} email={user.email ?? ""} />
         {planCard ?? (
