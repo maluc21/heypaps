@@ -97,7 +97,7 @@ export function ActivityMetricsCard({
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-border/70 bg-muted/30 p-3">
+              <div className="rounded-xl bg-muted/40 p-3.5">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <Eye className="size-3.5" aria-hidden="true" />
                   Visitas
@@ -109,7 +109,7 @@ export function ActivityMetricsCard({
                   Únicas por sesión
                 </p>
               </div>
-              <div className="rounded-lg border border-border/70 bg-muted/30 p-3">
+              <div className="rounded-xl bg-muted/40 p-3.5">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <MessageCircle className="size-3.5" aria-hidden="true" />
                   Clics WhatsApp
@@ -119,11 +119,11 @@ export function ActivityMetricsCard({
                 </p>
                 {interestRate !== null ? (
                   <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-                    {interestRate}% de visitas con interés
+                    {interestRate}% de visitas
                   </p>
                 ) : (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Sin visitas aún
+                    Consultas registradas
                   </p>
                 )}
               </div>
@@ -134,14 +134,19 @@ export function ActivityMetricsCard({
                 Más consultados
               </h3>
               {topProducts.length > 0 ? (
-                <ol className="space-y-1.5">
-                  {topProducts.map((product) => (
+                <ol className="divide-y divide-border/60">
+                  {topProducts.map((product, index) => (
                     <li
                       key={product.product_id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border/70 px-3 py-2 text-sm"
+                      className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
                     >
-                      <span className="min-w-0 truncate">{product.name}</span>
-                      <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+                      <span className="w-4 shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {index + 1}.
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                        {product.name}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                         {numberFormatter.format(product.clicks)}{" "}
                         {product.clicks === 1 ? "consulta" : "consultas"}
                       </span>

@@ -15,19 +15,29 @@ import type { CatalogHealth } from "@/lib/catalog-health";
 
 const numberFormatter = new Intl.NumberFormat("es-HN");
 
-const neutralRow =
-  "border-border bg-background hover:bg-muted/50 focus-visible:ring-ring";
-const amberRow =
-  "border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100 focus-visible:ring-amber-500 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100 dark:hover:bg-amber-950/50";
-const roseRow =
-  "border-rose-200 bg-rose-50 text-rose-950 hover:bg-rose-100 focus-visible:ring-rose-500 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-100 dark:hover:bg-rose-950/50";
+const rowBase =
+  "flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm";
+const actionableRow = "transition-colors focus-visible:outline-none focus-visible:ring-2";
+const amberAccent =
+  "bg-amber-50/80 text-amber-950 hover:bg-amber-100/70 focus-visible:ring-amber-500 dark:bg-amber-950/30 dark:text-amber-100 dark:hover:bg-amber-950/50";
+const roseAccent =
+  "bg-rose-50/80 text-rose-950 hover:bg-rose-100/70 focus-visible:ring-rose-500 dark:bg-rose-950/30 dark:text-rose-100 dark:hover:bg-rose-950/50";
+const mutedAccent =
+  "bg-muted/40 text-foreground hover:bg-muted/70 focus-visible:ring-ring";
+const quietRow = "bg-muted/25 text-muted-foreground opacity-70";
+
+const availability = [
+  { label: "Disponibles", value: "available", dot: "bg-emerald-500" },
+  { label: "Por encargo", value: "madeToOrder", dot: "bg-sky-500" },
+  { label: "Agotados", value: "soldOut", dot: "bg-muted-foreground/40" },
+] as const;
 
 type Signal = {
   label: string;
   hint: string;
   count: number;
   icon: typeof ImageOff;
-  tone: string;
+  activeTone: string;
 };
 
 export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
@@ -37,21 +47,21 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
       hint: "Agregar fotos",
       count: health.withoutPhoto,
       icon: ImageOff,
-      tone: health.withoutPhoto > 0 ? amberRow : neutralRow,
+      activeTone: amberAccent,
     },
     {
       label: "Agotados",
       hint: "Revisar stock",
       count: health.soldOut,
       icon: PackageX,
-      tone: health.soldOut > 0 ? roseRow : neutralRow,
+      activeTone: roseAccent,
     },
     {
       label: "Con descuento",
       hint: "Ofertas activas",
       count: health.discounted,
       icon: BadgePercent,
-      tone: neutralRow,
+      activeTone: mutedAccent,
     },
   ];
 
@@ -61,31 +71,24 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
         <CardTitle>Indicadores</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
-        <div className="grid grid-cols-3 gap-2">
-          <div className="rounded-lg border border-border/70 bg-muted/30 px-2.5 py-2">
-            <p className="text-[11px] leading-tight text-muted-foreground">
-              Disponibles
-            </p>
-            <p className="mt-1 text-lg font-bold leading-none tabular-nums">
-              {numberFormatter.format(health.available)}
-            </p>
-          </div>
-          <div className="rounded-lg border border-border/70 bg-muted/30 px-2.5 py-2">
-            <p className="text-[11px] leading-tight text-muted-foreground">
-              Por encargo
-            </p>
-            <p className="mt-1 text-lg font-bold leading-none tabular-nums">
-              {numberFormatter.format(health.madeToOrder)}
-            </p>
-          </div>
-          <div className="rounded-lg border border-border/70 bg-muted/30 px-2.5 py-2">
-            <p className="text-[11px] leading-tight text-muted-foreground">
-              Agotados
-            </p>
-            <p className="mt-1 text-lg font-bold leading-none tabular-nums">
-              {numberFormatter.format(health.soldOut)}
-            </p>
-          </div>
+        <div className="grid grid-cols-3 divide-x divide-border/60 rounded-xl bg-muted/40 p-3">
+          {availability.map((item) => (
+            <div
+              key={item.value}
+              className="min-w-0 px-2 first:pl-0 last:pr-0"
+            >
+              <p className="flex items-center gap-1.5 text-[11px] leading-tight text-muted-foreground">
+                <span
+                  className={`size-1.5 shrink-0 rounded-full ${item.dot}`}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{item.label}</span>
+              </p>
+              <p className="mt-1 text-lg font-semibold leading-none tabular-nums">
+                {numberFormatter.format(health[item.value])}
+              </p>
+            </div>
+          ))}
         </div>
 
         {health.visibleProducts === 0 ? (
@@ -97,15 +100,12 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
           <div className="mt-auto space-y-1.5">
             {signals.map((signal) => {
               const Icon = signal.icon;
-              return (
-                <Link
-                  key={signal.label}
-                  href="/products"
-                  className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 ${signal.tone}`}
-                >
+              const actionable = signal.count > 0;
+              const content = (
+                <>
                   <span className="flex min-w-0 items-center gap-2">
                     <Icon
-                      className="size-4 shrink-0 opacity-80"
+                      className="size-4 shrink-0 opacity-75"
                       aria-hidden="true"
                     />
                     <span className="truncate font-medium">{signal.label}</span>
@@ -117,12 +117,31 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
                     <span className="font-semibold tabular-nums">
                       {numberFormatter.format(signal.count)}
                     </span>
-                    <ChevronRight
-                      className="size-4 opacity-60"
-                      aria-hidden="true"
-                    />
+                    {actionable ? (
+                      <ChevronRight
+                        className="size-4 opacity-50"
+                        aria-hidden="true"
+                      />
+                    ) : null}
                   </span>
+                </>
+              );
+
+              return actionable ? (
+                <Link
+                  key={signal.label}
+                  href="/products"
+                  className={`${rowBase} ${actionableRow} ${signal.activeTone}`}
+                >
+                  {content}
                 </Link>
+              ) : (
+                <div
+                  key={signal.label}
+                  className={`${rowBase} ${quietRow}`}
+                >
+                  {content}
+                </div>
               );
             })}
           </div>
