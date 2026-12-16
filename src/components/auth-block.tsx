@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { Sparkles } from "lucide-react"
+import { Mail, MailCheck, Sparkles } from "lucide-react"
 import { signInMagicLink, signInGoogle } from "@/lib/actions/auth"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
@@ -56,19 +56,26 @@ function GoogleMark({ className }: { className?: string }) {
 
 export function AuthBlock() {
   const [email, setEmail] = useState("")
+  const [sentEmail, setSentEmail] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const handleMagicLink = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+  const sendMagicLink = async (emailValue: string) => {
     setLoading(true)
-    const formData = new FormData(e.currentTarget)
+    const formData = new FormData()
+    formData.set("email", emailValue)
     const result = await signInMagicLink(formData)
     setLoading(false)
     if (result.error) {
       toast.error(result.error)
       return
     }
+    setSentEmail(emailValue.trim().toLowerCase())
     toast.success(result.message)
+  }
+
+  const handleMagicLink = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    await sendMagicLink(email)
   }
 
   const handleGoogle = async () => {
@@ -84,83 +91,154 @@ export function AuthBlock() {
     }
   }
 
+  const handleResend = async () => {
+    if (!sentEmail) return
+    await sendMagicLink(sentEmail)
+  }
+
   return (
-    <section className="grid min-h-svh grid-cols-1 md:grid-cols-2">
+    <section className="grid min-h-svh grid-cols-1 lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xs">
-            <div className="flex flex-col items-center gap-2 text-center">
-              <h1 className="font-heading text-2xl font-bold">Iniciar sesión</h1>
-              <p className="text-balance text-sm text-muted-foreground">
-                Recibirás un enlace mágico por correo.
-              </p>
-            </div>
-            <form
-              onSubmit={handleMagicLink}
-              noValidate
-              className="mt-6 flex flex-col gap-6"
-            >
-              <div className="grid gap-2">
-                <Label htmlFor="email">Correo electrónico</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="tu@correo.com"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
+            <div className="mb-6 flex items-center justify-center gap-2 lg:hidden">
+              <div className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Logo className="size-4" />
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Enviando…" : "Entrar"}
-              </Button>
-            </form>
-            <div className="mt-6 flex items-center gap-3">
-              <Separator className="flex-1" />
-              <span className="text-xs text-muted-foreground">o</span>
-              <Separator className="flex-1" />
+              <span className="font-heading text-lg font-bold tracking-tight">
+                HeyPaps
+              </span>
             </div>
-            <Button
-              variant="outline"
-              onClick={handleGoogle}
-              className="mt-6 w-full"
-              disabled={loading}
-            >
-              <GoogleMark />
-              Continuar con Google
-            </Button>
-            <p className="mt-6 text-center text-xs text-muted-foreground">
-              ¿Primera vez? Tu tienda se crea al iniciar sesión.
-            </p>
+
+            {sentEmail ? (
+              <div className="flex flex-col items-center gap-4 text-center">
+                <div className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <MailCheck className="size-5" aria-hidden="true" />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <h1 className="font-heading text-2xl font-bold">
+                    Revisa tu correo
+                  </h1>
+                  <p className="text-balance text-sm text-muted-foreground">
+                    Enviamos un enlace mágico a{" "}
+                    <span className="font-medium break-all text-foreground">
+                      {sentEmail}
+                    </span>
+                    . Pulsa el enlace para iniciar sesión.
+                  </p>
+                </div>
+                <div className="mt-2 flex w-full flex-col gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full lg:h-11 active:scale-[0.98] transition-transform"
+                    onClick={handleResend}
+                    disabled={loading}
+                  >
+                    {loading ? "Reenviando…" : "Reenviar enlace"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="w-full text-muted-foreground"
+                    onClick={() => setSentEmail(null)}
+                    disabled={loading}
+                  >
+                    Corregir correo
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <h1 className="font-heading text-2xl font-bold">
+                    Iniciar sesión
+                  </h1>
+                  <p className="text-balance text-sm text-muted-foreground">
+                    Recibirás un enlace mágico por correo.
+                  </p>
+                </div>
+                <form
+                  onSubmit={handleMagicLink}
+                  noValidate
+                  className="mt-6 flex flex-col gap-6"
+                >
+                  <div className="grid gap-2">
+                    <Label htmlFor="email">Correo electrónico</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      placeholder="tu@correo.com"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="h-11 w-full lg:h-11 active:scale-[0.98] transition-transform"
+                    disabled={loading}
+                  >
+                    <Mail aria-hidden="true" />
+                    {loading ? "Enviando…" : "Enviar enlace mágico"}
+                  </Button>
+                </form>
+                <div className="mt-6 flex items-center gap-3">
+                  <Separator className="flex-1" />
+                  <span className="text-xs text-muted-foreground">o</span>
+                  <Separator className="flex-1" />
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={handleGoogle}
+                  className="mt-6 h-11 w-full lg:h-11 active:scale-[0.98] transition-transform"
+                  disabled={loading}
+                >
+                  <GoogleMark />
+                  Continuar con Google
+                </Button>
+                <p className="mt-6 text-center text-xs text-muted-foreground">
+                  ¿Primera vez? Tu tienda se crea al iniciar sesión.
+                </p>
+              </>
+            )}
           </div>
         </div>
       </div>
 
-      <div className="dark relative hidden bg-background md:block">
-        <div className="absolute inset-0 z-10 flex flex-col gap-6 p-6 md:p-10">
-          <div className="flex items-center gap-2 font-medium text-foreground">
-            <div className="flex size-6 items-center justify-center rounded-md bg-foreground text-background">
+      <div className="relative hidden overflow-hidden bg-zinc-950 lg:flex">
+        {/* Imagen de fondo definitiva: agregar aquí un <img>/<Image> con object-cover detrás del overlay para conservar el alto contraste del texto. */}
+        <div className="absolute inset-0 bg-black/45 pointer-events-none" />
+        <div className="relative z-10 flex w-full flex-col gap-6 p-6 md:p-10">
+          <div className="flex items-center gap-2 font-medium text-white">
+            <div className="flex size-6 items-center justify-center rounded-md bg-white text-zinc-950">
               <Logo className="size-4" />
             </div>
-            Catálogo
+            HeyPaps
           </div>
           <div className="flex flex-1 flex-col items-start justify-center gap-4">
-            <Badge variant="secondary" className="gap-1">
+            <Badge
+              variant="secondary"
+              className="gap-1 border border-white/15 bg-white/10 text-white"
+            >
               <Sparkles />
               Catálogos digitales
             </Badge>
-            <h2 className="font-heading text-3xl font-bold text-balance text-foreground">
+            <h2 className="font-heading text-3xl font-bold text-balance text-white">
               Muestra tus productos con un catálogo profesional
             </h2>
-            <p className="max-w-md text-balance text-sm text-muted-foreground">
+            <p className="max-w-md text-balance text-sm text-zinc-300">
               Crea y comparte tu catálogo en minutos. Recibe pedidos por WhatsApp
               y gestiona tu tienda desde el móvil.
             </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Catálogo
-          </p>
+          <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <Logo className="size-3.5" />
+            <span>© {new Date().getFullYear()} HeyPaps</span>
+          </div>
         </div>
       </div>
     </section>
