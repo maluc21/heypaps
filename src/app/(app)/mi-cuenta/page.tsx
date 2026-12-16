@@ -77,9 +77,9 @@ export default async function AccountPage() {
           <Button
             type="submit"
             variant="outline"
-            className="w-full gap-2 border-border bg-white text-muted-foreground transition-colors hover:border-destructive/30 hover:text-destructive sm:w-auto"
+            className="w-full gap-2 border border-border bg-background text-muted-foreground hover:border-red-200 hover:bg-red-50 hover:text-red-600 active:scale-[0.98] transition-colors sm:w-auto dark:hover:border-red-900 dark:hover:bg-red-950/30 dark:hover:text-red-400"
           >
-            <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             Cerrar sesión
           </Button>
         </form>
