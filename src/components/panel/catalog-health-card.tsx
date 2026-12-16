@@ -58,7 +58,7 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
   return (
     <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
       <CardHeader>
-        <CardTitle>Salud del Catálogo</CardTitle>
+        <CardTitle>Indicadores</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
         <div className="grid grid-cols-3 gap-2">

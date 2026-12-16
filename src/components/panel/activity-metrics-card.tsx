@@ -79,7 +79,7 @@ export function ActivityMetricsCard({
   return (
     <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
       <CardHeader>
-        <CardTitle>Actividad y Pedidos</CardTitle>
+        <CardTitle>Actividad</CardTitle>
         <CardAction>
           <MetricsPeriodSelect period={period} />
         </CardAction>
@@ -112,14 +112,14 @@ export function ActivityMetricsCard({
               <div className="rounded-lg border border-border/70 bg-muted/30 p-3">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <MessageCircle className="size-3.5" aria-hidden="true" />
-                  Pedidos WhatsApp
+                  Clics WhatsApp
                 </p>
                 <p className="mt-1 text-2xl font-bold leading-none tabular-nums">
                   {numberFormatter.format(clicks)}
                 </p>
                 {interestRate !== null ? (
                   <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-                    {interestRate}% de visitas piden
+                    {interestRate}% de visitas con interés
                   </p>
                 ) : (
                   <p className="mt-2 text-xs text-muted-foreground">
@@ -151,7 +151,7 @@ export function ActivityMetricsCard({
               ) : (
                 <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">
                   {!hasEvents
-                    ? "Todavía no hay actividad en este período. Comparte tu enlace desde la tarjeta Promover para empezar a recibir visitas y pedidos."
+                    ? "Todavía no hay actividad en este período. Comparte tu enlace desde la tarjeta Promover para empezar a recibir visitas y clics de interés."
                     : clicks > 0
                       ? "Los productos consultados ya no están disponibles."
                       : "Aún no hay consultas por WhatsApp en este período."}
