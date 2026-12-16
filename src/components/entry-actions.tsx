@@ -12,26 +12,33 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 type Props = {
   /** Nombre de la categoría o etiqueta, usado como contexto del Drawer. */
   name: string;
+  /** Nombre del recurso para tooltips y etiquetas accesibles. */
+  entityLabel: string;
   onEdit: () => void;
   onDelete: () => void;
   disabled?: boolean;
 };
 
 /**
- * Acciones de una fila de Categorías/Etiquetas: Drawer inferior en móvil y
- * DropdownMenu con mouse en escritorio. Nunca expone "Eliminar" directamente.
+ * Acciones de una fila de Categorías/Etiquetas: Drawer inferior en móvil e
+ * íconos directos con Tooltip en escritorio.
  */
-export function EntryActions({ name, onEdit, onDelete, disabled = false }: Props) {
+export function EntryActions({
+  name,
+  entityLabel,
+  onEdit,
+  onDelete,
+  disabled = false,
+}: Props) {
   const [open, setOpen] = useState(false);
 
   const handleEdit = () => {
@@ -66,6 +73,53 @@ export function EntryActions({ name, onEdit, onDelete, disabled = false }: Props
         />
       </Button>
 
+      <TooltipProvider>
+        <div className="hidden items-center gap-1 md:flex">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground/75 hover:bg-muted hover:text-foreground"
+                  disabled={disabled}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onEdit();
+                  }}
+                  aria-label={`Editar ${entityLabel} ${name}`}
+                >
+                  <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              }
+            />
+            <TooltipContent>Editar {entityLabel}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-muted-foreground/75 hover:bg-destructive/10 hover:text-destructive"
+                  disabled={disabled}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onDelete();
+                  }}
+                  aria-label={`Eliminar ${entityLabel} ${name}`}
+                >
+                  <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              }
+            />
+            <TooltipContent>Eliminar {entityLabel}</TooltipContent>
+          </Tooltip>
+        </div>
+      </TooltipProvider>
+
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent className="md:mx-auto md:max-w-md">
           <DrawerHeader>
@@ -97,46 +151,6 @@ export function EntryActions({ name, onEdit, onDelete, disabled = false }: Props
           </div>
         </DrawerContent>
       </Drawer>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="hidden size-10 shrink-0 text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground md:inline-flex"
-              aria-label={`Acciones de ${name}`}
-            />
-          }
-        >
-          <EllipsisVertical
-            className="size-5"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem
-            className="h-10 gap-2"
-            disabled={disabled}
-            onClick={onEdit}
-          >
-            <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            Editar
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            className="h-10 gap-2"
-            disabled={disabled}
-            onClick={onDelete}
-          >
-            <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            Eliminar
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
     </>
   );
 }

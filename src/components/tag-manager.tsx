@@ -299,6 +299,7 @@ export function TagManager({ storeId, tags }: Props) {
                 {isEditing ? null : (
                   <EntryActions
                     name={tag.name}
+                    entityLabel="etiqueta"
                     disabled={busy}
                     onEdit={() => startEditing(tag)}
                     onDelete={() => setPendingDelete(tag)}

@@ -19,6 +19,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { EntryActions } from "@/components/entry-actions";
 import { ArrowDown, ArrowUp, Check, Plus, X } from "lucide-react";
 import {
@@ -176,6 +182,7 @@ export function CategoryManager({ storeId, categories }: Props) {
   };
 
   return (
+    <TooltipProvider>
     <div className="flex flex-col gap-4 pb-24">
       <div className="flex items-center justify-between md:hidden">
         <h2 className="text-lg font-semibold">Categorías</h2>
@@ -296,6 +303,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                   {isEditing ? null : (
                     <EntryActions
                       name={category.name}
+                      entityLabel="categoría"
                       disabled={busy}
                       onEdit={() => startEditing(category)}
                       onDelete={() => setPending({ kind: "delete", category })}
@@ -304,36 +312,48 @@ export function CategoryManager({ storeId, categories }: Props) {
                 </div>
 
                 <div className="flex items-center gap-1.5 md:order-first">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-10 w-10 shrink-0 border border-border bg-white px-0 md:size-8 md:border-0 md:bg-transparent"
-                    disabled={busy || index === 0}
-                    onClick={() => void handleMove(category.id, -1)}
-                    aria-label={`Subir ${category.name}`}
-                    title="Subir"
-                  >
-                    <ArrowUp
-                      className="size-4"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-10 w-10 shrink-0 border border-border bg-white px-0 disabled:pointer-events-none disabled:opacity-30 md:size-8 md:border-0 md:bg-transparent"
+                          disabled={busy || index === 0}
+                          onClick={() => void handleMove(category.id, -1)}
+                          aria-label={`Subir ${category.name}`}
+                        >
+                          <ArrowUp
+                            className="size-4"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      }
                     />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-10 w-10 shrink-0 border border-border bg-white px-0 md:size-8 md:border-0 md:bg-transparent"
-                    disabled={busy || index === sorted.length - 1}
-                    onClick={() => void handleMove(category.id, 1)}
-                    aria-label={`Bajar ${category.name}`}
-                    title="Bajar"
-                  >
-                    <ArrowDown
-                      className="size-4"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
+                    <TooltipContent className="hidden md:block">Subir posición</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-10 w-10 shrink-0 border border-border bg-white px-0 disabled:pointer-events-none disabled:opacity-30 md:size-8 md:border-0 md:bg-transparent"
+                          disabled={busy || index === sorted.length - 1}
+                          onClick={() => void handleMove(category.id, 1)}
+                          aria-label={`Bajar ${category.name}`}
+                        >
+                          <ArrowDown
+                            className="size-4"
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      }
                     />
-                  </Button>
+                    <TooltipContent className="hidden md:block">Bajar posición</TooltipContent>
+                  </Tooltip>
                 </div>
               </li>
             );
@@ -385,5 +405,6 @@ export function CategoryManager({ storeId, categories }: Props) {
         </DialogContent>
       </Dialog>
     </div>
+    </TooltipProvider>
   );
 }
