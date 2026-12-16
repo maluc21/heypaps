@@ -2,7 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { AccountProfileForm } from "@/components/account-profile-form";
-import { Sparkles } from "lucide-react";
+import { LogOut, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import { getCurrentStore } from "@/lib/store-context";
 import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { PanelShell } from "@/components/panel-shell";
+import { signOut } from "@/lib/actions/auth";
 
 export const metadata = {
   title: "Mi cuenta · Panel",
@@ -58,8 +59,8 @@ export default async function AccountPage() {
 
   return (
     <PanelShell>
-      <div className="space-y-4 p-4">
-        <h1 className="text-lg font-semibold">Mi cuenta</h1>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-3 sm:px-6 md:pt-6">
+        <h1 className="text-lg font-semibold md:hidden">Mi cuenta</h1>
         <AccountProfileForm initialName={initialName} email={user.email ?? ""} />
         {planCard ?? (
           <Card>
@@ -72,6 +73,16 @@ export default async function AccountPage() {
             </CardContent>
           </Card>
         )}
+        <form action={signOut} className="pt-2">
+          <Button
+            type="submit"
+            variant="outline"
+            className="w-full gap-2 border-border bg-white text-muted-foreground transition-colors hover:border-destructive/30 hover:text-destructive sm:w-auto"
+          >
+            <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            Cerrar sesión
+          </Button>
+        </form>
       </div>
     </PanelShell>
   );
@@ -126,12 +137,8 @@ async function getAccountPlanCard(
         <CardTitle>Tu plan</CardTitle>
         <CardAction>
           <Badge
-            variant="outline"
-            className={`h-8 gap-1.5 px-3.5 text-sm font-bold ${
-              store.plan_code === "pro"
-                ? "border-primary-700/30 bg-primary text-primary-foreground"
-                : "border-foreground bg-foreground text-background"
-            }`}
+            variant="secondary"
+            className="h-8 gap-1.5 border border-border/60 px-3.5 text-sm font-medium"
           >
             {store.plan_code === "pro" ? (
               <Sparkles aria-hidden="true" className="size-4!" />
