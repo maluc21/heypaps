@@ -17,6 +17,7 @@ import {
   BaseAttributesManager,
   VariantManager,
 } from "@/components/variant-manager";
+import { wrapIntl } from "./intl-provider";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -26,13 +27,15 @@ let root: Root;
 function renderManager(Manager: typeof BaseAttributesManager | typeof VariantManager) {
   act(() => {
     root.render(
-      h(Manager, {
-        productId: "00000000-0000-0000-0000-000000000001",
-        productVersion: 1,
-        currency: "HNL",
-        variants: [],
-        basePrice: "100.00",
-      }),
+      wrapIntl(
+        h(Manager, {
+          productId: "00000000-0000-0000-0000-000000000001",
+          productVersion: 1,
+          currency: "HNL",
+          variants: [],
+          basePrice: "100.00",
+        }),
+      ),
     );
   });
 }
@@ -95,12 +98,13 @@ describe("editor de atributos del producto", () => {
   it("tampoco pide precio al editar un atributo base existente", () => {
     act(() => {
       root.render(
-        h(BaseAttributesManager, {
-          productId: "00000000-0000-0000-0000-000000000001",
-          productVersion: 1,
-          currency: "HNL",
-          basePrice: "100.00",
-          variants: [
+        wrapIntl(
+          h(BaseAttributesManager, {
+            productId: "00000000-0000-0000-0000-000000000001",
+            productVersion: 1,
+            currency: "HNL",
+            basePrice: "100.00",
+            variants: [
             {
               id: "base-1",
               attributes: { Material: "Cuero" },
@@ -117,7 +121,8 @@ describe("editor de atributos del producto", () => {
               has_custom_price: false,
             },
           ],
-        }),
+          }),
+        ),
       );
     });
 

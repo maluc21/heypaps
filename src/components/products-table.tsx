@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import type { AppLocale } from "@/i18n/config";
 import { formatMoney } from "@/lib/utils";
 import { bulkUpdateProducts } from "@/lib/actions/product";
 import { toast } from "sonner";
@@ -94,6 +96,8 @@ export function ProductsTable({
   storeSlug,
 }: ProductsTableProps) {
   const router = useRouter();
+  const t = useTranslations("products.list");
+  const locale = useLocale() as AppLocale;
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -240,7 +244,7 @@ export function ProductsTable({
         next.delete(product.id);
         return next;
       });
-      toast.success("Producto enviado a la papelera.");
+      toast.success(t("deleted"));
       await reload();
     } finally {
       setDeleting(false);
@@ -269,10 +273,10 @@ export function ProductsTable({
     <TooltipProvider>
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3 md:hidden">
-        <h2 className="text-lg font-semibold">Productos</h2>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
         {initialProducts.length > 0 ? (
           <Badge variant="outline" className="h-6 min-w-6 px-2.5 text-sm" aria-live="polite">
-            <span className="sr-only">Productos mostrados: </span>
+            <span className="sr-only">{t("shown")}: </span>
             {filtered.length}
           </Badge>
         ) : null}
@@ -280,13 +284,13 @@ export function ProductsTable({
 
       {initialProducts.length === 0 ? (
         <div className="space-y-4 rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
-          <p>No hay productos todavía. Crea tu primero para publicar tu catálogo.</p>
+          <p>{t("empty")}</p>
           <Button
             render={<Link href="/products/nuevo" />}
             className="h-11 px-5 lg:h-11"
           >
             <PackagePlus className="size-5" aria-hidden="true" />
-            Agregar producto
+            {t("add")}
           </Button>
         </div>
       ) : (
@@ -301,18 +305,18 @@ export function ProductsTable({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar por nombre o descripción…"
-                aria-label="Buscar productos"
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("searchAria")}
               />
               <select
-                aria-label="Filtrar por categoría"
+                aria-label={t("filterCategoryAria")}
                 value={categoryId || "all"}
                 onChange={(e) =>
                   setCategoryId(!e.target.value || e.target.value === "all" ? "" : e.target.value)
                 }
                 className="h-11 min-w-[140px] flex-1 basis-36 rounded-md border border-input bg-white px-3 text-sm lg:h-11"
               >
-                <option value="all">Todas las categorías</option>
+                <option value="all">{t("allCategories")}</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -321,14 +325,14 @@ export function ProductsTable({
               </select>
 
               <select
-                aria-label="Filtrar por etiqueta"
+                aria-label={t("filterTagAria")}
                 value={tagId || "all"}
                 onChange={(e) =>
                   setTagId(!e.target.value || e.target.value === "all" ? "" : e.target.value)
                 }
                 className="h-11 min-w-[140px] flex-1 basis-36 rounded-md border border-input bg-white px-3 text-sm lg:h-11"
               >
-                <option value="all">Todas las etiquetas</option>
+                <option value="all">{t("allTags")}</option>
                 {tags.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -337,17 +341,17 @@ export function ProductsTable({
               </select>
 
               <select
-                aria-label="Filtrar por estado"
+                aria-label={t("filterStatusAria")}
                 value={status}
                 onChange={(e) =>
                   setStatus((e.target.value || "all") as StatusFilter)
                 }
                 className="h-11 min-w-[140px] flex-1 basis-36 rounded-md border border-input bg-white px-3 text-sm lg:h-11"
               >
-                <option value="all">Todos los estados</option>
-                <option value="visible">Visibles</option>
-                <option value="hidden">Ocultos</option>
-                <option value="paused">Pausados</option>
+                <option value="all">{t("allStatuses")}</option>
+                <option value="visible">{t("statusVisible")}</option>
+                <option value="hidden">{t("statusHidden")}</option>
+                <option value="paused">{t("statusPaused")}</option>
               </select>
 
               {hasActiveFilters ? (
@@ -359,7 +363,7 @@ export function ProductsTable({
                   className="h-11 shrink-0 gap-1.5 px-3 lg:h-11"
                 >
                   <X className="size-4" aria-hidden="true" />
-                  Limpiar
+                  {t("clear")}
                 </Button>
               ) : null}
 
@@ -368,14 +372,14 @@ export function ProductsTable({
                 className="h-11 shrink-0 gap-2 px-5 lg:h-11"
               >
                 <PackagePlus className="size-5" aria-hidden="true" />
-                Agregar producto
+                {t("add")}
               </Button>
             </div>
           </div>
 
           {filtered.length === 0 ? (
             <div className="rounded-xl border border-dashed bg-card p-8 text-center text-muted-foreground">
-              Ningún producto coincide con el filtro.
+              {t("noMatch")}
             </div>
           ) : (
             <>
@@ -384,8 +388,8 @@ export function ProductsTable({
               <div className="flex items-center gap-1">
                 <span className="text-sm font-medium">
                   {selected.size === 1
-                    ? "1 producto seleccionado"
-                    : `${selected.size} productos seleccionados`}
+                    ? t("selectedOne")
+                    : t("selectedOther", { count: selected.size })}
                 </span>
                 <Button
                   type="button"
@@ -393,7 +397,7 @@ export function ProductsTable({
                   size="sm"
                   onClick={() => setSelected(new Set())}
                   className="h-8 gap-1 px-2 text-muted-foreground"
-                  aria-label="Deseleccionar todos"
+                  aria-label={t("deselectAll")}
                 >
                   <X className="size-3.5" aria-hidden="true" />
                   Deseleccionar
@@ -435,16 +439,16 @@ export function ProductsTable({
                         type="checkbox"
                         checked={selected.size === filtered.length && filtered.length > 0}
                         onChange={toggleSelectAll}
-                        aria-label="Seleccionar todos"
+                        aria-label={t("selectAll")}
                         className="block size-5 cursor-pointer rounded border-gray-300 accent-primary"
                       />
                     </th>
-                    <th className="p-3 text-left align-middle">Producto</th>
-                    <th className="p-3 text-left align-middle">Categoría</th>
-                    <th className="p-3 text-left align-middle">Etiqueta</th>
-                    <th className="p-3 pr-6 text-right align-middle">Precio</th>
-                    <th className="p-3 pl-5 text-left align-middle">Estado</th>
-                    <th className="p-3 text-center align-middle">Acciones</th>
+                    <th className="p-3 text-left align-middle">{t("columns.product")}</th>
+                    <th className="p-3 text-left align-middle">{t("columns.category")}</th>
+                    <th className="p-3 text-left align-middle">{t("columns.tag")}</th>
+                    <th className="p-3 pr-6 text-right align-middle">{t("columns.price")}</th>
+                    <th className="p-3 pl-5 text-left align-middle">{t("columns.status")}</th>
+                    <th className="p-3 text-center align-middle">{t("columns.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -545,7 +549,7 @@ export function ProductsTable({
                           )}
                         </td>
                         <td className="p-3 pr-6 text-right tabular-nums whitespace-nowrap">
-                          {priceFrom(p) == null ? "—" : formatMoney(priceFrom(p)!, currency)}
+                          {priceFrom(p) == null ? "—" : formatMoney(priceFrom(p)!, currency, locale)}
                         </td>
                         <td className="p-3 pl-5">
                           <ProductStatusBadge product={p} />
@@ -651,13 +655,11 @@ export function ProductsTable({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              ¿Eliminar {selected.size} {selected.size === 1 ? "producto" : "productos"}?
+              {selected.size === 1
+                ? t("bulkDeleteTitleOne")
+                : t("bulkDeleteTitleOther", { count: selected.size })}
             </DialogTitle>
-            <DialogDescription>
-              Pasarán a la papelera por 90 días y desaparecerán del catálogo.
-              Podrás restaurarlos en Ajustes › Papelera o borrarlos
-              definitivamente antes de que se cumpla el plazo.
-            </DialogDescription>
+            <DialogDescription>{t("bulkDeleteBody")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
@@ -666,7 +668,7 @@ export function ProductsTable({
               disabled={bulkDeleting}
               onClick={() => setBulkDeleteOpen(false)}
             >
-              Cancelar
+              {t("cancel")}
             </Button>
             <Button
               type="button"
@@ -674,7 +676,7 @@ export function ProductsTable({
               disabled={bulkDeleting}
               onClick={() => void confirmBulkDelete()}
             >
-              {bulkDeleting ? "Eliminando…" : "Eliminar productos"}
+              {bulkDeleting ? t("deleting") : t("deleteProducts")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -690,12 +692,8 @@ export function ProductsTable({
           {productToDelete ? (
             <>
               <DialogHeader>
-                <DialogTitle>¿Eliminar «{productToDelete.name}»?</DialogTitle>
-                <DialogDescription>
-                  Pasará a la papelera por 90 días y desaparecerá del
-                  catálogo. Podrás restaurarlo en Ajustes › Papelera o
-                  borrarlo definitivamente antes de que se cumpla el plazo.
-                </DialogDescription>
+                <DialogTitle>{t("deleteTitle", { name: productToDelete.name })}</DialogTitle>
+                <DialogDescription>{t("deleteBody")}</DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button
@@ -704,7 +702,7 @@ export function ProductsTable({
                   disabled={deleting}
                   onClick={() => setProductToDelete(null)}
                 >
-                  Cancelar
+                  {t("cancel")}
                 </Button>
                 <Button
                   type="button"
@@ -712,7 +710,7 @@ export function ProductsTable({
                   disabled={deleting}
                   onClick={() => void confirmDelete()}
                 >
-                  Eliminar producto
+                  {t("deleteProduct")}
                 </Button>
               </DialogFooter>
             </>

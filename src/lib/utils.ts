@@ -1,3 +1,5 @@
+import { INTL_LOCALE, type AppLocale } from "@/i18n/config";
+
 export function normalizeSlug(input: string): string {
   return input
     .toLowerCase()
@@ -11,8 +13,12 @@ export const RESERVED_SLUGS = new Set([
   "www", "app", "super", "admin", "api", "assets", "cdn", "mail", "staging",
 ]);
 
-export function formatMoney(cents: number, currency = "HNL"): string {
-  return new Intl.NumberFormat("es-HN", {
+export function formatMoney(
+  cents: number,
+  currency = "HNL",
+  locale: AppLocale = "es",
+): string {
+  return new Intl.NumberFormat(INTL_LOCALE[locale], {
     style: "currency",
     currency,
     minimumFractionDigits: 2,

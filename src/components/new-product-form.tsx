@@ -9,6 +9,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +53,7 @@ export function NewProductForm({
   defaultMode = "COMPLETE",
 }: Props) {
   const router = useRouter();
+  const t = useTranslations("products.new");
   const guardedPush = useGuardedPush();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -83,7 +85,7 @@ export function NewProductForm({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (atLimit) {
-      toast.error(`Tu plan permite ${maxProducts} productos.`);
+      toast.error(t("planLimitError", { max: maxProducts }));
       return;
     }
 
@@ -108,9 +110,7 @@ export function NewProductForm({
     setCreated(true);
     const goToVariants = !isSimple && inventoryMode === "variants";
     toast.success(
-      goToVariants
-        ? "Producto creado. Agrega variantes para asignar inventario a cada una."
-        : "Producto creado. Añade sus fotos.",
+      goToVariants ? t("createdVariants") : t("created"),
     );
     router.push(
       goToVariants
@@ -121,23 +121,23 @@ export function NewProductForm({
 
   return (
     <form onSubmit={submit} className="space-y-4 p-3 pb-24 sm:p-4">
-      <h2 className="text-lg font-semibold">Nuevo producto</h2>
+      <h2 className="text-lg font-semibold">{t("title")}</h2>
 
       {atLimit ? (
         <Card>
           <CardContent className="p-4 text-sm text-muted-foreground">
-            Alcanzaste el límite de {maxProducts} productos de tu plan.
+            {t("planLimit", { max: maxProducts })}
           </CardContent>
         </Card>
       ) : null}
 
       <Card>
         <CardHeader>
-          <CardTitle className="truncate">{name.trim() || "Detalles"}</CardTitle>
+          <CardTitle className="truncate">{name.trim() || t("details")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Tipo de producto</Label>
+            <Label>{t("productType")}</Label>
             <ProductModeCards
               idPrefix="new-product-mode"
               value={mode}
@@ -145,35 +145,33 @@ export function NewProductForm({
               compact
             />
             <p className="text-xs text-muted-foreground">
-              {isSimple
-                ? "Nombre, descripción, precio, categoría, estado e imágenes. Podrás activar más opciones después."
-                : "Con todas las opciones: etiqueta, inventario, variantes y más."}
+              {isSimple ? t("simpleHelp") : t("completeHelp")}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-name">Nombre</Label>
+            <Label htmlFor="new-name">{t("nameLabel")}</Label>
             <Input
               id="new-name"
               value={name}
-              placeholder="Camiseta de algodón"
+              placeholder={t("namePlaceholder")}
               onChange={(e) => setName(e.target.value)}
               required
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-description">Descripción</Label>
+            <Label htmlFor="new-description">{t("descriptionLabel")}</Label>
             <Textarea
               id="new-description"
               value={description}
-              placeholder="Tela suave, disponible en varios colores."
+              placeholder={t("descriptionPlaceholder")}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="new-price">Precio ({currency})</Label>
+            <Label htmlFor="new-price">{t("priceLabel", { currency })}</Label>
             <Input
               id="new-price"
               type="number"
@@ -187,20 +185,20 @@ export function NewProductForm({
               className={pricingMode === "REQUEST_ALL" ? "opacity-50 cursor-not-allowed bg-muted" : ""}
             />
             {pricingMode === "REQUEST_ALL" ? (
-              <p className="text-xs text-muted-foreground">Precio bloqueado por la configuración global de la tienda.</p>
+              <p className="text-xs text-muted-foreground">{t("priceLocked")}</p>
             ) : null}
           </div>
 
           <div className={isSimple ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-3 sm:grid-cols-2"}>
             <div className="space-y-2">
-              <Label htmlFor="new-category">Categoría</Label>
+              <Label htmlFor="new-category">{t("categoryLabel")}</Label>
               <select
                 id="new-category"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
               >
-                <option value="">Sin categoría</option>
+                <option value="">{t("noCategory")}</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -211,14 +209,14 @@ export function NewProductForm({
 
             {isSimple ? null : (
             <div className="space-y-2">
-              <Label htmlFor="new-tag">Etiqueta</Label>
+              <Label htmlFor="new-tag">{t("tagLabel")}</Label>
               <select
                 id="new-tag"
                 value={tagId}
                 onChange={(e) => setTagId(e.target.value)}
                 className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
               >
-                <option value="">Sin etiqueta</option>
+                <option value="">{t("noTag")}</option>
                 {tags.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -234,11 +232,11 @@ export function NewProductForm({
             idPrefix="new-inventory-mode"
             value={inventoryMode}
             onChange={setInventoryMode}
-            variantDescription="Agrega variantes para asignar stock a cada una."
+            variantDescription={t("variantInventoryHelp")}
           >
             {inventoryMode === "global" ? (
               <div className="space-y-2">
-                <Label htmlFor="new-stock-quantity">Cantidad disponible</Label>
+                <Label htmlFor="new-stock-quantity">{t("stockQuantity")}</Label>
                 <Input
                   id="new-stock-quantity"
                   type="number"
@@ -259,10 +257,10 @@ export function NewProductForm({
             className="flex-1"
             onClick={() => guardedPush("/products")}
           >
-            Cancelar
+            {t("cancel")}
           </Button>
           <Button type="submit" className="flex-1" disabled={saving || atLimit}>
-            {saving ? "Creando…" : "Crear producto"}
+            {saving ? t("creating") : t("create")}
           </Button>
         </CardFooter>
       </Card>

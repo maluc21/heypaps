@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,6 +94,8 @@ type ManagerProps = {
 };
 
 // Tipos de atributos típicos con sus valores predefinidos.
+// El label es el nombre canónico que se guarda en product_variants (no se
+// traduce al guardar); la UI muestra t(`types.${key}`).
 const ATTRIBUTE_TYPES = [
   { key: "color", label: "Color" },
   { key: "talla-codigo", label: "Talla" },
@@ -180,6 +183,7 @@ function AttributeManager({
   itemName,
 }: AttributeManagerProps) {
   const router = useRouter();
+  const t = useTranslations("products.variants");
   const [editing, setEditing] = useState<VariantInput | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -190,7 +194,7 @@ function AttributeManager({
 
   const handleError = (error: string) => {
     if (error === "CONFLICT") {
-      toast.error("El producto cambió en otra pestaña. Recarga la página.");
+      toast.error(t("conflict"));
       return;
     }
     toast.error(error);
@@ -209,7 +213,7 @@ function AttributeManager({
       input.attributeRole === "variant" &&
       hidesSinglePresentation(attributes, input.active, variants, input.variantId);
     if (hidSingle) {
-      toast.success("Variante creada. La presentación única se ocultó porque ya hay opciones.");
+      toast.success(t("createdVariantHiddenSingle"));
     } else {
       toast.success(
         input.variantId
@@ -513,6 +517,7 @@ function AttributeForm({
   onCancel: () => void;
   onSave: (input: VariantInput) => void;
 }) {
+  const t = useTranslations("products.variants");
   const [form, setForm] = useState<VariantInput>(initial);
   const isBase = cardRole === "base" || form.attributeRole === "base";
   const [showPrice, setShowPrice] = useState(
@@ -666,7 +671,7 @@ function AttributeForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor={fieldId("role")}>Clasificación</Label>
+        <Label htmlFor={fieldId("role")}>{t("classification")}</Label>
         <select
           id={fieldId("role")}
           value={form.attributeRole}
@@ -677,8 +682,8 @@ function AttributeForm({
           }}
           className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
         >
-          <option value="base">Atributo base</option>
-          <option value="variant">Variante</option>
+          <option value="base">{t("roleBase")}</option>
+          <option value="variant">{t("roleVariant")}</option>
         </select>
       </div>
 
@@ -693,7 +698,7 @@ function AttributeForm({
           }
         >
           <div className="space-y-2">
-            <Label htmlFor={fieldId("type")}>Tipo</Label>
+            <Label htmlFor={fieldId("type")}>{t("type")}</Label>
             <select
               id={fieldId("type")}
               value={pair.type ?? ""}
@@ -706,11 +711,11 @@ function AttributeForm({
               className="h-11 w-full rounded-md border border-input bg-white px-3 py-2 text-sm md:h-10"
             >
               <option value="" disabled>
-                Seleccionar Tipo
+                {t("selectType")}
               </option>
-              {ATTRIBUTE_TYPES.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.label}
+              {ATTRIBUTE_TYPES.map((type) => (
+                <option key={type.key} value={type.key}>
+                  {t(`types.${type.key}`)}
                 </option>
               ))}
             </select>
@@ -1078,7 +1083,7 @@ function AttributeForm({
           disabled={busy}
         >
           <X className="size-4" aria-hidden="true" />
-          Cancelar
+          {t("cancel")}
         </Button>
         <Button
           type="submit"
@@ -1086,7 +1091,7 @@ function AttributeForm({
           disabled={busy || stockError !== null}
         >
           <Check className="size-4" aria-hidden="true" />
-          {busy ? "Guardando…" : `Guardar ${itemName.toLowerCase()}`}
+          {busy ? t("saving") : t("save")}
         </Button>
       </div>
     </form>
@@ -1094,29 +1099,31 @@ function AttributeForm({
 }
 
 export function VariantManager(props: ManagerProps) {
+  const t = useTranslations("products.variants");
   return (
     <AttributeManager
       {...props}
       role="variant"
-      title="Variantes"
-      description="Opciones adicionales que el cliente puede seleccionar en el catálogo (ej. Color, Talla) y que opcionalmente tienen precio diferenciado."
-      addLabel="Agregar variante"
-      emptyLabel="Aún no hay variantes seleccionables."
-      itemName="Variante"
+      title={t("variantTitle")}
+      description={t("variantDescription")}
+      addLabel={t("addVariant")}
+      emptyLabel={t("emptyVariants")}
+      itemName={t("itemVariant")}
     />
   );
 }
 
 export function BaseAttributesManager(props: ManagerProps) {
+  const t = useTranslations("products.variants");
   return (
     <AttributeManager
       {...props}
       role="base"
-      title="Atributos base"
-      description="Características generales del producto. Para agregar más opciones utilice variantes."
-      addLabel="Agregar atributo base"
-      emptyLabel="Aún no hay atributos base."
-      itemName="Atributo base"
+      title={t("baseTitle")}
+      description={t("baseDescription")}
+      addLabel={t("addBase")}
+      emptyLabel={t("emptyBase")}
+      itemName={t("itemBase")}
     />
   );
 }

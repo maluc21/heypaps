@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, type TouchEvent } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -24,6 +25,7 @@ type Props = {
  * runtime de Base UI al bundle inicial de la ficha.
  */
 export function ProductLightbox({ open, onOpenChange, items, index, onIndexChange }: Props) {
+  const t = useTranslations("publicCatalog.product");
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const current = items[index];
   const multiple = items.length > 1;
@@ -90,7 +92,7 @@ export function ProductLightbox({ open, onOpenChange, items, index, onIndexChang
         }}
         className="fixed inset-0 top-0 left-0 z-50 m-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 items-center justify-center gap-0 rounded-none border-none bg-black/95 p-0 text-white ring-0 sm:max-w-none"
       >
-        <DialogTitle className="sr-only">Galería de imágenes del producto</DialogTitle>
+        <DialogTitle className="sr-only">{t("lightboxTitle")}</DialogTitle>
 
         <div className="absolute inset-x-0 top-0 z-10 pt-[env(safe-area-inset-top)]">
           <div className="flex items-center justify-between gap-3 p-3">
@@ -107,7 +109,7 @@ export function ProductLightbox({ open, onOpenChange, items, index, onIndexChang
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              aria-label="Cerrar visor"
+              aria-label={t("closeLightbox")}
               className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
               <X className="size-5" aria-hidden="true" />
@@ -143,7 +145,7 @@ export function ProductLightbox({ open, onOpenChange, items, index, onIndexChang
               type="button"
               onClick={goPrev}
               disabled={index === 0}
-              aria-label="Foto anterior"
+              aria-label={t("previousPhoto")}
               className="absolute left-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30 sm:left-6"
             >
               <ChevronLeft className="size-6" aria-hidden="true" />
@@ -152,7 +154,7 @@ export function ProductLightbox({ open, onOpenChange, items, index, onIndexChang
               type="button"
               onClick={goNext}
               disabled={index === items.length - 1}
-              aria-label="Foto siguiente"
+              aria-label={t("nextPhoto")}
               className="absolute right-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30 sm:right-6"
             >
               <ChevronRight className="size-6" aria-hidden="true" />

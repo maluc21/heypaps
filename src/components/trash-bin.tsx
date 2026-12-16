@@ -1,19 +1,12 @@
 "use client";
 
-/**
- * Papelera de 90 días (Ajustes > Papelera).
- *
- * Productos, categorías y etiquetas borrados viven aquí 90 días y luego
- * el cron los purga. Restaurar es recuperable (owner+editor); borrar
- * definitivamente y vaciar exigen owner y siempre llevan Dialog de
- * advertencia. Los datos llegan del Server Component de Ajustes y se
- * refrescan con router.refresh() tras cada acción.
- */
-
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { RotateCcw, Trash2 } from "lucide-react";
+import type { AppLocale } from "@/i18n/config";
+import { formatDate } from "@/i18n/format";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -72,29 +65,15 @@ type ItemKind = "product" | "category" | "tag";
 
 type PurgeTarget = { kind: ItemKind; id: string; name: string };
 
-const KIND_LABEL: Record<ItemKind, { singular: string; tab: string }> = {
-  product: { singular: "producto", tab: "Productos" },
-  category: { singular: "categoría", tab: "Categorías" },
-  tag: { singular: "etiqueta", tab: "Etiquetas" },
+const KIND_KEY: Record<ItemKind, { singular: string; tab: TabId }> = {
+  product: { singular: "product", tab: "products" },
+  category: { singular: "category", tab: "categories" },
+  tag: { singular: "tag", tab: "tags" },
 };
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("es", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(value));
-}
 
 function daysRemaining(deletedAt: string): number {
   const expires = new Date(deletedAt).getTime() + RETENTION_DAYS * DAY_MS;
   return Math.max(0, Math.ceil((expires - Date.now()) / DAY_MS));
-}
-
-function daysLabel(deletedAt: string): string {
-  const days = daysRemaining(deletedAt);
-  if (days === 0) return "Listo para purgar";
-  return days === 1 ? "Queda 1 día" : `Quedan ${days} días`;
 }
 
 type TrashItemRow = {
@@ -114,6 +93,8 @@ export function TrashBin({
   initialTrashData: TrashBinData;
 }) {
   const router = useRouter();
+  const t = useTranslations("settings.trashUI");
+  const locale = useLocale() as AppLocale;
   const [tab, setTab] = useState<TabId>("products");
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [purgeTarget, setPurgeTarget] = useState<PurgeTarget | null>(null);
@@ -129,6 +110,12 @@ export function TrashBin({
   };
   const total = counts.products + counts.categories + counts.tags;
 
+  const daysLabel = (deletedAt: string): string => {
+    const days = daysRemaining(deletedAt);
+    if (days === 0) return t("readyToPurge");
+    return days === 1 ? t("daysLeftOne") : t("daysLeftOther", { days });
+  };
+
   const rowsByTab: Record<TabId, TrashItemRow[]> = {
     products: initialTrashData.products.map((p) => ({
       key: p.id,
@@ -136,7 +123,12 @@ export function TrashBin({
       deletedAt: p.deleted_at,
       meta: (
         <span className="text-xs text-muted-foreground">
-          {p.paused ? "Pausado" : p.active ? "Visible" : "Oculto"} · /{p.slug}
+          {p.paused
+            ? t("paused")
+            : p.active
+              ? t("visible")
+              : t("hidden")}{" "}
+          · /{p.slug}
         </span>
       ),
     })),
@@ -146,15 +138,15 @@ export function TrashBin({
       deletedAt: c.deleted_at,
       meta: <span className="text-xs text-muted-foreground">/{c.slug}</span>,
     })),
-    tags: initialTrashData.tags.map((t) => ({
-      key: t.id,
-      name: t.name,
-      deletedAt: t.deleted_at,
-      meta: t.color ? (
+    tags: initialTrashData.tags.map((item) => ({
+      key: item.id,
+      name: item.name,
+      deletedAt: item.deleted_at,
+      meta: item.color ? (
         <span
           aria-hidden="true"
           className="inline-block size-2.5 rounded-full align-middle"
-          style={{ backgroundColor: t.color }}
+          style={{ backgroundColor: item.color }}
         />
       ) : undefined,
     })),
@@ -180,16 +172,16 @@ export function TrashBin({
     }
 
     if (kind === "product") {
-      const product = initialTrashData.products.find((p) => p.id === id);
+      const product = initialTrashData.products.find((item) => item.id === id);
       if (product?.active && !product.paused) {
-        toast.success(`«${name}» restaurado. Volverá a ser visible en el catálogo público.`);
+        toast.success(t("restoredProductVisible", { name }));
       } else if (product?.paused) {
-        toast.success(`«${name}» restaurado (pausado, como estaba).`);
+        toast.success(t("restoredProductPaused", { name }));
       } else {
-        toast.success(`«${name}» restaurado (oculto, como estaba).`);
+        toast.success(t("restoredProductHidden", { name }));
       }
     } else {
-      toast.success(`«${name}» restaurada correctamente.`);
+      toast.success(t("restoredOther", { name }));
     }
     router.refresh();
   }
@@ -209,7 +201,7 @@ export function TrashBin({
       toast.error(res.error);
       return;
     }
-    toast.success(`«${target.name}» se eliminó definitivamente.`);
+    toast.success(t("purged", { name: target.name }));
     router.refresh();
   }
 
@@ -225,7 +217,11 @@ export function TrashBin({
     }
     const countsRes = res as { products?: number; categories?: number; tags?: number };
     toast.success(
-      `Papelera vaciada: ${countsRes.products ?? 0} productos, ${countsRes.categories ?? 0} categorías y ${countsRes.tags ?? 0} etiquetas eliminados definitivamente.`,
+      t("emptied", {
+        products: countsRes.products ?? 0,
+        categories: countsRes.categories ?? 0,
+        tags: countsRes.tags ?? 0,
+      }),
     );
     router.refresh();
   }
@@ -243,7 +239,7 @@ export function TrashBin({
             onClick={() => void runRestore(kind, id, name)}
           >
             <RotateCcw aria-hidden="true" />
-            Restaurar
+            {t("restore")}
           </Button>
         ) : null}
         {canPurge ? (
@@ -255,26 +251,19 @@ export function TrashBin({
             onClick={() => setPurgeTarget({ kind, id, name })}
           >
             <Trash2 aria-hidden="true" />
-            Borrar definitivamente
+            {t("purge")}
           </Button>
         ) : null}
       </div>
     );
   }
 
-  const emptyMessage =
-    tab === "products"
-      ? "No hay productos en la papelera."
-      : tab === "categories"
-        ? "No hay categorías en la papelera."
-        : "No hay etiquetas en la papelera.";
-
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="Tipo de ítem en la papelera" className="flex flex-wrap gap-2">
-          {(Object.keys(KIND_LABEL) as ItemKind[]).map((kind, index) => {
-            const tabId: TabId = index === 0 ? "products" : index === 1 ? "categories" : "tags";
+        <div role="tablist" aria-label={t("tabsAria")} className="flex flex-wrap gap-2">
+          {(Object.keys(KIND_KEY) as ItemKind[]).map((kind) => {
+            const tabId = KIND_KEY[kind].tab;
             const isActive = tab === tabId;
             return (
               <button
@@ -289,7 +278,7 @@ export function TrashBin({
                     : "rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground hover:border-primary-600"
                 }
               >
-                {KIND_LABEL[kind].tab} ({counts[tabId]})
+                {t(`tabs.${tabId}`)} ({counts[tabId]})
               </button>
             );
           })}
@@ -304,37 +293,32 @@ export function TrashBin({
             onClick={() => setEmptyOpen(true)}
           >
             <Trash2 aria-hidden="true" />
-            Vaciar papelera
+            {t("empty")}
           </Button>
         ) : null}
       </div>
 
       {!canPurge && role === "editor" ? (
-        <p className="text-xs text-muted-foreground">
-          Puedes restaurar ítems. Solo el owner puede borrarlos definitivamente.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("editorHint")}</p>
       ) : null}
       {role === "viewer" ? (
-        <p className="text-xs text-muted-foreground">
-          Tu rol es de solo lectura: no puedes restaurar ni borrar ítems.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("viewerHint")}</p>
       ) : null}
 
       {activeRows.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          {emptyMessage}
+          {t(`emptyStates.${tab}`)}
         </p>
       ) : (
         <>
-          {/* Escritorio: tabla */}
           <div className="hidden overflow-hidden rounded-lg border border-border bg-white md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">Nombre</th>
-                  <th className="px-3 py-2 font-medium">Borrado el</th>
-                  <th className="px-3 py-2 font-medium">Días restantes</th>
-                  <th className="px-3 py-2 text-right font-medium">Acciones</th>
+                  <th className="px-3 py-2 font-medium">{t("columns.name")}</th>
+                  <th className="px-3 py-2 font-medium">{t("columns.deletedAt")}</th>
+                  <th className="px-3 py-2 font-medium">{t("columns.daysLeft")}</th>
+                  <th className="px-3 py-2 text-right font-medium">{t("columns.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -344,10 +328,16 @@ export function TrashBin({
                       <span className="font-medium">{row.name}</span>{" "}
                       {row.meta}
                     </td>
-                    <td className="px-3 py-2 text-muted-foreground">{formatDate(row.deletedAt)}</td>
-                    <td className="px-3 py-2 text-muted-foreground">{daysLabel(row.deletedAt)}</td>
+                    <td className="px-3 py-2 text-muted-foreground">
+                      {formatDate(row.deletedAt, locale)}
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">
+                      {daysLabel(row.deletedAt)}
+                    </td>
                     <td className="px-3 py-2">
-                      <div className="flex justify-end">{renderActions(activeKind, row.key, row.name)}</div>
+                      <div className="flex justify-end">
+                        {renderActions(activeKind, row.key, row.name)}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -355,7 +345,6 @@ export function TrashBin({
             </table>
           </div>
 
-          {/* Móvil: cards */}
           <ul className="space-y-2 md:hidden">
             {activeRows.map((row) => (
               <li
@@ -366,7 +355,8 @@ export function TrashBin({
                   <p className="truncate font-medium">{row.name}</p>
                   {row.meta}
                   <p className="text-xs text-muted-foreground">
-                    Borrado el {formatDate(row.deletedAt)} · {daysLabel(row.deletedAt)}
+                    {t("deletedOn", { date: formatDate(row.deletedAt, locale) })} ·{" "}
+                    {daysLabel(row.deletedAt)}
                   </p>
                 </div>
                 {renderActions(activeKind, row.key, row.name)}
@@ -386,16 +376,14 @@ export function TrashBin({
           {purgeTarget ? (
             <>
               <DialogHeader>
-                <DialogTitle>
-                  ¿Borrar definitivamente «{purgeTarget.name}»?
-                </DialogTitle>
+                <DialogTitle>{t("purgeDialog.title", { name: purgeTarget.name })}</DialogTitle>
                 <DialogDescription>
-                  Esta acción es permanente: no podrás restaurarlo.
+                  {t("purgeDialog.base")}{" "}
                   {purgeTarget.kind === "product"
-                    ? " También se eliminan sus imágenes y se libera el espacio de almacenamiento de la tienda."
+                    ? t("purgeDialog.product")
                     : purgeTarget.kind === "category"
-                      ? " Los productos que la usaban quedarán sin categoría."
-                      : " Los productos que la usaban quedarán sin etiqueta."}
+                      ? t("purgeDialog.category")
+                      : t("purgeDialog.tag")}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -405,7 +393,7 @@ export function TrashBin({
                   disabled={pendingKey !== null}
                   onClick={() => setPurgeTarget(null)}
                 >
-                  Cancelar
+                  {t("cancel")}
                 </Button>
                 <Button
                   type="button"
@@ -413,7 +401,7 @@ export function TrashBin({
                   disabled={pendingKey !== null}
                   onClick={() => void runPurge(purgeTarget)}
                 >
-                  Borrar definitivamente
+                  {t("purge")}
                 </Button>
               </DialogFooter>
             </>
@@ -429,12 +417,13 @@ export function TrashBin({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Vaciar la papelera?</DialogTitle>
+            <DialogTitle>{t("emptyDialog.title")}</DialogTitle>
             <DialogDescription>
-              Se eliminarán definitivamente {counts.products} productos,{" "}
-              {counts.categories} categorías y {counts.tags} etiquetas, sin
-              importar cuántos días lleven en la papelera. Esta acción no se
-              puede deshacer.
+              {t("emptyDialog.description", {
+                products: counts.products,
+                categories: counts.categories,
+                tags: counts.tags,
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -444,7 +433,7 @@ export function TrashBin({
               disabled={pendingKey !== null}
               onClick={() => setEmptyOpen(false)}
             >
-              Cancelar
+              {t("cancel")}
             </Button>
             <Button
               type="button"
@@ -452,7 +441,7 @@ export function TrashBin({
               disabled={pendingKey !== null}
               onClick={() => void runEmpty()}
             >
-              Vaciar papelera
+              {t("empty")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ProductTagBadge } from "@/components/product-tag-badge";
 import { LinkPending } from "@/components/public/link-pending";
+import { publicStatusKey } from "@/lib/public-status";
 import { stableHash, type PinItem } from "@/lib/pin-layout";
 
 /** Ancho real de un pin: contenedor max-w-5xl, padding y gaps de §6.9. */
@@ -10,9 +12,9 @@ export const PIN_SIZES =
 
 /** Estatus que el comprador puede ver (mismos estilos que hoy). */
 const STATUS_STYLES: Record<string, string> = {
-  Pausado: "bg-amber-100 text-amber-900",
-  Agotado: "bg-red-100 text-red-900",
-  "Por encargo": "bg-sky-100 text-sky-900",
+  paused: "bg-amber-100 text-amber-900",
+  outOfStock: "bg-red-100 text-red-900",
+  madeToOrder: "bg-sky-100 text-sky-900",
 };
 
 /** Tonos de los pins de texto. Clases literales para que Tailwind las genere. */
@@ -34,7 +36,10 @@ type Props = {
 };
 
 export function PinCard({ pin, eager = false, highPriority = false }: Props) {
-  const statusStyle = STATUS_STYLES[pin.status];
+  const t = useTranslations("publicCatalog.status");
+  const statusKey = pin.statusKey ?? publicStatusKey(pin.status);
+  const statusStyle = statusKey ? STATUS_STYLES[statusKey] : undefined;
+  const statusLabel = statusKey ? t(statusKey) : pin.status;
   return (
     <Link
       href={pin.href}
@@ -71,7 +76,7 @@ export function PinCard({ pin, eager = false, highPriority = false }: Props) {
           <div className="absolute left-2 top-2 z-10 flex max-w-[calc(100%_-_1rem)] flex-col items-start gap-1 *:shadow-sm">
             {statusStyle ? (
               <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusStyle}`}>
-                {pin.status}
+                {statusLabel}
               </span>
             ) : null}
             {pin.tag ? <ProductTagBadge label={pin.tag} /> : null}

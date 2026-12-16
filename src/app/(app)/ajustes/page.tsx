@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { getSessionUser } from "@/lib/auth";
 import { createServerClient } from "@/lib/supabase/server";
 import { getCurrentStore } from "@/lib/store-context";
@@ -10,10 +12,13 @@ import {
 import type { TrashBinData } from "@/components/trash-bin";
 import { PanelShell } from "@/components/panel-shell";
 
-export const metadata = {
-  title: "Ajustes · Panel",
-  description: "Datos y link público de tu tienda",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("dashboard.meta");
+  return {
+    title: t("settingsTitle"),
+    description: t("settingsDescription"),
+  };
+}
 
 export const instant = false;
 
@@ -24,15 +29,16 @@ export default async function SettingsPage() {
   if (!user) redirect("/login");
 
   const store = await getCurrentStore(user.id);
+  const t = await getTranslations("settings");
 
   if (!store) {
     return (
       <PanelShell>
         <div className="p-4">
           <p className="rounded-xl border border-border bg-card p-6 text-center text-muted-foreground">
-            Todavía no tienes una tienda.{" "}
+            {t("noStore")}{" "}
             <a href="/onboarding" className="underline">
-              Crea la primera
+              {t("createFirst")}
             </a>
             .
           </p>

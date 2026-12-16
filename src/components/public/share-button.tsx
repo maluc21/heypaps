@@ -15,6 +15,7 @@
  */
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, Share2 } from "lucide-react";
 
 type Props = {
@@ -33,6 +34,7 @@ export function ShareButton({
   iconOnly = false,
   responsiveLabel = false,
 }: Props) {
+  const t = useTranslations("publicCatalog.header");
   const [copied, setCopied] = useState(false);
 
   const share = async () => {
@@ -71,8 +73,8 @@ export function ShareButton({
       aria-label={
         iconOnly || responsiveLabel
           ? copied
-            ? "Link copiado"
-            : "Compartir"
+            ? t("linkCopied")
+            : t("share")
           : undefined
       }
       className={`inline-flex items-center justify-center gap-1.5 ${className}`}
@@ -84,7 +86,7 @@ export function ShareButton({
       )}
       {!iconOnly && (
         <span className={responsiveLabel ? "hidden min-[380px]:inline" : undefined}>
-          {copied ? "Link copiado" : "Compartir"}
+          {copied ? t("linkCopied") : t("share")}
         </span>
       )}
     </button>

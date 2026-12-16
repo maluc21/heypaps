@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { ProductsTable } from "@/components/products-table";
@@ -6,10 +8,10 @@ import { ProductsView, type ProductWithVariants } from "@/components/products-vi
 import { getCurrentStore } from "@/lib/store-context";
 import { PanelShell } from "@/components/panel-shell";
 
-export const metadata = {
-  title: "Productos · Panel",
-  description: "Administra los productos y variantes de tu catálogo",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("dashboard.meta");
+  return { title: t("productsTitle"), description: t("productsDescription") };
+}
 
 export const instant = false;
 
@@ -29,15 +31,16 @@ export default async function ProductsPage() {
   }
 
   const store = await getCurrentStore(user.id);
+  const tSettings = await getTranslations("settings");
 
   if (!store) {
     return (
       <PanelShell>
         <div className="p-4">
           <p className="rounded-xl border border-border bg-card p-6 text-center text-muted-foreground">
-            Todavía no tienes una tienda.{" "}
+            {tSettings("noStore")}{" "}
             <a href="/onboarding" className="underline">
-              Crea la primera
+              {tSettings("createFirst")}
             </a>
             .
           </p>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PinCard } from "@/components/public/pin-card";
 import { useColumnCount } from "@/hooks/use-column-count";
@@ -30,6 +31,7 @@ export function PinFeed({
   initialHasMore,
   initialColumns,
 }: Props) {
+  const t = useTranslations("publicCatalog.feed");
   const columns = useColumnCount(initialColumns);
   const [pins, setPins] = useState(initialPins);
   const [page, setPage] = useState(initialPage);
@@ -64,9 +66,7 @@ export function PinFeed({
       });
       if (!res.ok) {
         setErrorMessage(
-          res.reason === "rate"
-            ? "Demasiadas búsquedas seguidas. Espera un momento."
-            : "No se pudieron cargar más productos.",
+          res.reason === "rate" ? t("loadMoreRate") : t("loadMoreFailed"),
         );
         setStatus("error");
         return;
@@ -79,15 +79,15 @@ export function PinFeed({
       setPage(res.page);
       setHasMore(res.hasMore);
       setAppendedPages((n) => n + 1);
-      setAnnouncement(`Se cargaron ${res.pins.length} productos más.`);
+      setAnnouncement(t("loadedMore", { count: res.pins.length }));
       setStatus("idle");
     } catch {
-      setErrorMessage("No se pudieron cargar más productos.");
+      setErrorMessage(t("loadMoreFailed"));
       setStatus("error");
     } finally {
       inFlight.current = false;
     }
-  }, [canAppend, filters.category, filters.tag, filters.query, hasMore, page, storeSlug]);
+  }, [canAppend, filters.category, filters.tag, filters.query, hasMore, page, storeSlug, t]);
 
   // No cargar en segundo plano antes de que el usuario se desplace: evita
   // competir con la imagen LCP en 3G (plan pinterest §7.2).
@@ -113,14 +113,14 @@ export function PinFeed({
   }, [armed, hasMore, canAppend, status, loadMore]);
 
   return (
-    <section aria-label="Productos" className="space-y-4">
+    <section aria-label={t("productsAria")} className="space-y-4">
       {page > 1 ? (
         <Link
           href={catalogHref(storeSlug, { ...filters, page: page - 1 })}
           prefetch={false}
           className="mx-auto flex min-h-11 w-fit items-center rounded-full bg-muted px-5 text-sm font-medium"
         >
-          Ver productos anteriores
+          {t("previous")}
         </Link>
       ) : null}
 
@@ -162,7 +162,7 @@ export function PinFeed({
               onClick={() => void loadMore()}
               className="flex min-h-11 items-center rounded-full bg-muted px-5 font-medium"
             >
-              Reintentar
+              {t("retry")}
             </button>
           </div>
         ) : hasMore && status === "idle" ? (
@@ -184,7 +184,7 @@ export function PinFeed({
               }}
               className="flex min-h-11 items-center rounded-full bg-muted px-5 text-sm font-medium"
             >
-              Ver más productos
+              {t("loadMore")}
             </a>
           ) : (
             // Tope de DOM alcanzado (o página aún sin armar): paginación normal.
@@ -193,11 +193,11 @@ export function PinFeed({
               prefetch={false}
               className="flex min-h-11 items-center rounded-full bg-muted px-5 text-sm font-medium"
             >
-              Ver más productos
+              {t("loadMore")}
             </Link>
           )
         ) : !hasMore && (pins.length > initialPins.length || page > 1) ? (
-          <p className="text-sm text-muted-foreground">Ya viste todos los productos.</p>
+          <p className="text-sm text-muted-foreground">{t("allSeen")}</p>
         ) : null}
       </div>
     </section>

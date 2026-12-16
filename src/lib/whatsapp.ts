@@ -1,29 +1,57 @@
 /**
  * Mensajes de WhatsApp (plan §8.3).
  *
- * La venta cierra en WhatsApp: el catálogo solo prepara el mensaje. Sin
- * variante se omite la línea de variante; la razón ("Agotado") se muestra
- * deshabilitada en la UI, no dentro del enlace.
+ * La venta cierra en WhatsApp: el catálogo solo prepara el mensaje. Las
+ * plantillas llegan ya traducidas desde la capa de presentación; aquí solo se
+ * composición pura (sin next-intl) para poder probar ES/EN sin runtime.
  */
 
 /** Mínimo y máximo de dígitos de un número de WhatsApp (E.164 admite hasta 15). */
 export const WHATSAPP_MIN_DIGITS = 7;
 export const WHATSAPP_MAX_DIGITS = 15;
 
+export type WhatsAppProductCopy = {
+  intro: string;
+  item: (values: { product: string }) => string;
+  itemWithOptions: (values: { product: string; options: string }) => string;
+  itemWithPrice: (values: { item: string; price: string }) => string;
+  option: (values: { name: string; value: string }) => string;
+};
+
+export type WhatsAppCatalogCopy = {
+  intro: string;
+};
+
 export type WhatsAppProductMessage = {
-  storeName: string;
+  storeName?: string;
   productName: string;
-  /** Etiquetas de la variante elegida, p.ej. { Talle: "M", Color: "Negro" }. */
+  /** Etiquetas de la variante elegida, p.ej. { Talla: "M", Color: "Negro" }. */
   variantAttributes?: Record<string, string> | null;
-  /** Precio final en centavos, ya formateado por la moneda de la tienda. */
+  /** Precio final ya formateado por moneda y locale. */
   price?: string | null;
   /** URL pública del producto. */
   productUrl?: string | null;
+  copy: WhatsAppProductCopy;
+  /** Traduce nombres de atributos del sistema (Color, Talla, ...). */
+  translateName?: (name: string) => string;
 };
 
 export type WhatsAppCatalogMessage = {
-  storeName: string;
+  storeName?: string;
   catalogUrl?: string | null;
+  copy: WhatsAppCatalogCopy;
+};
+
+export const SPANISH_WHATSAPP_PRODUCT_COPY: WhatsAppProductCopy = {
+  intro: "¡Hola! Quiero pedir:",
+  item: ({ product }) => product,
+  itemWithOptions: ({ product, options }) => `${product} (${options})`,
+  itemWithPrice: ({ item, price }) => `${item} — ${price}`,
+  option: ({ name, value }) => `${name}: ${value}`,
+};
+
+export const SPANISH_WHATSAPP_CATALOG_COPY: WhatsAppCatalogCopy = {
+  intro: "¡Hola! Vi su catálogo y quiero información.",
 };
 
 /** Quita el prefijo '+' y deja solo dígitos: wa.me no lo acepta. */
@@ -31,41 +59,54 @@ export function normalizeWhatsAppPhone(phone: string): string {
   return phone.replace(/\D/g, "");
 }
 
-/** Etiquetas de una variante como "Talle M / Negro". */
-export function formatVariantAttributes(
+/** Opciones de una variante como "Size: M, Color: Black". */
+export function formatVariantOptions(
   attributes: Record<string, string> | null | undefined,
+  copy: WhatsAppProductCopy,
+  translateName?: (name: string) => string,
 ): string {
   if (!attributes) return "";
-  const parts = Object.entries(attributes)
+  return Object.entries(attributes)
     .filter(([, value]) => value !== undefined && value !== null && value !== "")
-    .map(([name, value]) => `${name} ${value}`);
-  return parts.join(" / ");
+    .map(([name, value]) =>
+      copy.option({
+        name: translateName ? translateName(name) : name,
+        value,
+      }),
+    )
+    .join(", ");
 }
 
-/** Mensaje pre-armado de la ficha de producto (plan §8.3). */
+/**
+ * Mensaje pre-armado de la ficha de producto.
+ * Forma: intro / "{producto} ({opciones}) — {precio}" / URL.
+ */
 export function buildProductMessage(params: WhatsAppProductMessage): string {
-  const lines = [`Hola ${params.storeName} 👋`, `Me interesa *${params.productName}*`];
+  const options = formatVariantOptions(
+    params.variantAttributes,
+    params.copy,
+    params.translateName,
+  );
+  let item = options
+    ? params.copy.itemWithOptions({
+        product: params.productName,
+        options,
+      })
+    : params.copy.item({ product: params.productName });
 
-  const variant = formatVariantAttributes(params.variantAttributes);
-  if (variant) {
-    lines.push(`Variante: ${variant}`);
-  }
   if (params.price) {
-    lines.push(`Precio: ${params.price}`);
-  }
-  if (params.productUrl) {
-    lines.push(params.productUrl);
+    item = params.copy.itemWithPrice({ item, price: params.price });
   }
 
+  const lines = [params.copy.intro, item];
+  if (params.productUrl) lines.push(params.productUrl);
   return lines.join("\n");
 }
 
 /** Mensaje del botón de WhatsApp a nivel catálogo (plan §8.3). */
 export function buildCatalogMessage(params: WhatsAppCatalogMessage): string {
-  const lines = [`Hola ${params.storeName} 👋`, "Vi su catálogo y quiero información."];
-  if (params.catalogUrl) {
-    lines.push(params.catalogUrl);
-  }
+  const lines = [params.copy.intro];
+  if (params.catalogUrl) lines.push(params.catalogUrl);
   return lines.join("\n");
 }
 

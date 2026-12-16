@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Download, QrCode } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "sonner";
@@ -14,13 +15,14 @@ import {
 } from "@/components/ui/dialog";
 
 export function CatalogQrButton({ url, slug }: { url: string; slug: string }) {
+  const t = useTranslations("dashboard.panel");
   const [open, setOpen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const downloadQr = () => {
     const canvas = canvasRef.current;
     if (!canvas) {
-      toast.error("No se pudo generar el código QR.");
+      toast.error(t("qrError"));
       return;
     }
     const link = document.createElement("a");
@@ -29,7 +31,7 @@ export function CatalogQrButton({ url, slug }: { url: string; slug: string }) {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    toast.success("Código QR descargado.");
+    toast.success(t("qrDownloaded"));
   };
 
   return (
@@ -41,15 +43,13 @@ export function CatalogQrButton({ url, slug }: { url: string; slug: string }) {
         onClick={() => setOpen(true)}
       >
         <QrCode className="size-4" strokeWidth={1.75} aria-hidden="true" />
-        Código QR
+        {t("qr")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-xs">
           <DialogHeader>
-            <DialogTitle>Código QR del catálogo</DialogTitle>
-            <DialogDescription>
-              Escanéalo o descárgalo para compartirlo impreso.
-            </DialogDescription>
+            <DialogTitle>{t("qrTitle")}</DialogTitle>
+            <DialogDescription>{t("qrDescription")}</DialogDescription>
           </DialogHeader>
           <div className="flex justify-center rounded-lg border border-border bg-white p-3">
             <QRCodeCanvas
@@ -58,7 +58,7 @@ export function CatalogQrButton({ url, slug }: { url: string; slug: string }) {
               size={200}
               marginSize={2}
               level="M"
-              title={`Código QR de ${url}`}
+              title={t("qrAria", { url })}
             />
           </div>
           <p className="truncate text-center font-mono text-xs text-muted-foreground">
@@ -74,7 +74,7 @@ export function CatalogQrButton({ url, slug }: { url: string; slug: string }) {
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            Descargar PNG
+            {t("qrDownload")}
           </Button>
         </DialogContent>
       </Dialog>

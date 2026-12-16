@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatNumber } from "@/i18n/format";
+import type { AppLocale } from "@/i18n/config";
 import {
   BadgePercent,
   ChevronRight,
@@ -13,8 +16,6 @@ import {
 } from "@/components/ui/card";
 import type { CatalogHealth } from "@/lib/catalog-health";
 
-const numberFormatter = new Intl.NumberFormat("es-HN");
-
 const rowBase =
   "flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm";
 const actionableRow = "transition-colors focus-visible:outline-none focus-visible:ring-2";
@@ -27,12 +28,13 @@ const mutedAccent =
 const quietRow = "bg-muted/25 text-muted-foreground opacity-70";
 
 const availability = [
-  { label: "Disponibles", value: "available", dot: "bg-emerald-500" },
-  { label: "Por encargo", value: "madeToOrder", dot: "bg-sky-500" },
-  { label: "Agotados", value: "soldOut", dot: "bg-muted-foreground/40" },
+  { labelKey: "available", value: "available", dot: "bg-emerald-500" },
+  { labelKey: "madeToOrder", value: "madeToOrder", dot: "bg-sky-500" },
+  { labelKey: "soldOut", value: "soldOut", dot: "bg-muted-foreground/40" },
 ] as const;
 
 type Signal = {
+  key: string;
   label: string;
   hint: string;
   count: number;
@@ -40,25 +42,30 @@ type Signal = {
   activeTone: string;
 };
 
-export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
+export async function CatalogHealthCard({ health }: { health: CatalogHealth }) {
+  const locale = (await getLocale()) as AppLocale;
+  const t = await getTranslations("dashboard.health");
   const signals: Signal[] = [
     {
-      label: "Sin foto",
-      hint: "Agregar fotos",
+      key: "noPhoto",
+      label: t("noPhoto"),
+      hint: t("addPhotos"),
       count: health.withoutPhoto,
       icon: ImageOff,
       activeTone: amberAccent,
     },
     {
-      label: "Agotados",
-      hint: "Revisar stock",
+      key: "soldOut",
+      label: t("soldOut"),
+      hint: t("reviewStock"),
       count: health.soldOut,
       icon: PackageX,
       activeTone: roseAccent,
     },
     {
-      label: "Con descuento",
-      hint: "Ofertas activas",
+      key: "discounted",
+      label: t("discounted"),
+      hint: t("activeOffers"),
       count: health.discounted,
       icon: BadgePercent,
       activeTone: mutedAccent,
@@ -68,7 +75,7 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
   return (
     <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
       <CardHeader>
-        <CardTitle>Indicadores</CardTitle>
+        <CardTitle>{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
         <div className="grid grid-cols-3 divide-x divide-border/60 rounded-xl bg-muted/40 p-3">
@@ -82,10 +89,10 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
                   className={`size-1.5 shrink-0 rounded-full ${item.dot}`}
                   aria-hidden="true"
                 />
-                <span className="truncate">{item.label}</span>
+                <span className="truncate">{t(item.labelKey)}</span>
               </p>
               <p className="mt-1 text-lg font-semibold leading-none tabular-nums">
-                {numberFormatter.format(health[item.value])}
+                {formatNumber(health[item.value], locale)}
               </p>
             </div>
           ))}
@@ -93,8 +100,7 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
 
         {health.visibleProducts === 0 ? (
           <p className="mt-auto rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">
-            Activa al menos un producto para ver oportunidades de mejora en tu
-            catálogo.
+            {t("empty")}
           </p>
         ) : (
           <div className="mt-auto space-y-1.5">
@@ -115,7 +121,7 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
                   </span>
                   <span className="flex shrink-0 items-center gap-1.5">
                     <span className="font-semibold tabular-nums">
-                      {numberFormatter.format(signal.count)}
+                      {formatNumber(signal.count, locale)}
                     </span>
                     {actionable ? (
                       <ChevronRight
@@ -129,7 +135,7 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
 
               return actionable ? (
                 <Link
-                  key={signal.label}
+                  key={signal.key}
                   href="/products"
                   className={`${rowBase} ${actionableRow} ${signal.activeTone}`}
                 >
@@ -137,7 +143,7 @@ export function CatalogHealthCard({ health }: { health: CatalogHealth }) {
                 </Link>
               ) : (
                 <div
-                  key={signal.label}
+                  key={signal.key}
                   className={`${rowBase} ${quietRow}`}
                 >
                   {content}

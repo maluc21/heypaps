@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 export function CatalogLinkField({ url }: { url: string }) {
+  const t = useTranslations("dashboard.panel");
   const [copied, setCopied] = useState(false);
   const cleanUrl = url.replace(/^https?:\/\//, "");
 
@@ -13,10 +15,10 @@ export function CatalogLinkField({ url }: { url: string }) {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success("Link copiado al portapapeles.");
+      toast.success(t("linkCopied"));
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("No se pudo copiar el link.");
+      toast.error(t("copyLinkError"));
     }
   };
 
@@ -34,7 +36,7 @@ export function CatalogLinkField({ url }: { url: string }) {
         variant="ghost"
         className="shrink-0 transition-transform active:scale-[0.98]"
         onClick={copyLink}
-        aria-label={copied ? "Link copiado" : "Copiar link del catálogo"}
+        aria-label={copied ? t("linkCopied") : t("copyLinkAria")}
       >
         {copied ? (
           <Check
@@ -47,7 +49,7 @@ export function CatalogLinkField({ url }: { url: string }) {
         )}
       </Button>
       <span className="sr-only" aria-live="polite">
-        {copied ? "Link copiado al portapapeles" : ""}
+        {copied ? t("linkCopied") : ""}
       </span>
     </div>
   );

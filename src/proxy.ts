@@ -14,6 +14,67 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { cached } from '@/lib/cache'
+import { LOCALE_COOKIE, LOCALE_HEADER, isAppLocale, type AppLocale } from '@/i18n/config'
+import { resolveLocale } from '@/i18n/locale'
+
+const STORE_LANGUAGE_TTL = 10
+
+const PROXY_COPY: Record<
+  AppLocale,
+  {
+    notFound: string
+    loginRequired: string
+    forbidden: string
+    storeTitle: string
+    storeMessage: string
+    productTitle: string
+    productMessage: string
+  }
+> = {
+  es: {
+    notFound: 'No encontrado',
+    loginRequired: 'Necesitas iniciar sesión para entrar al panel.',
+    forbidden: 'No tienes acceso al panel de plataforma.',
+    storeTitle: 'Catálogo no disponible',
+    storeMessage: 'Esta tienda no existe o no está publicada.',
+    productTitle: 'Producto no disponible',
+    productMessage: 'Este producto no existe o ya no está disponible.',
+  },
+  en: {
+    notFound: 'Not found',
+    loginRequired: 'You need to sign in to access the panel.',
+    forbidden: "You don't have access to the platform panel.",
+    storeTitle: 'Catalog unavailable',
+    storeMessage: "This store doesn't exist or isn't published.",
+    productTitle: 'Product unavailable',
+    productMessage: "This product doesn't exist or is no longer available.",
+  },
+}
+
+async function getStoreDefaultLanguage(slug: string): Promise<string | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !key) return null
+
+  return cached(`store-language:${slug}`, STORE_LANGUAGE_TTL, async () => {
+    try {
+      const res = await fetch(`${url}/rest/v1/rpc/public_store_default_language`, {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ p_store_slug: slug }),
+      })
+      if (!res.ok) return null
+      const value = await res.json()
+      return isAppLocale(value) ? value : null
+    } catch {
+      return null
+    }
+  })
+}
 
 const RESERVED_SUBDOMAINS = new Set([
   'www',
@@ -105,9 +166,10 @@ async function isStorePublished(slug: string): Promise<boolean> {
  * Respuesta 404 real para quien no tiene acceso al panel de plataforma.
  * Se construye en el Proxy para que el status no dependa del prerender.
  */
-function platformForbidden(message: string): NextResponse {
+function platformForbidden(message: string, locale: AppLocale): NextResponse {
+  const notFound = PROXY_COPY[locale].notFound
   const res = new NextResponse(
-    `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>No encontrado</title></head><body style="font-family:system-ui;padding:2rem;text-align:center"><h1>No encontrado</h1><p>${message}</p></body></html>`,
+    `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${notFound}</title></head><body style="font-family:system-ui;padding:2rem;text-align:center"><h1>${notFound}</h1><p>${message}</p></body></html>`,
     {
       status: 404,
       headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -126,9 +188,10 @@ function notFoundResponse(
   title: string,
   message: string,
   cookieWrites: Array<{ name: string; value: string; options?: Record<string, unknown> }>,
+  locale: AppLocale,
 ): NextResponse {
   const res = new NextResponse(
-    `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${title}</title></head><body style="font-family:system-ui;padding:2rem;text-align:center"><h1>${title}</h1><p>${message}</p></body></html>`,
+    `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${title}</title></head><body style="font-family:system-ui;padding:2rem;text-align:center"><h1>${title}</h1><p>${message}</p></body></html>`,
     {
       status: 404,
       headers: { 'content-type': 'text/html; charset=utf-8' },
@@ -212,7 +275,7 @@ export async function proxy(request: NextRequest) {
   const hostname = host.split(':')[0]
   const parts = hostname.split('.')
 
-  let response = NextResponse.next({ request: { headers: requestHeaders } })
+  let rewriteUrl: URL | null = null
   let storeSlug: string | null = null
   let effectivePath = request.nextUrl.pathname
 
@@ -235,7 +298,7 @@ export async function proxy(request: NextRequest) {
       const url = request.nextUrl.clone()
       url.pathname = `/super${url.pathname === '/' ? '' : url.pathname}`
       effectivePath = url.pathname
-      response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+      rewriteUrl = url
     } else if (!RESERVED_SUBDOMAINS.has(subdomain) && !isTrackRequest) {
       const url = request.nextUrl.clone()
       const prefix = `/cat/${subdomain}`
@@ -247,27 +310,7 @@ export async function proxy(request: NextRequest) {
       }
       storeSlug = subdomain
       effectivePath = url.pathname
-      response = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
-    }
-  }
-
-  // Guard del superadmin: el rol se comprueba aquí y no en la página. Con
-  // Partial Prerender, un notFound() en el layout llegaría con status 200;
-  // en el Proxy el 404 es real (docs de Next: "Status codes").
-  if (effectivePath === '/super' || effectivePath.startsWith('/super/')) {
-    // getUser() consulta al servidor de Auth: una sesión revocada no pasa este guard.
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      return platformForbidden('Necesitas iniciar sesión para entrar al panel.')
-    }
-    const { data: member } = await supabase
-      .from('platform_members')
-      .select('role')
-      .eq('user_id', user.id)
-      .maybeSingle()
-
-    if (!member) {
-      return platformForbidden('No tienes acceso al panel de plataforma.')
+      rewriteUrl = url
     }
   }
 
@@ -277,13 +320,45 @@ export async function proxy(request: NextRequest) {
     if (match) storeSlug = decodeURIComponent(match[1])
   }
 
+  // Idioma de la petición: cookie explícita -> default_language de la tienda
+  // (solo catálogo público) -> Accept-Language -> es. Se propaga al render por
+  // cabecera para que next-intl y el proxy compartan la misma decisión.
+  const locale = resolveLocale({
+    cookieLocale: request.cookies.get(LOCALE_COOKIE)?.value,
+    storeDefault: storeSlug ? await getStoreDefaultLanguage(storeSlug) : null,
+    acceptLanguage: request.headers.get('accept-language'),
+    isPublicCatalog: storeSlug !== null,
+  })
+  requestHeaders.set(LOCALE_HEADER, locale)
+
+  const response = rewriteUrl
+    ? NextResponse.rewrite(rewriteUrl, { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } })
+  const copy = PROXY_COPY[locale]
+
+  // Guard del superadmin: el rol se comprueba aquí y no en la página. Con
+  // Partial Prerender, un notFound() en el layout llegaría con status 200;
+  // en el Proxy el 404 es real (docs de Next: "Status codes").
+  if (effectivePath === '/super' || effectivePath.startsWith('/super/')) {
+    // getUser() consulta al servidor de Auth: una sesión revocada no pasa este guard.
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      return platformForbidden(copy.loginRequired, locale)
+    }
+    const { data: member } = await supabase
+      .from('platform_members')
+      .select('role')
+      .eq('user_id', user.id)
+      .maybeSingle()
+
+    if (!member) {
+      return platformForbidden(copy.forbidden, locale)
+    }
+  }
+
   // Tienda inexistente, en borrador o suspendida: 404 real antes de renderizar.
   if (storeSlug !== null && !(await isStorePublished(storeSlug))) {
-    return notFoundResponse(
-      'Catálogo no disponible',
-      'Esta tienda no existe o no está publicada.',
-      cookieWrites,
-    )
+    return notFoundResponse(copy.storeTitle, copy.storeMessage, cookieWrites, locale)
   }
 
   // Ficha de producto: /cat/{tienda}/{producto}. Un producto que no existe o
@@ -295,11 +370,7 @@ export async function proxy(request: NextRequest) {
   if (productMatch && productSlug && !/^(opengraph|twitter)-image/.test(productSlug)) {
     const [, productStore, product] = productMatch
     if (!(await isProductPublished(productStore, product))) {
-      return notFoundResponse(
-        'Producto no disponible',
-        'Este producto no existe o ya no está disponible.',
-        cookieWrites,
-      )
+      return notFoundResponse(copy.productTitle, copy.productMessage, cookieWrites, locale)
     }
   }
 

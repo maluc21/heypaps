@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
@@ -8,10 +10,10 @@ import { getPlanLimits } from "@/lib/cache";
 import { NewProductForm } from "@/components/new-product-form";
 import { PanelShell } from "@/components/panel-shell";
 
-export const metadata = {
-  title: "Nuevo producto · Panel",
-  description: "Añade un producto a tu catálogo",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("dashboard.meta");
+  return { title: t("newProductTitle"), description: t("newProductDescription") };
+}
 
 export const instant = false;
 

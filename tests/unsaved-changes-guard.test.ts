@@ -13,6 +13,7 @@ import {
   UnsavedChangesProvider,
   useUnsavedChanges,
 } from "@/components/unsaved-changes-guard";
+import { wrapIntl } from "./intl-provider";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -33,7 +34,7 @@ let root: Root;
 
 function render(dirty: boolean) {
   act(() => {
-    root.render(h(UnsavedChangesProvider, null, h(Form, { dirty })));
+    root.render(wrapIntl(h(UnsavedChangesProvider, null, h(Form, { dirty }))));
   });
 }
 

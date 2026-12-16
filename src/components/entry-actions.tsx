@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -39,6 +40,7 @@ export function EntryActions({
   onDelete,
   disabled = false,
 }: Props) {
+  const t = useTranslations("common.actions");
   const [open, setOpen] = useState(false);
 
   const handleEdit = () => {
@@ -58,7 +60,7 @@ export function EntryActions({
         variant="ghost"
         size="icon-sm"
         className="h-10 w-10 shrink-0 text-muted-foreground transition-transform active:scale-[0.98] md:hidden"
-        aria-label={`Acciones de ${name}`}
+        aria-label={t("itemActions", { name })}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={(event) => {
@@ -88,13 +90,13 @@ export function EntryActions({
                     event.stopPropagation();
                     onEdit();
                   }}
-                  aria-label={`Editar ${entityLabel} ${name}`}
+                  aria-label={t("editEntityNamed", { entity: entityLabel, name })}
                 >
                   <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 </Button>
               }
             />
-            <TooltipContent>Editar {entityLabel}</TooltipContent>
+            <TooltipContent>{t("editEntity", { entity: entityLabel })}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger
@@ -109,13 +111,13 @@ export function EntryActions({
                     event.stopPropagation();
                     onDelete();
                   }}
-                  aria-label={`Eliminar ${entityLabel} ${name}`}
+                  aria-label={t("deleteEntityNamed", { entity: entityLabel, name })}
                 >
                   <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 </Button>
               }
             />
-            <TooltipContent>Eliminar {entityLabel}</TooltipContent>
+            <TooltipContent>{t("deleteEntity", { entity: entityLabel })}</TooltipContent>
           </Tooltip>
         </div>
       </TooltipProvider>
@@ -124,7 +126,7 @@ export function EntryActions({
         <DrawerContent className="md:mx-auto md:max-w-md">
           <DrawerHeader>
             <DrawerTitle className="line-clamp-1 text-left">{name}</DrawerTitle>
-            <DrawerDescription>Acciones</DrawerDescription>
+            <DrawerDescription>{t("actions")}</DrawerDescription>
           </DrawerHeader>
           <div className="flex flex-col gap-1">
             <Button
@@ -135,7 +137,7 @@ export function EntryActions({
               onClick={handleEdit}
             >
               <Pencil className="size-4" strokeWidth={1.75} aria-hidden="true" />
-              Editar
+              {t("edit")}
             </Button>
             <Separator className="my-1" />
             <Button
@@ -146,7 +148,7 @@ export function EntryActions({
               onClick={handleDelete}
             >
               <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
-              Eliminar
+              {t("delete")}
             </Button>
           </div>
         </DrawerContent>

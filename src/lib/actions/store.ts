@@ -1,7 +1,9 @@
 'use server'
 
 import { updateTag } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { createServerClient } from "@/lib/supabase/server";
+import { isAppLocale, type AppLocale } from "@/i18n/config";
 import { parseAmountToCents } from "@/lib/money";
 import { invalidateStoreCatalog } from "@/lib/catalog-cache";
 import { toProductMode } from "@/lib/catalog-mode";
@@ -289,4 +291,31 @@ export async function regenerateStoreSlug(
   updateTag(`catalog:${String(data)}`);
 
   return { slug: String(data) };
+}
+
+/** Idioma principal del catálogo público (Ajustes > Catálogo). */
+export async function setStoreDefaultLanguage(
+  storeId: string,
+  language: AppLocale,
+): Promise<{ error?: string }> {
+  const t = await getTranslations("settings.errors");
+  if (!UUID_RE.test(storeId)) {
+    return { error: t("invalidStore") };
+  }
+  if (!isAppLocale(language)) {
+    return { error: t("invalidLanguage") };
+  }
+
+  const supabase = await createServerClient();
+  const { error } = await supabase.rpc("set_store_default_language", {
+    p_store_id: storeId,
+    p_language: language,
+  });
+
+  if (error) {
+    return { error: t("saveFailed") };
+  }
+
+  await invalidateStoreCatalog(supabase, storeId);
+  return {};
 }

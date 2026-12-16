@@ -1,4 +1,7 @@
+import { getLocale, getTranslations } from "next-intl/server";
 import { Eye, MessageCircle } from "lucide-react";
+import { formatNumber } from "@/i18n/format";
+import type { AppLocale } from "@/i18n/config";
 import {
   Card,
   CardAction,
@@ -19,8 +22,6 @@ export type StoreMetrics = {
   whatsapp_clicks: number;
   top_products: TopProductMetric[];
 };
-
-const numberFormatter = new Intl.NumberFormat("es-HN");
 
 function toCount(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0
@@ -64,11 +65,13 @@ type Props = {
   canViewMetrics: boolean;
 };
 
-export function ActivityMetricsCard({
+export async function ActivityMetricsCard({
   period,
   metrics,
   canViewMetrics,
 }: Props) {
+  const locale = (await getLocale()) as AppLocale;
+  const t = await getTranslations("dashboard.activity");
   const visits = metrics?.visits ?? 0;
   const clicks = metrics?.whatsapp_clicks ?? 0;
   const topProducts = metrics?.top_products ?? [];
@@ -79,7 +82,7 @@ export function ActivityMetricsCard({
   return (
     <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
       <CardHeader>
-        <CardTitle>Actividad</CardTitle>
+        <CardTitle>{t("title")}</CardTitle>
         <CardAction>
           <MetricsPeriodSelect period={period} />
         </CardAction>
@@ -87,12 +90,11 @@ export function ActivityMetricsCard({
       <CardContent className="flex flex-1 flex-col gap-4">
         {!canViewMetrics ? (
           <p className="rounded-lg border border-dashed border-border p-3 text-center text-sm text-muted-foreground">
-            Las métricas de actividad están disponibles para el propietario de
-            la tienda.
+            {t("ownerOnly")}
           </p>
         ) : !metrics ? (
           <p className="rounded-lg border border-dashed border-border p-3 text-center text-sm text-muted-foreground">
-            No se pudieron cargar las métricas en este momento.
+            {t("loadFailed")}
           </p>
         ) : (
           <>
@@ -100,30 +102,30 @@ export function ActivityMetricsCard({
               <div className="rounded-xl bg-muted/40 p-3.5">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <Eye className="size-3.5" aria-hidden="true" />
-                  Visitas
+                  {t("visits")}
                 </p>
                 <p className="mt-1 text-2xl font-bold leading-none tabular-nums">
-                  {numberFormatter.format(visits)}
+                  {formatNumber(visits, locale)}
                 </p>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Únicas por sesión
+                  {t("uniquePerSession")}
                 </p>
               </div>
               <div className="rounded-xl bg-muted/40 p-3.5">
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <MessageCircle className="size-3.5" aria-hidden="true" />
-                  Clics WhatsApp
+                  {t("whatsappClicks")}
                 </p>
                 <p className="mt-1 text-2xl font-bold leading-none tabular-nums">
-                  {numberFormatter.format(clicks)}
+                  {formatNumber(clicks, locale)}
                 </p>
                 {interestRate !== null ? (
                   <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-                    {interestRate}% de visitas
+                    {t("percentOfVisits", { rate: interestRate })}
                   </p>
                 ) : (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Consultas registradas
+                    {t("recordedInquiries")}
                   </p>
                 )}
               </div>
@@ -131,7 +133,7 @@ export function ActivityMetricsCard({
 
             <div className="mt-auto space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Más consultados
+                {t("topProducts")}
               </h3>
               {topProducts.length > 0 ? (
                 <ol className="divide-y divide-border/60">
@@ -147,8 +149,9 @@ export function ActivityMetricsCard({
                         {product.name}
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {numberFormatter.format(product.clicks)}{" "}
-                        {product.clicks === 1 ? "consulta" : "consultas"}
+                        {product.clicks === 1
+                          ? t("inquiryOne", { count: product.clicks })
+                          : t("inquiryOther", { count: product.clicks })}
                       </span>
                     </li>
                   ))}
@@ -156,10 +159,10 @@ export function ActivityMetricsCard({
               ) : (
                 <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">
                   {!hasEvents
-                    ? "Todavía no hay actividad en este período. Comparte tu enlace desde la tarjeta Promover para empezar a recibir visitas y clics de interés."
+                    ? t("noActivity")
                     : clicks > 0
-                      ? "Los productos consultados ya no están disponibles."
-                      : "Aún no hay consultas por WhatsApp en este período."}
+                      ? t("productsUnavailable")
+                      : t("noWhatsappInquiries")}
                 </p>
               )}
             </div>

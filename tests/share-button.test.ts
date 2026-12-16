@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement as h, act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ShareButton } from "@/components/public/share-button";
+import { wrapIntl } from "./intl-provider";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -24,7 +25,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() => root.render(h(ShareButton, { title: "Camiseta" })));
+  act(() => root.render(wrapIntl(h(ShareButton, { title: "Camiseta" }))));
 });
 
 afterEach(() => {

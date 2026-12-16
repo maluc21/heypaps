@@ -71,5 +71,6 @@ export async function invalidateStoreCatalog(
     updateTag(`catalog:${store.slug}`);
     updateTag(`og:store:${store.slug}`);
     await deleteCache(`store-published:${store.slug}`);
+    await deleteCache(`store-language:${store.slug}`);
   }
 }

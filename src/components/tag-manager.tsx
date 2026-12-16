@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,13 +46,13 @@ type Props = {
   tags: EditableTag[];
 };
 
-function tagProductsLabel(count: number) {
-  if (count === 0) return "Sin asignar";
-  return count === 1 ? "1 producto" : `${count} productos`;
-}
-
 export function TagManager({ storeId, tags }: Props) {
   const router = useRouter();
+  const t = useTranslations("tags.manager");
+  const tagProductsLabel = (count: number) => {
+    if (count === 0) return t("unassigned");
+    return count === 1 ? t("productsOne") : t("productsOther", { count });
+  };
   const [name, setName] = useState("");
   const [color, setColor] = useState<string | null>(TAG_COLORS[0]);
   const [busy, setBusy] = useState(false);
@@ -68,7 +69,7 @@ export function TagManager({ storeId, tags }: Props) {
 
   const handleCreate = async () => {
     if (!name.trim()) {
-      toast.error("El nombre de la etiqueta es obligatorio.");
+      toast.error(t("nameRequired"));
       return;
     }
     setBusy(true);
@@ -79,7 +80,7 @@ export function TagManager({ storeId, tags }: Props) {
       return;
     }
     setName("");
-    toast.success("Etiqueta creada.");
+    toast.success(t("created"));
     router.refresh();
   };
 
@@ -115,7 +116,7 @@ export function TagManager({ storeId, tags }: Props) {
   const handleRename = async (tag: EditableTag) => {
     const nextName = editingName.trim();
     if (nextName.length < 2) {
-      toast.error("El nombre debe tener al menos 2 caracteres.");
+      toast.error(t("nameMin"));
       return;
     }
 
@@ -127,7 +128,7 @@ export function TagManager({ storeId, tags }: Props) {
         return;
       }
       setEditingId(null);
-      toast.success("Nombre de etiqueta actualizado.");
+      toast.success(t("renamed"));
       router.refresh();
     } finally {
       setBusy(false);
@@ -142,7 +143,7 @@ export function TagManager({ storeId, tags }: Props) {
       toast.error(res.error);
       return;
     }
-    toast.success("Etiqueta enviada a la papelera.");
+    toast.success(t("deleted"));
     router.refresh();
   };
 
@@ -168,7 +169,7 @@ export function TagManager({ storeId, tags }: Props) {
     <div className="flex flex-col gap-4 pb-24">
       <div className="space-y-1 md:hidden">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Etiquetas</h2>
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
           <Badge variant="outline">{tags.length}</Badge>
         </div>
       </div>
@@ -178,7 +179,8 @@ export function TagManager({ storeId, tags }: Props) {
           id="new-tag"
           className="min-w-0 md:flex-1"
           value={name}
-          placeholder="Ej. Nuevo, Oferta"
+          placeholder={t("placeholder")}
+          aria-label={t("newAria")}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") void handleCreate();
@@ -187,7 +189,7 @@ export function TagManager({ storeId, tags }: Props) {
         <div className="col-start-2 row-start-1 flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-white">
           <ColorSelector
             color={color}
-            label="Elegir color de la nueva etiqueta"
+            label={t("chooseNewColor")}
             onClick={() => setColorPickerTarget(null)}
           />
         </div>
@@ -198,13 +200,13 @@ export function TagManager({ storeId, tags }: Props) {
           disabled={busy || name.trim().length === 0}
         >
           <Plus className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          Crear etiqueta
+          {t("create")}
         </Button>
       </div>
 
       {sorted.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          Todavía no tienes etiquetas.
+          {t("empty")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -218,7 +220,7 @@ export function TagManager({ storeId, tags }: Props) {
               >
                 <ColorSelector
                   color={tag.color}
-                  label={`Cambiar color de ${tag.name}`}
+                  label={t("changeColor", { name: tag.name })}
                   onClick={() => setColorPickerTarget(tag.id)}
                 />
 
@@ -234,7 +236,7 @@ export function TagManager({ storeId, tags }: Props) {
                       }
                       if (event.key === "Escape") setEditingId(null);
                     }}
-                    aria-label={`Nuevo nombre para ${tag.name}`}
+                    aria-label={t("renameAria", { name: tag.name })}
                     className="h-10 min-w-0 flex-1"
                   />
                 ) : (
@@ -243,7 +245,7 @@ export function TagManager({ storeId, tags }: Props) {
                     className="min-w-0 flex-1 cursor-pointer rounded-md text-left transition-transform active:scale-[0.99] disabled:cursor-default"
                     disabled={busy}
                     onClick={() => startEditing(tag)}
-                    aria-label={`Editar nombre de ${tag.name}`}
+                    aria-label={t("editNameAria", { name: tag.name })}
                   >
                     <span className="block truncate text-base font-semibold leading-tight">
                       {tag.name}
@@ -262,8 +264,8 @@ export function TagManager({ storeId, tags }: Props) {
                       className="size-10 shrink-0 bg-white text-primary-700 hover:bg-primary-50 hover:text-primary-800"
                       disabled={busy || editingName.trim().length < 2}
                       onClick={() => void handleRename(tag)}
-                      aria-label={`Guardar nombre de ${tag.name}`}
-                      title="Guardar"
+                      aria-label={t("saveNameAria", { name: tag.name })}
+                      title={t("save")}
                     >
                       <Check
                         className="size-5"
@@ -277,8 +279,8 @@ export function TagManager({ storeId, tags }: Props) {
                       className="size-10 shrink-0 bg-white"
                       disabled={busy}
                       onClick={() => setEditingId(null)}
-                      aria-label={`Cancelar edición de ${tag.name}`}
-                      title="Cancelar"
+                      aria-label={t("cancelEditAria", { name: tag.name })}
+                      title={t("cancel")}
                     >
                       <X
                         className="size-5"
@@ -293,13 +295,13 @@ export function TagManager({ storeId, tags }: Props) {
                   className={`shrink-0 ${isEditing ? "max-md:hidden" : ""}`}
                   checked={tag.active}
                   onCheckedChange={(checked) => void handleToggle(tag, checked)}
-                  aria-label={`Mostrar ${tag.name}`}
+                  aria-label={t("showAria", { name: tag.name })}
                 />
 
                 {isEditing ? null : (
                   <EntryActions
                     name={tag.name}
-                    entityLabel="etiqueta"
+                    entityLabel={t("entityLabel")}
                     disabled={busy}
                     onEdit={() => startEditing(tag)}
                     onDelete={() => setPendingDelete(tag)}
@@ -312,7 +314,7 @@ export function TagManager({ storeId, tags }: Props) {
       )}
 
       <p className="hidden text-xs text-muted-foreground md:block">
-        {tags.length === 1 ? "1 etiqueta" : `${tags.length} etiquetas`}
+        {tags.length === 1 ? t("countOne") : t("countOther", { count: tags.length })}
       </p>
 
       <Dialog
@@ -323,11 +325,11 @@ export function TagManager({ storeId, tags }: Props) {
       >
         <DialogContent className="aspect-square w-[min(20rem,calc(100vw-2rem))] max-w-none content-start">
           <div className="space-y-1">
-            <DialogTitle>Seleccionar color</DialogTitle>
+            <DialogTitle>{t("selectColor")}</DialogTitle>
             <DialogDescription>
               {colorPickerTarget === null
-                ? "Elige el color de la nueva etiqueta."
-                : `Elige el color de ${activeColorTag?.name ?? "la etiqueta"}.`}
+                ? t("chooseNewColorDesc")
+                : t("chooseColorDesc", { name: activeColorTag?.name ?? t("tagFallback") })}
             </DialogDescription>
           </div>
           <div className="grid grid-cols-3 justify-items-center gap-3">
@@ -336,7 +338,7 @@ export function TagManager({ storeId, tags }: Props) {
                 key={option}
                 type="button"
                 onClick={() => void chooseColor(option)}
-                aria-label={`Color ${option}`}
+                aria-label={t("colorAria", { color: option })}
                 aria-pressed={
                   colorPickerTarget === null
                     ? color === option
@@ -354,7 +356,7 @@ export function TagManager({ storeId, tags }: Props) {
             <button
               type="button"
               onClick={() => void chooseColor(null)}
-              aria-label="Sin color"
+              aria-label={t("noColor")}
               aria-pressed={
                 colorPickerTarget === null ? color === null : activeColorTag?.color === null
               }
@@ -377,26 +379,20 @@ export function TagManager({ storeId, tags }: Props) {
             <>
               <div className="space-y-1">
                 <DialogTitle>
-                  ¿Eliminar &quot;{pendingDelete.name}&quot;?
+                  {t("deleteTitle", { name: pendingDelete.name })}
                 </DialogTitle>
-                <DialogDescription>
-                  Pasará a la papelera por 90 días. Los productos que la
-                  usen conservarán el vínculo, pero la etiqueta dejará de
-                  mostrarse en el catálogo y en los filtros. Podrás
-                  restaurarla en Ajustes › Papelera o borrarla
-                  definitivamente; en ese caso quedarán sin etiqueta.
-                </DialogDescription>
+                <DialogDescription>{t("deleteBody")}</DialogDescription>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setPendingDelete(null)}>
-                  Cancelar
+                  {t("cancel")}
                 </Button>
                 <Button
                   variant="destructive"
                   disabled={busy}
                   onClick={() => void confirmDelete()}
                 >
-                  Eliminar etiqueta
+                  {t("deleteButton")}
                 </Button>
               </DialogFooter>
             </>

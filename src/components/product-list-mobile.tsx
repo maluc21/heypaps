@@ -3,7 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import type { AppLocale } from "@/i18n/config";
 import {
   Copy,
   EllipsisVertical,
@@ -77,27 +79,33 @@ type Product = {
   variants: Variant[];
 };
 
+type AvailabilityLabelKey =
+  | "availability.available"
+  | "availability.soldout"
+  | "availability.paused"
+  | "availability.hidden";
+
 const AVAILABILITY: Record<
   "available" | "soldout" | "paused" | "hidden",
-  { label: string; badgeClassName: string; dotClassName: string }
+  { labelKey: AvailabilityLabelKey; badgeClassName: string; dotClassName: string }
 > = {
   available: {
-    label: "Disponible",
+    labelKey: "availability.available",
     badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700",
     dotClassName: "bg-emerald-500",
   },
   soldout: {
-    label: "Agotado",
+    labelKey: "availability.soldout",
     badgeClassName: "border-amber-200 bg-amber-50 text-amber-800",
     dotClassName: "bg-amber-500",
   },
   paused: {
-    label: "Pausado",
+    labelKey: "availability.paused",
     badgeClassName: "border-gray-300 bg-gray-100 text-gray-700",
     dotClassName: "bg-gray-400",
   },
   hidden: {
-    label: "Oculto",
+    labelKey: "availability.hidden",
     badgeClassName: "border-gray-300 bg-gray-100 text-gray-700",
     dotClassName: "bg-gray-400",
   },
@@ -119,6 +127,8 @@ export function ProductListMobile({
   pricingMode?: string;
 }) {
   const router = useRouter();
+  const t = useTranslations("products.list");
+  const locale = useLocale() as AppLocale;
   const { duplicate, duplicatingId } = useDuplicateProduct();
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -174,7 +184,7 @@ export function ProductListMobile({
         return;
       }
       setProductToDelete(null);
-      toast.success("Producto enviado a la papelera.");
+      toast.success(t("deleted"));
       router.refresh();
     } finally {
       setDeletingId(null);
@@ -211,7 +221,7 @@ export function ProductListMobile({
     return (
       <Card>
         <CardContent className="p-4 text-center text-sm text-muted-foreground">
-          No hay productos aún.
+          {t("emptyShort")}
         </CardContent>
       </Card>
     );
@@ -221,23 +231,23 @@ export function ProductListMobile({
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <h2 className="text-lg font-semibold">Productos</h2>
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
           <Badge
             variant="outline"
             className="h-6 min-w-6 px-2.5 text-sm"
             aria-live="polite"
           >
-            <span className="sr-only">Productos mostrados: </span>
+            <span className="sr-only">{t("shown")}: </span>
             {filteredProducts.length}
           </Badge>
         </div>
         <Button
           render={<Link href="/products/nuevo" />}
           className="h-11 shrink-0 gap-1.5 px-4"
-          title="Agregar producto"
+          title={t("add")}
         >
           <Plus className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          Agregar
+          {t("addShort")}
         </Button>
       </header>
 
@@ -254,14 +264,14 @@ export function ProductListMobile({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar productos..."
-            aria-label="Buscar productos"
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchAria")}
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
-              aria-label="Limpiar búsqueda"
+              aria-label={t("clearSearch")}
               className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -281,7 +291,7 @@ export function ProductListMobile({
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          Filtros
+          {t("filters")}
           {activeFilterCount > 0 ? (
             <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
               {activeFilterCount}
@@ -296,25 +306,23 @@ export function ProductListMobile({
           className="sm:mx-auto sm:max-w-md"
         >
           <DrawerHeader>
-            <DrawerTitle>Filtros</DrawerTitle>
-            <DrawerDescription>
-              Refina la lista por categoría, etiqueta o estado.
-            </DrawerDescription>
+            <DrawerTitle>{t("filters")}</DrawerTitle>
+            <DrawerDescription>{t("filtersDescription")}</DrawerDescription>
           </DrawerHeader>
 
           <div className="space-y-3 overflow-y-auto">
             <label className="block min-w-0 space-y-1 text-sm">
               <span className="font-medium text-muted-foreground">
-                Categoría
+                {t("columns.category")}
               </span>
               <select
                 id="mobile-product-category"
-                aria-label="Filtrar por categoría"
+                aria-label={t("filterCategoryAria")}
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
                 className="h-11 w-full min-w-0 rounded-lg border border-input bg-white px-3 text-sm"
               >
-                <option value="">Todas las categorías</option>
+                <option value="">{t("allCategories")}</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -324,16 +332,16 @@ export function ProductListMobile({
             </label>
             <label className="block min-w-0 space-y-1 text-sm">
               <span className="font-medium text-muted-foreground">
-                Etiqueta
+                {t("columns.tag")}
               </span>
               <select
                 id="mobile-product-tag"
-                aria-label="Filtrar por etiqueta"
+                aria-label={t("filterTagAria")}
                 value={tagId}
                 onChange={(event) => setTagId(event.target.value)}
                 className="h-11 w-full min-w-0 rounded-lg border border-input bg-white px-3 text-sm"
               >
-                <option value="">Todas las etiquetas</option>
+                <option value="">{t("allTags")}</option>
                 {tags.map((tag) => (
                   <option key={tag.id} value={tag.id}>
                     {tag.name}
@@ -342,20 +350,20 @@ export function ProductListMobile({
               </select>
             </label>
             <label className="block min-w-0 space-y-1 text-sm">
-              <span className="font-medium text-muted-foreground">Estado</span>
+              <span className="font-medium text-muted-foreground">{t("columns.status")}</span>
               <select
                 id="mobile-product-status"
-                aria-label="Filtrar por estado"
+                aria-label={t("filterStatusAria")}
                 value={status}
                 onChange={(event) =>
                   setStatus(event.target.value as StatusFilter)
                 }
                 className="h-11 w-full min-w-0 rounded-lg border border-input bg-white px-3 text-sm"
               >
-                <option value="all">Todos los estados</option>
-                <option value="visible">Visibles</option>
-                <option value="hidden">Ocultos</option>
-                <option value="paused">Pausados</option>
+                <option value="all">{t("allStatuses")}</option>
+                <option value="visible">{t("statusVisible")}</option>
+                <option value="hidden">{t("statusHidden")}</option>
+                <option value="paused">{t("statusPaused")}</option>
               </select>
             </label>
           </div>
@@ -367,10 +375,10 @@ export function ProductListMobile({
               onClick={clearFilters}
               disabled={activeFilterCount === 0}
             >
-              Limpiar filtros
+              {t("clearFilters")}
             </Button>
             <Button type="button" onClick={() => setFiltersOpen(false)}>
-              Ver resultados
+              {t("viewResults")}
             </Button>
           </DrawerFooter>
         </DrawerContent>
@@ -379,7 +387,7 @@ export function ProductListMobile({
       {filteredProducts.length === 0 ? (
         <Card>
           <CardContent className="p-4 text-center text-sm text-muted-foreground">
-            Ningún producto coincide con los filtros.
+            {t("noMatch")}
           </CardContent>
         </Card>
       ) : (
@@ -432,17 +440,17 @@ export function ProductListMobile({
                       {canShowPrice ? (
                         price ? (
                           <p className="text-sm font-medium tabular-nums">
-                            {price.isRange ? "desde " : ""}
-                            {formatMoney(price.cents, currency)}
+                            {price.isRange ? `${t("from")} ` : ""}
+                            {formatMoney(price.cents, currency, locale)}
                           </p>
                         ) : (
                           <p className="text-sm font-medium text-muted-foreground">
-                            Consultar precio
+                            {t("askPrice")}
                           </p>
                         )
                       ) : (
                         <p className="text-sm font-medium text-muted-foreground">
-                          Precio a solicitud
+                          {t("priceOnRequest")}
                         </p>
                       )}
                       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -450,7 +458,7 @@ export function ProductListMobile({
                           <Badge
                             variant="outline"
                             className="min-w-0 max-w-full justify-start bg-white font-normal"
-                            title={`Categoría: ${categoryName}`}
+                            title={t("categoryTitle", { name: categoryName })}
                           >
                             <FolderOpen aria-hidden="true" />
                             <span className="truncate">{categoryName}</span>
@@ -464,7 +472,7 @@ export function ProductListMobile({
                             className={`size-1.5 shrink-0 rounded-full ${availability.dotClassName}`}
                             aria-hidden="true"
                           />
-                          {availability.label}
+                          {t(availability.labelKey)}
                         </Badge>
                         {attributes.count > 0 ? (
                           <Badge
@@ -473,7 +481,7 @@ export function ProductListMobile({
                             title={attributes.title}
                           >
                             +{attributes.count}{" "}
-                            {attributes.count === 1 ? "atributo" : "atributos"}
+                            {attributes.count === 1 ? t("attributeOne") : t("attributeOther")}
                           </Badge>
                         ) : null}
                       </div>
@@ -485,7 +493,7 @@ export function ProductListMobile({
                     variant="ghost"
                     size="icon-sm"
                     className="absolute top-2 right-2 z-10 h-10 w-10 shrink-0 text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-foreground"
-                    aria-label={`Acciones de ${product.name}`}
+                    aria-label={t("actionsOf", { name: product.name })}
                     aria-haspopup="dialog"
                     aria-expanded={actionsProduct?.id === product.id}
                     onClick={(event) => {
@@ -538,7 +546,7 @@ export function ProductListMobile({
                   <DrawerTitle className="line-clamp-1 text-left">
                     {actionsProduct.name}
                   </DrawerTitle>
-                  <DrawerDescription>Acciones del producto</DrawerDescription>
+                  <DrawerDescription>{t("productActions")}</DrawerDescription>
                 </div>
               </DrawerHeader>
 
@@ -554,7 +562,7 @@ export function ProductListMobile({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  Editar
+                  {t("edit")}
                 </Button>
                 <Button
                   type="button"
@@ -569,8 +577,8 @@ export function ProductListMobile({
                     aria-hidden="true"
                   />
                   {duplicatingId === actionsProduct.id
-                    ? "Duplicando…"
-                    : "Duplicar"}
+                    ? t("duplicating")
+                    : t("duplicate")}
                 </Button>
                 <Button
                   type="button"
@@ -583,7 +591,7 @@ export function ProductListMobile({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  Ver en catálogo
+                  {t("viewInCatalog")}
                 </Button>
                 <Separator className="my-1" />
                 <Button
@@ -598,7 +606,7 @@ export function ProductListMobile({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  Eliminar
+                  {t("delete")}
                 </Button>
               </div>
             </>
@@ -616,12 +624,8 @@ export function ProductListMobile({
           {productToDelete ? (
             <>
               <DialogHeader>
-                <DialogTitle>¿Eliminar «{productToDelete.name}»?</DialogTitle>
-                <DialogDescription>
-                  Pasará a la papelera por 90 días y desaparecerá del
-                  catálogo. Podrás restaurarlo en Ajustes › Papelera o
-                  borrarlo definitivamente antes de que se cumpla el plazo.
-                </DialogDescription>
+                <DialogTitle>{t("deleteTitle", { name: productToDelete.name })}</DialogTitle>
+                <DialogDescription>{t("deleteBody")}</DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button
@@ -630,7 +634,7 @@ export function ProductListMobile({
                   disabled={deletingId !== null}
                   onClick={() => setProductToDelete(null)}
                 >
-                  Cancelar
+                  {t("cancel")}
                 </Button>
                 <Button
                   type="button"
@@ -638,7 +642,7 @@ export function ProductListMobile({
                   disabled={deletingId !== null}
                   onClick={() => void confirmDelete()}
                 >
-                  Eliminar producto
+                  {t("deleteProduct")}
                 </Button>
               </DialogFooter>
             </>

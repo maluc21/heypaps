@@ -9,7 +9,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import type { AppLocale } from "@/i18n/config";
+import { intlLocale } from "@/i18n/format";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -22,14 +25,19 @@ import {
   type AuditEntry,
 } from "@/lib/actions/admin";
 
-const STATUS_LABEL: Record<string, string> = {
-  published: "Publicado",
-  draft: "Borrador",
-  suspended: "Suspendido",
+const STATUS_KEYS: Record<string, "published" | "draft" | "suspended"> = {
+  published: "published",
+  draft: "draft",
+  suspended: "suspended",
 };
 
 export function StoreAdmin({ initial }: { initial: AdminList }) {
   const router = useRouter();
+  const t = useTranslations("dashboard.superadmin");
+  const tPanel = useTranslations("dashboard.panel");
+  const locale = useLocale() as AppLocale;
+  const statusLabel = (status: string) =>
+    t(`status.${STATUS_KEYS[status] ?? "draft"}`);
   const [stores, setStores] = useState<AdminStore[]>(initial.stores);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [auditFor, setAuditFor] = useState<AdminStore | null>(null);
@@ -53,7 +61,7 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
       toast.error(res.error);
       return;
     }
-    toast.success(`${store.name}: ${STATUS_LABEL[status]}`);
+    toast.success(`${store.name}: ${statusLabel(status)}`);
     await refresh();
   };
 
@@ -66,7 +74,7 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
       toast.error(res.error);
       return;
     }
-    toast.success(`${store.name}: plan ${planCode}`);
+    toast.success(t("planToast", { store: store.name, plan: planCode }));
     await refresh();
   };
 
@@ -81,33 +89,33 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
     <div className="mx-auto max-w-6xl space-y-4 p-4 pb-16">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold">Superadmin</h1>
+          <h1 className="text-lg font-semibold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
-            {stores.length} tienda(s) · tu rol: {initial.role}
+            {t("summary", { count: stores.length, role: initial.role })}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => void refresh()}>
-          Actualizar
+          {t("refresh")}
         </Button>
       </div>
 
       {stores.length === 0 ? (
         <p className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground">
-          Todavía no hay tiendas registradas.
+          {t("empty")}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-white">
           <table className="w-full bg-white text-sm">
             <thead>
               <tr className="border-b bg-white text-left">
-                <th className="p-3">Tienda</th>
-                <th className="p-3">Estado</th>
-                <th className="p-3">Plan</th>
-                <th className="p-3 text-right">Productos</th>
-                <th className="p-3 text-right">Almacenamiento</th>
-                <th className="p-3">Dueño</th>
-                <th className="p-3">Último acceso</th>
-                <th className="p-3 text-right">Acciones</th>
+                <th className="p-3">{t("store")}</th>
+                <th className="p-3">{t("statusLabel")}</th>
+                <th className="p-3">{t("plan")}</th>
+                <th className="p-3 text-right">{tPanel("products")}</th>
+                <th className="p-3 text-right">{tPanel("storage")}</th>
+                <th className="p-3">{t("owner")}</th>
+                <th className="p-3">{t("lastAccess")}</th>
+                <th className="p-3 text-right">{t("actions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -127,13 +135,13 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
                             : "secondary"
                       }
                     >
-                      {STATUS_LABEL[store.status]}
+                      {statusLabel(store.status)}
                     </Badge>
                   </td>
                   <td className="p-3">
                     {isSuperadmin ? (
                       <select
-                        aria-label={`Plan de ${store.name}`}
+                        aria-label={t("planAria", { name: store.name })}
                         value={store.plan_code}
                         disabled={busyId === store.id}
                         onChange={(e) => void changePlan(store, e.target.value)}
@@ -158,8 +166,10 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
                   <td className="p-3 text-xs">{store.owner_email ?? "—"}</td>
                   <td className="p-3 text-xs">
                     {store.last_sign_in_at
-                      ? new Date(store.last_sign_in_at).toLocaleString("es-HN")
-                      : "nunca"}
+                      ? new Date(store.last_sign_in_at).toLocaleString(
+                          intlLocale(locale),
+                        )
+                      : t("never")}
                   </td>
                   <td className="p-3 text-right">
                     <div className="flex justify-end gap-1">
@@ -168,7 +178,7 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
                         size="sm"
                         onClick={() => void openAudit(store)}
                       >
-                        Auditoría
+                        {t("audit")}
                       </Button>
                       {isSuperadmin ? (
                         <>
@@ -179,7 +189,7 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
                               disabled={busyId === store.id}
                               onClick={() => void changeStatus(store, "published")}
                             >
-                              Reactivar
+                              {t("reactivate")}
                             </Button>
                           ) : (
                             <Button
@@ -188,7 +198,7 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
                               disabled={busyId === store.id}
                               onClick={() => void changeStatus(store, "suspended")}
                             >
-                              Suspender
+                              {t("suspend")}
                             </Button>
                           )}
                         </>
@@ -206,6 +216,7 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
         <AuditPanel
           store={auditFor}
           entries={audit}
+          locale={locale}
           onClose={() => setAuditFor(null)}
         />
       ) : null}
@@ -216,33 +227,36 @@ export function StoreAdmin({ initial }: { initial: AdminList }) {
 function AuditPanel({
   store,
   entries,
+  locale,
   onClose,
 }: {
   store: AdminStore;
   entries: AuditEntry[];
+  locale: AppLocale;
   onClose: () => void;
 }) {
+  const t = useTranslations("dashboard.superadmin");
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Auditoría · {store.name}</h2>
+        <h2 className="text-sm font-semibold">{t("auditTitle", { store: store.name })}</h2>
         <Button variant="ghost" size="sm" onClick={onClose}>
-          Cerrar
+          {t("close")}
         </Button>
       </div>
 
       {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Sin movimientos registrados.</p>
+        <p className="text-sm text-muted-foreground">{t("auditEmpty")}</p>
       ) : (
         <ul className="space-y-1 text-xs">
           {entries.map((entry) => (
             <li key={entry.id} className="flex gap-2 border-b py-1 last:border-0">
               <span className="w-40 shrink-0 text-muted-foreground">
-                {new Date(entry.created_at).toLocaleString("es-HN")}
+                {new Date(entry.created_at).toLocaleString(intlLocale(locale))}
               </span>
               <span className="w-44 shrink-0 font-medium">{entry.action}</span>
               <span className="min-w-0 flex-1 truncate">
-                {entry.actor_email ?? "sistema"}
+                {entry.actor_email ?? t("system")}
                 {entry.meta && Object.keys(entry.meta).length > 0
                   ? ` · ${JSON.stringify(entry.meta)}`
                   : ""}

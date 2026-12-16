@@ -2,7 +2,9 @@
 
 import { useState } from "react"
 import type { FormEvent } from "react"
+import { useTranslations } from "next-intl"
 import { Mail, MailCheck, Sparkles } from "lucide-react"
+import { LocaleSwitcher } from "@/components/locale-switcher"
 import { signInMagicLink, signInGoogle } from "@/lib/actions/auth"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
@@ -55,6 +57,7 @@ function GoogleMark({ className }: { className?: string }) {
 }
 
 export function AuthBlock() {
+  const t = useTranslations("auth.login")
   const [email, setEmail] = useState("")
   const [sentEmail, setSentEmail] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -98,7 +101,10 @@ export function AuthBlock() {
 
   return (
     <section className="grid min-h-svh grid-cols-1 lg:grid-cols-2">
-      <div className="flex flex-col gap-4 p-6 md:p-10">
+      <div className="relative flex flex-col gap-4 p-6 md:p-10">
+        <div className="absolute right-6 top-6 z-10 md:right-10 md:top-10">
+          <LocaleSwitcher variant="auth" />
+        </div>
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xs">
             <div className="mb-6 flex items-center justify-center gap-2 lg:hidden">
@@ -117,14 +123,10 @@ export function AuthBlock() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <h1 className="font-heading text-2xl font-bold">
-                    Revisa tu correo
+                    {t("checkEmailTitle")}
                   </h1>
                   <p className="text-balance text-sm text-muted-foreground">
-                    Enviamos un enlace mágico a{" "}
-                    <span className="font-medium break-all text-foreground">
-                      {sentEmail}
-                    </span>
-                    . Pulsa el enlace para iniciar sesión.
+                    {t("checkEmailBody", { email: sentEmail })}
                   </p>
                 </div>
                 <div className="mt-2 flex w-full flex-col gap-2">
@@ -135,7 +137,7 @@ export function AuthBlock() {
                     onClick={handleResend}
                     disabled={loading}
                   >
-                    {loading ? "Reenviando…" : "Reenviar enlace"}
+                    {loading ? t("resending") : t("resend")}
                   </Button>
                   <Button
                     type="button"
@@ -144,7 +146,7 @@ export function AuthBlock() {
                     onClick={() => setSentEmail(null)}
                     disabled={loading}
                   >
-                    Corregir correo
+                    {t("fixEmail")}
                   </Button>
                 </div>
               </div>
@@ -152,10 +154,10 @@ export function AuthBlock() {
               <>
                 <div className="flex flex-col items-center gap-2 text-center">
                   <h1 className="font-heading text-2xl font-bold">
-                    Iniciar sesión
+                    {t("title")}
                   </h1>
                   <p className="text-balance text-sm text-muted-foreground">
-                    Recibirás un enlace mágico por correo.
+                    {t("subtitle")}
                   </p>
                 </div>
                 <form
@@ -164,13 +166,13 @@ export function AuthBlock() {
                   className="mt-6 flex flex-col gap-6"
                 >
                   <div className="grid gap-2">
-                    <Label htmlFor="email">Correo electrónico</Label>
+                    <Label htmlFor="email">{t("emailLabel")}</Label>
                     <Input
                       id="email"
                       name="email"
                       type="email"
                       inputMode="email"
-                      placeholder="tu@correo.com"
+                      placeholder={t("emailPlaceholder")}
                       autoComplete="email"
                       autoCapitalize="none"
                       value={email}
@@ -183,12 +185,12 @@ export function AuthBlock() {
                     disabled={loading}
                   >
                     <Mail aria-hidden="true" />
-                    {loading ? "Enviando…" : "Enviar enlace mágico"}
+                    {loading ? t("sending") : t("submit")}
                   </Button>
                 </form>
                 <div className="mt-6 flex items-center gap-3">
                   <Separator className="flex-1" />
-                  <span className="text-xs text-muted-foreground">o</span>
+                  <span className="text-xs text-muted-foreground">{t("or")}</span>
                   <Separator className="flex-1" />
                 </div>
                 <Button
@@ -198,10 +200,10 @@ export function AuthBlock() {
                   disabled={loading}
                 >
                   <GoogleMark />
-                  Continuar con Google
+                  {t("continueGoogle")}
                 </Button>
                 <p className="mt-6 text-center text-xs text-muted-foreground">
-                  ¿Primera vez? Tu tienda se crea al iniciar sesión.
+                  {t("firstTime")}
                 </p>
               </>
             )}
@@ -225,14 +227,13 @@ export function AuthBlock() {
               className="gap-1 border border-white/15 bg-white/10 text-white"
             >
               <Sparkles />
-              Catálogos digitales
+              {t("badge")}
             </Badge>
             <h2 className="font-heading text-3xl font-bold text-balance text-white">
-              Muestra tus productos con un catálogo profesional
+              {t("heroTitle")}
             </h2>
             <p className="max-w-md text-balance text-sm text-zinc-300">
-              Crea y comparte tu catálogo en minutos. Recibe pedidos por WhatsApp
-              y gestiona tu tienda desde el móvil.
+              {t("heroBody")}
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs text-zinc-400">

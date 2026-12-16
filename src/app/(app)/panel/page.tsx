@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { ExternalLink, Plus, Share2 } from "lucide-react";
 import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
@@ -30,10 +32,13 @@ import {
   type CatalogHealthProduct,
 } from "@/lib/catalog-health";
 
-export const metadata = {
-  title: "Panel · Catálogo SaaS",
-  description: "Resumen de tu catálogo",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("dashboard.meta");
+  return {
+    title: t("panelTitle"),
+    description: t("panelDescription"),
+  };
+}
 
 export const instant = false;
 
@@ -55,6 +60,7 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
   if (!user) redirect("/login");
 
   const store = await getCurrentStore(user.id);
+  const t = await getTranslations("dashboard.panel");
 
   if (!store) {
     return (
@@ -63,10 +69,10 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
           <Card>
             <CardContent className="space-y-3 p-6 text-center">
               <p className="text-muted-foreground">
-                Todavía no tienes una tienda. Crea la primera para empezar.
+                {t("noStore")}
               </p>
               <Button render={<Link href="/onboarding" />} className="w-full">
-                Crear mi tienda
+                {t("createStore")}
               </Button>
             </CardContent>
           </Card>
@@ -140,7 +146,7 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
         <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
           <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
             <CardHeader>
-              <CardTitle>Catálogo</CardTitle>
+              <CardTitle>{t("catalog")}</CardTitle>
               <CardAction>
                 <Badge
                   variant="outline"
@@ -156,44 +162,44 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
                       aria-hidden="true"
                     />
                   ) : null}
-                  {isPublished ? "Publicado" : "Borrador"}
+                  {isPublished ? t("published") : t("draft")}
                 </Badge>
               </CardAction>
               {!isPublished ? (
                 <CardDescription>
-                  Mientras esté en borrador, tu catálogo no es visible.
+                  {t("draftNotice")}
                 </CardDescription>
               ) : null}
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                <span className="truncate text-muted-foreground">Productos</span>
-                <UsageProgress value={productUsage} label="Uso de productos" />
+                <span className="truncate text-muted-foreground">{t("products")}</span>
+                <UsageProgress value={productUsage} label={t("usageProducts")} />
                 <span className="whitespace-nowrap text-right text-xs tabular-nums">
-                  {productCount} de {plan.max_products}
+                  {t("countOf", { used: productCount, total: plan.max_products })}
                 </span>
               </div>
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
-                <span className="truncate text-muted-foreground">Imágenes</span>
-                <UsageProgress value={imagesUsage} label="Uso de imágenes" />
+                <span className="truncate text-muted-foreground">{t("images")}</span>
+                <UsageProgress value={imagesUsage} label={t("usageImages")} />
                 <span className="whitespace-nowrap text-right text-xs tabular-nums">
-                  {imagesUsed} de {imagesAllowed}
+                  {t("countOf", { used: imagesUsed, total: imagesAllowed })}
                 </span>
               </div>
               <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
                 <span className="truncate text-muted-foreground">
-                  Almacenamiento
+                  {t("storage")}
                 </span>
                 <UsageProgress
                   value={storageUsage}
-                  label="Uso de almacenamiento"
+                  label={t("usageStorage")}
                 />
                 <span className="text-right tabular-nums">{storageUsage}%</span>
               </div>
 
               {productCount === 0 ? (
                 <p className="rounded-lg border border-dashed border-border p-3 text-center text-sm text-muted-foreground">
-                  Tu catálogo está vacío. Agrega productos para empezar a compartir tu link.
+                  {t("emptyCatalog")}
                 </p>
               ) : null}
 
@@ -207,14 +213,14 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                Agregar producto
+                {t("addProduct")}
               </Button>
             </CardContent>
           </Card>
 
           <Card className="h-full flex flex-col justify-between [--card-spacing:--spacing(3)] lg:[--card-spacing:--spacing(4)]">
             <CardHeader>
-              <CardTitle>Promover</CardTitle>
+              <CardTitle>{t("promote")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <CatalogLinkField url={publicLink} />
@@ -235,7 +241,7 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  Ver catálogo
+                  {t("viewCatalog")}
                 </Button>
                 <Button
                   render={<Link href="/ajustes" />}
@@ -247,7 +253,7 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  Compartir
+                  {t("share")}
                 </Button>
                 <div className="col-span-2 md:col-span-1">
                   <CatalogQrButton url={publicLink} slug={store.slug} />

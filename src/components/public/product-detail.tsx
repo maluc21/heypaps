@@ -7,9 +7,16 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
+import { useLocale, useTranslations } from "next-intl";
 import { Check, ChevronLeft, ChevronRight, Info, Maximize2 } from "lucide-react";
 import { useId, useMemo, useRef, useState, type TouchEvent } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import type { AppLocale } from "@/i18n/config";
+import {
+  translateAttributeName,
+  translateAttributeValue,
+} from "@/i18n/attributes";
+import { publicStatusKey, type PublicStatusKey } from "@/lib/public-status";
 import { formatMoney } from "@/lib/utils";
 import { buildProductMessage } from "@/lib/whatsapp";
 import { WhatsAppButton } from "@/components/public/whatsapp-button";
@@ -43,11 +50,11 @@ const preloadLightbox = () => {
 };
 
 /** Colores semánticos del estado de la variante elegida. */
-const STATUS_BADGE_STYLES: Record<string, string> = {
-  Pausado: "bg-amber-100 text-amber-900",
-  Agotado: "bg-red-100 text-red-900",
-  "Por encargo": "bg-sky-100 text-sky-900",
-  Disponible: "bg-emerald-100 text-emerald-900",
+const STATUS_BADGE_STYLES: Record<PublicStatusKey, string> = {
+  paused: "bg-amber-100 text-amber-900",
+  outOfStock: "bg-red-100 text-red-900",
+  madeToOrder: "bg-sky-100 text-sky-900",
+  inStock: "bg-emerald-100 text-emerald-900",
 };
 
 function ProductPlaceholder({ name }: { name: string }) {
@@ -71,6 +78,12 @@ type Props = {
 };
 
 export function ProductDetail({ store, storeId, product, productUrl }: Props) {
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations("publicCatalog.product");
+  const tStatus = useTranslations("publicCatalog.status");
+  const tPrice = useTranslations("publicCatalog.price");
+  const tAttributes = useTranslations("publicCatalog.attributes");
+  const tWa = useTranslations("whatsapp");
   const variants = product.variants;
 
   const { baseAttributes, selectableVariants, technicalBase } = useMemo(
@@ -147,9 +160,9 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
   const messagePrice = !canShowPrice
     ? null
     : showFrom && range.min !== null
-      ? `desde ${formatMoney(range.min, store.currency)}`
+      ? tPrice("from", { price: formatMoney(range.min, store.currency, locale) })
       : exactPrice.final !== null
-        ? formatMoney(exactPrice.final, store.currency)
+        ? formatMoney(exactPrice.final, store.currency, locale)
         : null;
   const message = buildProductMessage({
     storeName: store.name,
@@ -157,6 +170,14 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
     variantAttributes: showFrom || !selectedVariant ? null : selectedAttributes,
     price: messagePrice,
     productUrl,
+    copy: {
+      intro: tWa("productIntro"),
+      item: (values) => tWa("item", values),
+      itemWithOptions: (values) => tWa("itemWithOptions", values),
+      itemWithPrice: (values) => tWa("itemWithPrice", values),
+      option: (values) => tWa("option", values),
+    },
+    translateName: (name) => translateAttributeName(name, (key) => tAttributes(key)),
   });
 
   const soldOut = stockInfo.soldOut;
@@ -165,15 +186,16 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
   const canOrder = Boolean(store.whatsapp) && !soldOut && !paused;
 
   const hasSelection = Boolean(selectedVariant || technicalBase);
-  const statusBadgeLabel = paused
-    ? "Pausado"
+  const statusKey: PublicStatusKey | null = paused
+    ? "paused"
     : soldOut
-      ? "Agotado"
+      ? "outOfStock"
       : hasSelection
         ? stockInfo.stock === null
-          ? "Por encargo"
-          : "Disponible"
-        : product.status;
+          ? "madeToOrder"
+          : "inStock"
+        : publicStatusKey(product.status);
+  const statusBadgeLabel = statusKey ? tStatus(statusKey) : product.status;
 
   const gallery = product.images;
   const [activeImage, setActiveImage] = useState(0);
@@ -233,7 +255,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
       <div className="min-w-0">
         <div
           role="group"
-          aria-label="Galería de fotos"
+          aria-label={t("galleryAria")}
           className="relative aspect-square w-full cursor-zoom-in touch-pan-y select-none overflow-hidden rounded-2xl bg-muted"
           onTouchStart={gallery.length > 1 ? handleGalleryTouchStart : undefined}
           onTouchEnd={gallery.length > 1 ? handleGalleryTouchEnd : undefined}
@@ -268,11 +290,11 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 type="button"
                 onClick={openLightbox}
                 onPointerEnter={preloadLightbox}
-                aria-label="Ver imagen completa"
+                aria-label={t("viewFullAria")}
                 className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm backdrop-blur-md transition-colors hover:bg-black/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
               >
                 <Maximize2 className="size-3.5 shrink-0" aria-hidden="true" />
-                Ver completa
+                {t("viewFull")}
               </button>
             </>
           ) : null}
@@ -286,7 +308,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 type="button"
                 onClick={() => setActiveImage((current) => Math.max(0, current - 1))}
                 disabled={activeImage === 0}
-                aria-label="Foto anterior"
+                aria-label={t("previousPhoto")}
                 className="absolute left-2 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-background/85 text-foreground shadow-sm transition-opacity disabled:opacity-40"
               >
                 <ChevronLeft className="size-5" aria-hidden="true" />
@@ -297,7 +319,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                   setActiveImage((current) => Math.min(gallery.length - 1, current + 1))
                 }
                 disabled={activeImage === gallery.length - 1}
-                aria-label="Foto siguiente"
+                aria-label={t("nextPhoto")}
                 className="absolute right-2 top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-background/85 text-foreground shadow-sm transition-opacity disabled:opacity-40"
               >
                 <ChevronRight className="size-5" aria-hidden="true" />
@@ -320,7 +342,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 onClick={() => setCaptionsOpen((open) => !open)}
                 aria-expanded={captionsOpen}
                 aria-controls={captionId}
-                aria-label={captionsOpen ? "Ocultar texto de la foto" : "Mostrar texto de la foto"}
+                aria-label={captionsOpen ? t("hideCaption") : t("showCaption")}
                 className="absolute bottom-1 left-2 z-10 grid size-11 place-items-center rounded-full text-white md:hidden"
               >
                 <span
@@ -342,7 +364,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 key={image}
                 type="button"
                 onClick={() => setActiveImage(i)}
-                aria-label={`Ver foto ${i + 1}`}
+                aria-label={t("viewPhoto", { index: i + 1 })}
                 aria-current={i === activeImage}
                 className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 ${
                   i === activeImage ? "border-foreground/70" : "border-transparent"
@@ -363,12 +385,15 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
             {canShowPrice && headlinePrice !== null ? (
               <div className="flex flex-wrap items-baseline gap-2">
                 <p className="text-2xl font-bold tracking-tight">
-                  {showFrom ? "desde " : ""}
-                  {formatMoney(headlinePrice, store.currency)}
+                  {showFrom
+                    ? tPrice("from", {
+                        price: formatMoney(headlinePrice, store.currency, locale),
+                      })
+                    : formatMoney(headlinePrice, store.currency, locale)}
                 </p>
                 {headlineList !== null ? (
                   <p className="text-sm text-muted-foreground line-through">
-                    {formatMoney(headlineList, store.currency)}
+                    {formatMoney(headlineList, store.currency, locale)}
                   </p>
                 ) : null}
               </div>
@@ -379,20 +404,22 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                   message={message}
                   storeId={storeId}
                   productId={product.id}
-                  label="Precio a solicitud"
+                  label={tPrice("onRequest")}
                   className="inline-flex min-h-9 w-fit items-center justify-center rounded-full bg-muted/70 px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
                 />
               ) : (
-                <p className="text-sm font-medium text-muted-foreground">Precio a solicitud</p>
+                <p className="text-sm font-medium text-muted-foreground">{tPrice("onRequest")}</p>
               )
             ) : (
-              <p className="text-sm text-muted-foreground">Consultar precio</p>
+              <p className="text-sm text-muted-foreground">{tPrice("ask")}</p>
             )}
 
             {statusBadgeLabel ? (
               <span
                 className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium ${
-                  STATUS_BADGE_STYLES[statusBadgeLabel] ?? "bg-muted text-muted-foreground"
+                  statusKey
+                    ? STATUS_BADGE_STYLES[statusKey]
+                    : "bg-muted text-muted-foreground"
                 }`}
               >
                 {statusBadgeLabel}
@@ -410,11 +437,13 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
         {baseAttributes.length > 0 ? (
           <Card className="gap-3 rounded-2xl border-border/70">
             <CardContent className="space-y-3">
-              <h2 className="text-sm font-semibold">Especificaciones</h2>
+              <h2 className="text-sm font-semibold">{t("specifications")}</h2>
               <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                 {baseAttributes.map((attribute) => (
                   <div key={attribute.id} className="min-w-0 space-y-1">
-                    <p className="text-xs text-muted-foreground">{attribute.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {translateAttributeName(attribute.name, (key) => tAttributes(key))}
+                    </p>
                     <div className="flex min-w-0 items-center gap-1.5">
                       {attribute.isColor && COLOR_HEX[attribute.value] ? (
                         <span
@@ -424,7 +453,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                         />
                       ) : null}
                       <p className="min-w-0 break-words text-sm font-medium text-foreground">
-                        {attribute.value}
+                        {translateAttributeValue(attribute.value, locale)}
                       </p>
                     </div>
                   </div>
@@ -437,7 +466,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
         {groups.length > 0 ? (
           <Card className="gap-3 rounded-2xl border-border/70">
             <CardContent className="space-y-4">
-              <h2 className="text-sm font-semibold">Opciones disponibles</h2>
+              <h2 className="text-sm font-semibold">{t("availableOptions")}</h2>
               {groups.map((group) => {
                 const currentValue = selectedVariant?.attributes?.[group.name];
                 const selectedOption = group.options.find(
@@ -447,13 +476,18 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                   <div
                     key={group.name}
                     role="radiogroup"
-                    aria-label={group.name}
+                    aria-label={translateAttributeName(group.name, (key) => tAttributes(key))}
                     className="space-y-2"
                   >
                     <div className="space-y-0.5">
-                      <p className="text-sm font-medium text-foreground">{group.name}</p>
+                      <p className="text-sm font-medium text-foreground">
+                        {translateAttributeName(group.name, (key) => tAttributes(key))}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        {group.name}: {selectedOption?.value ?? "Sin seleccionar"}
+                        {translateAttributeName(group.name, (key) => tAttributes(key))}:{" "}
+                        {selectedOption
+                          ? translateAttributeValue(selectedOption.value, locale)
+                          : t("unselected")}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -502,7 +536,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                                 style={{ backgroundColor: colorHex }}
                               />
                             ) : null}
-                            <span>{option.value}</span>
+                            <span>{translateAttributeValue(option.value, locale)}</span>
                             {delta ? (
                               <span
                                 className={`text-[11px] font-semibold tabular-nums ${
@@ -512,12 +546,13 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                                 }`}
                               >
                                 {delta.final > 0
-                                  ? `+${formatMoney(delta.final, store.currency)}`
+                                  ? `+${formatMoney(delta.final, store.currency, locale)}`
                                   : delta.final < 0
-                                    ? `−${formatMoney(Math.abs(delta.final), store.currency)}`
+                                    ? `−${formatMoney(Math.abs(delta.final), store.currency, locale)}`
                                     : formatMoney(
                                         displayOption.variant.final_price_cents ?? 0,
                                         store.currency,
+                                        locale,
                                       )}
                               </span>
                             ) : null}
@@ -535,8 +570,11 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
               {stockInfo.stock !== null && stockInfo.stock > 0 ? (
                 <p className="text-xs text-muted-foreground">
                   {stockInfo.stockUnit
-                    ? `${stockInfo.stock} ${stockInfo.stockUnit}`
-                    : `${stockInfo.stock} disponible(s)`}
+                    ? t("stockWithUnit", {
+                        count: stockInfo.stock,
+                        unit: stockInfo.stockUnit,
+                      })
+                    : t("stockAvailable", { count: stockInfo.stock })}
                 </p>
               ) : null}
             </CardContent>
@@ -551,7 +589,7 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
                 message={message}
                 storeId={storeId}
                 productId={product.id}
-                label="Pedir por WhatsApp"
+                label={t("orderOnWhatsApp")}
                 icon
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-base font-semibold text-white shadow-sm transition-transform hover:bg-emerald-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
               />
@@ -563,10 +601,10 @@ export function ProductDetail({ store, storeId, product, productUrl }: Props) {
             role="status"
           >
             {paused
-              ? "Este producto está pausado por ahora y no se puede pedir"
+              ? t("pausedNotice")
               : soldOut
-                ? "Agotado por ahora"
-                : "La tienda no tiene WhatsApp configurado"}
+                ? t("soldOutNotice")
+                : t("noWhatsapp")}
           </p>
         )}
       </div>

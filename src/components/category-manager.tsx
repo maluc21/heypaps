@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,14 +51,7 @@ export type Category = {
 /** Acción que espera la confirmación del usuario. */
 type PendingAction = { kind: "deactivate" | "delete"; category: Category };
 
-function productsLabel(count: number) {
-  return count === 1 ? "1 producto publicado" : `${count} productos publicados`;
-}
 
-function categoryProductsLabel(count: number) {
-  if (count === 0) return "Sin productos";
-  return count === 1 ? "1 producto" : `${count} productos`;
-}
 
 type Props = {
   storeId: string;
@@ -66,6 +60,13 @@ type Props = {
 
 export function CategoryManager({ storeId, categories }: Props) {
   const router = useRouter();
+  const t = useTranslations("categories.manager");
+  const productsLabel = (count: number) =>
+    count === 1 ? t("publishedProductsOne") : t("publishedProductsOther", { count });
+  const categoryProductsLabel = (count: number) => {
+    if (count === 0) return t("noProducts");
+    return count === 1 ? t("productsOne") : t("productsOther", { count });
+  };
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export function CategoryManager({ storeId, categories }: Props) {
 
   const handleCreate = async () => {
     if (name.trim().length < 2) {
-      toast.error("El nombre es obligatorio.");
+      toast.error(t("nameRequired"));
       return;
     }
     setBusy(true);
@@ -93,14 +94,14 @@ export function CategoryManager({ storeId, categories }: Props) {
       return;
     }
     setName("");
-    toast.success("Categoría creada.");
+    toast.success(t("created"));
     router.refresh();
   };
 
   const handleRename = async (id: string, nextName: string) => {
     const trimmedName = nextName.trim();
     if (trimmedName.length < 2) {
-      toast.error("El nombre debe tener al menos 2 caracteres.");
+      toast.error(t("nameMin"));
       return;
     }
     setBusy(true);
@@ -111,7 +112,7 @@ export function CategoryManager({ storeId, categories }: Props) {
         return;
       }
       setEditingId(null);
-      toast.success("Nombre de categoría actualizado.");
+      toast.success(t("renamed"));
       router.refresh();
     } finally {
       setBusy(false);
@@ -149,7 +150,7 @@ export function CategoryManager({ storeId, categories }: Props) {
     ]);
     setBusy(false);
     if (a.error || b.error) {
-      toast.error(a.error ?? b.error ?? "No se pudo reordenar.");
+      toast.error(a.error ?? b.error ?? t("reorderFailed"));
       return;
     }
     router.refresh();
@@ -163,7 +164,7 @@ export function CategoryManager({ storeId, categories }: Props) {
       toast.error(res.error);
       return;
     }
-    toast.success("Categoría enviada a la papelera.");
+    toast.success(t("deleted"));
     router.refresh();
   };
 
@@ -185,7 +186,7 @@ export function CategoryManager({ storeId, categories }: Props) {
     <TooltipProvider>
     <div className="flex flex-col gap-4 pb-24">
       <div className="flex items-center justify-between md:hidden">
-        <h2 className="text-lg font-semibold">Categorías</h2>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
         <Badge variant="outline">{categories.length}</Badge>
       </div>
 
@@ -194,8 +195,8 @@ export function CategoryManager({ storeId, categories }: Props) {
           id="new-category"
           className="min-w-0 flex-1"
           value={name}
-          placeholder="Nueva categoría"
-          aria-label="Nombre de la nueva categoría"
+          placeholder={t("newPlaceholder")}
+          aria-label={t("newAria")}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") void handleCreate();
@@ -208,13 +209,13 @@ export function CategoryManager({ storeId, categories }: Props) {
           disabled={busy || name.trim().length < 2}
         >
           <Plus className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          Crear
+          {t("create")}
         </Button>
       </div>
 
       {sorted.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          Todavía no tienes categorías. Agrégalas para organizar tu catálogo.
+          {t("empty")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -240,7 +241,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                           }
                           if (event.key === "Escape") setEditingId(null);
                         }}
-                        aria-label={`Nuevo nombre para ${category.name}`}
+                        aria-label={t("renameAria", { name: category.name })}
                         className="h-10 min-w-0 flex-1"
                       />
                       <Button
@@ -249,8 +250,8 @@ export function CategoryManager({ storeId, categories }: Props) {
                         className="size-10 shrink-0 bg-white text-primary-700 hover:bg-primary-50 hover:text-primary-800"
                         disabled={busy || editingName.trim().length < 2}
                         onClick={() => void handleRename(category.id, editingName)}
-                        aria-label={`Guardar nombre de ${category.name}`}
-                        title="Guardar"
+                        aria-label={t("saveNameAria", { name: category.name })}
+                        title={t("save")}
                       >
                         <Check
                           className="size-5"
@@ -264,8 +265,8 @@ export function CategoryManager({ storeId, categories }: Props) {
                         className="size-10 shrink-0 bg-white"
                         disabled={busy}
                         onClick={() => setEditingId(null)}
-                        aria-label={`Cancelar edición de ${category.name}`}
-                        title="Cancelar"
+                        aria-label={t("cancelEditAria", { name: category.name })}
+                        title={t("cancel")}
                       >
                         <X
                           className="size-5"
@@ -280,7 +281,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                       className="min-w-0 flex-1 cursor-pointer rounded-md text-left transition-transform active:scale-[0.99] disabled:cursor-default"
                       disabled={busy}
                       onClick={() => startEditing(category)}
-                      aria-label={`Editar nombre de ${category.name}`}
+                      aria-label={t("editNameAria", { name: category.name })}
                     >
                       <span className="block wrap-break-word text-base font-semibold leading-tight md:truncate">
                         {category.name}
@@ -297,13 +298,13 @@ export function CategoryManager({ storeId, categories }: Props) {
                     }`}
                     checked={category.active}
                     onCheckedChange={(checked) => requestToggle(category, checked)}
-                    aria-label={`Mostrar ${category.name}`}
+                    aria-label={t("showAria", { name: category.name })}
                   />
 
                   {isEditing ? null : (
                     <EntryActions
                       name={category.name}
-                      entityLabel="categoría"
+                      entityLabel={t("entityLabel")}
                       disabled={busy}
                       onEdit={() => startEditing(category)}
                       onDelete={() => setPending({ kind: "delete", category })}
@@ -321,7 +322,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                           className="h-10 w-10 shrink-0 border border-border bg-white px-0 disabled:pointer-events-none disabled:opacity-30 md:size-8 md:border-0 md:bg-transparent"
                           disabled={busy || index === 0}
                           onClick={() => void handleMove(category.id, -1)}
-                          aria-label={`Subir ${category.name}`}
+                          aria-label={t("moveUpAria", { name: category.name })}
                         >
                           <ArrowUp
                             className="size-4"
@@ -331,7 +332,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                         </Button>
                       }
                     />
-                    <TooltipContent className="hidden md:block">Subir posición</TooltipContent>
+                    <TooltipContent className="hidden md:block">{t("moveUp")}</TooltipContent>
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger
@@ -342,7 +343,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                           className="h-10 w-10 shrink-0 border border-border bg-white px-0 disabled:pointer-events-none disabled:opacity-30 md:size-8 md:border-0 md:bg-transparent"
                           disabled={busy || index === sorted.length - 1}
                           onClick={() => void handleMove(category.id, 1)}
-                          aria-label={`Bajar ${category.name}`}
+                          aria-label={t("moveDownAria", { name: category.name })}
                         >
                           <ArrowDown
                             className="size-4"
@@ -352,7 +353,7 @@ export function CategoryManager({ storeId, categories }: Props) {
                         </Button>
                       }
                     />
-                    <TooltipContent className="hidden md:block">Bajar posición</TooltipContent>
+                    <TooltipContent className="hidden md:block">{t("moveDown")}</TooltipContent>
                   </Tooltip>
                 </div>
               </li>
@@ -362,7 +363,9 @@ export function CategoryManager({ storeId, categories }: Props) {
       )}
 
       <p className="hidden text-xs text-muted-foreground md:block">
-        {categories.length === 1 ? "1 categoría" : `${categories.length} categorías`}
+        {categories.length === 1
+          ? t("countOne")
+          : t("countOther", { count: categories.length })}
       </p>
 
       <Dialog
@@ -377,27 +380,32 @@ export function CategoryManager({ storeId, categories }: Props) {
               <div className="space-y-1">
                 <DialogTitle>
                   {pending.kind === "delete"
-                    ? `¿Eliminar "${pending.category.name}"?`
-                    : `¿Desactivar "${pending.category.name}"?`}
+                    ? t("deleteTitle", { name: pending.category.name })
+                    : t("deactivateTitle", { name: pending.category.name })}
                 </DialogTitle>
                 <DialogDescription>
                   {pending.kind === "delete"
                     ? pending.category.publishedProducts > 0
-                      ? `${productsLabel(pending.category.publishedProducts)} en esta categoría conservarán el vínculo en la papelera, pero la categoría dejará de mostrarse en el catálogo y en los filtros. Podrás restaurarla en Ajustes › Papelera durante 90 días; si se borra definitivamente, quedarán sin categoría.`
-                      : "Pasará a la papelera por 90 días. Podrás restaurarla en Ajustes › Papelera o borrarla definitivamente."
-                    : `La categoría dejará de mostrarse en el catálogo. ${productsLabel(pending.category.publishedProducts)} seguirán visibles, pero los clientes no podrán encontrarlos filtrando por "${pending.category.name}". Puedes volver a activarla cuando quieras.`}
+                      ? t("deleteWithProducts", {
+                          products: productsLabel(pending.category.publishedProducts),
+                        })
+                      : t("deleteEmpty")
+                    : t("deactivateBody", {
+                        products: productsLabel(pending.category.publishedProducts),
+                        name: pending.category.name,
+                      })}
                 </DialogDescription>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setPending(null)}>
-                  Cancelar
+                  {t("cancel")}
                 </Button>
                 <Button
                   variant={pending.kind === "delete" ? "destructive" : "default"}
                   disabled={busy}
                   onClick={() => void confirmPending()}
                 >
-                  {pending.kind === "delete" ? "Eliminar categoría" : "Desactivar categoría"}
+                  {pending.kind === "delete" ? t("deleteButton") : t("deactivateButton")}
                 </Button>
               </DialogFooter>
             </>

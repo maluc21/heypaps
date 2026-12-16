@@ -7,6 +7,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export function StoreLogoManager({ storeId, logo, storeName, onChange }: Props) {
+  const t = useTranslations("settings.logo");
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
@@ -44,9 +46,9 @@ export function StoreLogoManager({ storeId, logo, storeName, onChange }: Props) 
       }
       const uploaded = await uploadImage(file, storeId);
       onChange(uploaded.filePath);
-      toast.success("Logo actualizado.");
+      toast.success(t("updated"));
     } catch (err) {
-      toast.error(String((err as Error)?.message ?? "No se pudo subir el logo."));
+      toast.error(String((err as Error)?.message ?? t("uploadError")));
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -60,9 +62,9 @@ export function StoreLogoManager({ storeId, logo, storeName, onChange }: Props) 
     try {
       await deleteUploadedImage(storeId, logo);
       onChange(null);
-      toast.success("Logo quitado.");
+      toast.success(t("removed"));
     } catch (err) {
-      toast.error(String((err as Error)?.message ?? "No se pudo quitar el logo."));
+      toast.error(String((err as Error)?.message ?? t("removeError")));
     } finally {
       setBusy(false);
     }
@@ -100,7 +102,7 @@ export function StoreLogoManager({ storeId, logo, storeName, onChange }: Props) 
             className="h-11 w-full gap-2 text-sm md:h-9 md:w-auto"
           >
             <ImagePlus className="size-4" aria-hidden="true" />
-            {busy ? "Subiendo…" : "Seleccionar imagen"}
+            {busy ? t("uploading") : t("selectImage")}
           </Button>
           {logo ? (
             <Button
@@ -111,7 +113,7 @@ export function StoreLogoManager({ storeId, logo, storeName, onChange }: Props) 
               className="h-11 w-full gap-2 border-red-300 bg-white text-sm text-red-700 hover:border-red-300 hover:bg-red-100 hover:text-red-800 md:h-9 md:w-auto"
             >
               <Trash2 className="size-4" aria-hidden="true" />
-              Quitar logo
+              {t("remove")}
             </Button>
           ) : null}
         </div>
@@ -121,7 +123,7 @@ export function StoreLogoManager({ storeId, logo, storeName, onChange }: Props) 
           </p>
         ) : logo ? null : (
           <p className="min-w-0 wrap-break-word text-sm text-muted-foreground">
-            sin archivo seleccionado
+            {t("noFile")}
           </p>
         )}
       </div>

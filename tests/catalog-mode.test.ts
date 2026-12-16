@@ -41,19 +41,19 @@ describe("product modes", () => {
   });
 
   it("bloquea por etiqueta, inventario y descuento", () => {
-    expect(advancedDataBlockers({ ...simpleProduct, tag_id: "t1" })).toEqual(["etiqueta"]);
+    expect(advancedDataBlockers({ ...simpleProduct, tag_id: "t1" })).toEqual(["tag"]);
     expect(
       advancedDataBlockers({
         ...simpleProduct,
         variants: [{ attributes: {}, stock: 3, discount_type: "none" }],
       }),
-    ).toEqual(["inventario"]);
+    ).toEqual(["inventory"]);
     expect(
       advancedDataBlockers({
         ...simpleProduct,
         variants: [{ attributes: {}, stock: null, discount_type: "percent" }],
       }),
-    ).toEqual(["descuento"]);
+    ).toEqual(["discount"]);
   });
 
   it("bloquea por variantes con atributos o más de una variante", () => {
@@ -62,7 +62,7 @@ describe("product modes", () => {
         ...simpleProduct,
         variants: [{ attributes: { color: "rojo" }, stock: null, discount_type: "none" }],
       }),
-    ).toEqual(["variantes"]);
+    ).toEqual(["variants"]);
     expect(
       advancedDataBlockers({
         ...simpleProduct,
@@ -71,12 +71,12 @@ describe("product modes", () => {
           { attributes: {}, stock: null, discount_type: "none" },
         ],
       }),
-    ).toEqual(["variantes"]);
+    ).toEqual(["variants"]);
   });
 
   it("el precio oculto solo bloquea en tiendas con visibilidad personalizada", () => {
     const hidden = { ...simpleProduct, show_price: false };
-    expect(advancedDataBlockers(hidden, "CUSTOM")).toEqual(["precio oculto"]);
+    expect(advancedDataBlockers(hidden, "CUSTOM")).toEqual(["hiddenPrice"]);
     expect(advancedDataBlockers(hidden, "SHOW_ALL")).toEqual([]);
     expect(advancedDataBlockers(hidden)).toEqual([]);
   });
@@ -87,7 +87,7 @@ describe("product modes", () => {
       tag_id: "t1",
       variants: [{ attributes: {}, stock: 1, discount_type: "fixed" }],
     });
-    expect(blockers).toEqual(["etiqueta", "inventario", "descuento"]);
+    expect(blockers).toEqual(["tag", "inventory", "discount"]);
     expect(canSimplify({ ...simpleProduct, tag_id: "t1" })).toBe(false);
   });
 
@@ -108,16 +108,13 @@ describe("product modes", () => {
       const blockers = advancedDataBlockers(product, "CUSTOM");
       const discards = advancedDataDiscards(product, "CUSTOM");
       expect(blockers).toEqual([
-        "etiqueta",
-        "precio oculto",
-        "inventario",
-        "descuento",
-        "variantes",
+        "tag",
+        "hiddenPrice",
+        "inventory",
+        "discount",
+        "variants",
       ]);
-      expect(discards).toHaveLength(blockers.length);
-      expect(discards[0]).toMatch(/etiqueta/i);
-      expect(discards[1]).toMatch(/precio/i);
-      expect(discards[4]).toMatch(/variantes/i);
+      expect(discards).toEqual(blockers);
     });
 
     it("no menciona el precio oculto si la tienda no es CUSTOM", () => {

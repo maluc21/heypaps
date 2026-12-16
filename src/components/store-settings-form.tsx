@@ -10,7 +10,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import type { AppLocale } from "@/i18n/config";
+import { intlLocale } from "@/i18n/format";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,16 +54,13 @@ import { StoreLogoManager } from "@/components/store-logo-manager";
 import { EMPTY_TRASH, TrashBin, type TrashBinData } from "@/components/trash-bin";
 import { useUnsavedChanges } from "@/components/unsaved-changes-guard";
 import { ProductModeCards, ProductModeComparison } from "@/components/product-mode-comparison";
-import {
-  PRODUCT_MODE_LABELS,
-  toProductMode,
-  type ProductMode,
-} from "@/lib/catalog-mode";
+import { toProductMode, type ProductMode } from "@/lib/catalog-mode";
 import { SocialIcon, type SocialPlatform as SocialPlatformKey } from "@/components/social-icons";
 import { normalizeSocialLink } from "@/lib/social-links";
 import {
   publishStore,
   regenerateStoreSlug,
+  setStoreDefaultLanguage,
   setStoreLogo,
   unpublishStore,
   updateStoreSettings,
@@ -79,6 +80,7 @@ export type StoreSettingsData = {
   appearance: Record<string, unknown> | null;
   pricing_mode: string;
   default_product_mode?: string | null;
+  default_language?: "es" | "en" | null;
   address: string | null;
   city: string | null;
   country: string | null;
@@ -95,36 +97,56 @@ function subscribeToNothing(): () => void {
   return () => {};
 }
 
-const CURRENCIES = [
-  { code: "ARS", label: "Peso argentino (ARS)" },
-  { code: "BOB", label: "Boliviano (BOB)" },
-  { code: "BRL", label: "Real brasileño (BRL)" },
-  { code: "CLP", label: "Peso chileno (CLP)" },
-  { code: "COP", label: "Peso colombiano (COP)" },
-  { code: "CRC", label: "Colón costarricense (CRC)" },
-  { code: "CUP", label: "Peso cubano (CUP)" },
-  { code: "DOP", label: "Peso dominicano (DOP)" },
-  { code: "EUR", label: "Euro (EUR)" },
-  { code: "GTQ", label: "Quetzal guatemalteco (GTQ)" },
-  { code: "HTG", label: "Gourde haitiano (HTG)" },
-  { code: "HNL", label: "Lempira (HNL)" },
-  { code: "MXN", label: "Peso mexicano (MXN)" },
-  { code: "NIO", label: "Córdoba nicaragüense (NIO)" },
-  { code: "PAB", label: "Balboa panameño (PAB)" },
-  { code: "PEN", label: "Sol peruano (PEN)" },
-  { code: "PYG", label: "Guaraní paraguayo (PYG)" },
-  { code: "USD", label: "Dólar estadounidense (USD)" },
-  { code: "UYU", label: "Peso uruguayo (UYU)" },
-  { code: "VES", label: "Bolívar venezolano (VES)" },
-];
+const CURRENCY_CODES = [
+  "ARS", "BOB", "BRL", "CLP", "COP", "CRC", "CUP", "DOP", "EUR", "GTQ",
+  "HTG", "HNL", "MXN", "NIO", "PAB", "PEN", "PYG", "USD", "UYU", "VES",
+] as const;
+
+function localizedCurrencyLabel(code: string, locale: AppLocale): string {
+  try {
+    const name = new Intl.DisplayNames([intlLocale(locale)], { type: "currency" }).of(code);
+    if (name) return `${name.charAt(0).toUpperCase()}${name.slice(1)} (${code})`;
+  } catch {
+    // Fallback al código si el navegador no soporta DisplayNames.
+  }
+  return code;
+}
+
+let spanishRegionByCode: Map<string, string> | null = null;
+function localizeCountryName(name: string, locale: AppLocale): string {
+  if (locale === "es") return name;
+  try {
+    if (!spanishRegionByCode) {
+      spanishRegionByCode = new Map();
+      const esNames = new Intl.DisplayNames(["es"], { type: "region" });
+      for (let a = 65; a <= 90; a++) {
+        for (let b = 65; b <= 90; b++) {
+          const code = String.fromCharCode(a, b);
+          const label = esNames.of(code);
+          if (label && label !== code) spanishRegionByCode.set(label.toLowerCase(), code);
+        }
+      }
+    }
+    const code = spanishRegionByCode.get(name.toLowerCase());
+    if (code) {
+      const localized = new Intl.DisplayNames([intlLocale(locale)], {
+        type: "region",
+      }).of(code);
+      if (localized) return localized;
+    }
+  } catch {
+    // Fallback al nombre original.
+  }
+  return name;
+}
 
 const SOCIAL_PLATFORMS = [
-  { key: "instagram", label: "Instagram", placeholder: "instagram.com/tuusuario" },
-  { key: "facebook", label: "Facebook", placeholder: "facebook.com/tupagina" },
-  { key: "tiktok", label: "TikTok", placeholder: "tiktok.com/@tuusuario" },
-  { key: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/company/tuempresa" },
-  { key: "youtube", label: "YouTube", placeholder: "youtube.com/@tucanal" },
-  { key: "x", label: "X (Twitter)", placeholder: "x.com/tuusuario" },
+  { key: "instagram", label: "Instagram", placeholder: "instagram.com/username" },
+  { key: "facebook", label: "Facebook", placeholder: "facebook.com/page" },
+  { key: "tiktok", label: "TikTok", placeholder: "tiktok.com/@username" },
+  { key: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/company/company" },
+  { key: "youtube", label: "YouTube", placeholder: "youtube.com/@channel" },
+  { key: "x", label: "X (Twitter)", placeholder: "x.com/username" },
 ] as const;
 
 type SocialPlatform = SocialPlatformKey;
@@ -241,25 +263,15 @@ function splitPhoneNumber(phone: string) {
     : { dialCode: "+504", number: digits, countryName: "Honduras" };
 }
 
-const CURRENCY_ITEMS = CURRENCIES.map((currency) => ({
-  value: currency.code,
-  label: currency.label,
-}));
-
-const PHONE_COUNTRY_ITEMS = PHONE_COUNTRIES.map((country) => ({
-  value: `${country.dialCode} ${country.name}`,
-  label: `${country.dialCode} ${country.name}`,
-}));
-
 const SETTINGS_SECTIONS = [
-  { id: "ajustes-catalogo", label: "Catálogo" },
-  { id: "ajustes-link", label: "Link" },
-  { id: "ajustes-precios", label: "Precios" },
-  { id: "ajustes-producto", label: "Producto" },
-  { id: "ajustes-negocio", label: "Negocio" },
-  { id: "ajustes-redes", label: "Redes" },
-  { id: "ajustes-papelera", label: "Papelera" },
-  { id: "ajustes-estado", label: "Estado" },
+  { id: "ajustes-catalogo", key: "catalog" },
+  { id: "ajustes-link", key: "link" },
+  { id: "ajustes-precios", key: "prices" },
+  { id: "ajustes-producto", key: "product" },
+  { id: "ajustes-negocio", key: "business" },
+  { id: "ajustes-redes", key: "social" },
+  { id: "ajustes-papelera", key: "trash" },
+  { id: "ajustes-estado", key: "status" },
 ] as const;
 
 function subscribeToDesktop(callback: () => void) {
@@ -356,6 +368,19 @@ function CollapsibleSettingsCard({
 
 export function StoreSettingsForm({ store, role, trashData }: Props) {
   const router = useRouter();
+  const t = useTranslations("settings");
+  const tCommon = useTranslations("common.actions");
+  const tModes = useTranslations("products.modes");
+  const locale = useLocale() as AppLocale;
+  const currencyItems = CURRENCY_CODES.map((code) => ({
+    code,
+    value: code,
+    label: localizedCurrencyLabel(code, locale),
+  }));
+  const phoneCountryItems = PHONE_COUNTRIES.map((country) => ({
+    value: `${country.dialCode} ${country.name}`,
+    label: `${country.dialCode} ${localizeCountryName(country.name, locale)}`,
+  }));
   const isOwner = role === "owner";
   const trashTotal =
     (trashData?.products.length ?? 0) +
@@ -385,6 +410,9 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
   const [pricingMode, setPricingMode] = useState(store.pricing_mode ?? "SHOW_ALL");
   const [defaultProductMode, setDefaultProductMode] = useState<ProductMode>(
     toProductMode(store.default_product_mode),
+  );
+  const [defaultLanguage, setDefaultLanguage] = useState<AppLocale>(
+    store.default_language === "en" ? "en" : "es",
   );
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -522,11 +550,33 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
   ).length;
   const socialSummary =
     connectedNetworks === 0
-      ? "Sin redes"
+      ? t("social.summaryNone")
       : connectedNetworks === 1
-        ? "1 conectada"
-        : `${connectedNetworks} conectadas`;
-  const logoSummary = logo ? "Con logo" : "Sin logo";
+        ? t("social.summaryOne")
+        : t("social.summaryMany", { count: connectedNetworks });
+  const logoSummary = logo ? t("business.withLogo") : t("business.withoutLogo");
+
+  const persistLanguage = async (next: AppLocale) => {
+    if (!isOwner || next === defaultLanguage) return;
+    const previous = defaultLanguage;
+    setDefaultLanguage(next);
+    const promise = setStoreDefaultLanguage(store.id, next).then((res) => {
+      if (res.error) throw new Error(res.error);
+      return res;
+    });
+    toast.promise(promise, {
+      loading: t("toasts.saving"),
+      success: t("toasts.languageSaved"),
+      error: (e: unknown) =>
+        e instanceof Error ? e.message : t("toasts.languageSaveError"),
+    });
+    try {
+      await promise;
+      router.refresh();
+    } catch {
+      setDefaultLanguage(previous);
+    }
+  };
 
   const persist = async (overrides: Partial<{
     name: string;
@@ -562,7 +612,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
     const nextDefaultProductMode = overrides.defaultProductMode ?? defaultProductMode;
 
     if (!nextName.trim()) {
-      toast.error("El nombre de la tienda es obligatorio.");
+      toast.error(t("toasts.nameRequired"));
       return;
     }
     if (whatsappDirty || overrides.whatsapp !== undefined) {
@@ -572,18 +622,23 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
         totalDigits > 0 &&
         (totalDigits < WHATSAPP_MIN_DIGITS || totalDigits > WHATSAPP_MAX_DIGITS)
       ) {
-        toast.error(`El número de WhatsApp, con el código de país, debe tener entre ${WHATSAPP_MIN_DIGITS} y ${WHATSAPP_MAX_DIGITS} dígitos.`);
+        toast.error(
+          t("toasts.whatsappError", {
+            min: WHATSAPP_MIN_DIGITS,
+            max: WHATSAPP_MAX_DIGITS,
+          }),
+        );
         return;
       }
     }
     if (nextSecondary && nextSecondary === nextCurrency) {
-      toast.error("La segunda moneda debe ser distinta a la principal.");
+      toast.error(t("toasts.currencyDistinct"));
       return;
     }
     if (nextSecondary) {
       const n = Number(nextFxRate);
       if (!nextFxRate || Number.isNaN(n) || n <= 0) {
-        toast.error("La tasa de cambio debe ser un número mayor a 0.");
+        toast.error(t("toasts.fxError"));
         return;
       }
     }
@@ -641,9 +696,9 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
       return res;
     });
     toast.promise(promise, {
-      loading: "Guardando…",
-      success: "Ajustes guardados.",
-      error: (e: unknown) => (e instanceof Error ? e.message : "No se pudieron guardar los ajustes."),
+      loading: t("toasts.saving"),
+      success: t("toasts.saved"),
+      error: (e: unknown) => (e instanceof Error ? e.message : t("toasts.saveError")),
     });
 
     let ok = true;
@@ -681,7 +736,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
       return;
     }
     toast.success(
-      store.status === "published" ? "Catálogo despublicado." : "¡Catálogo publicado!",
+      store.status === "published" ? t("toasts.unpublished") : t("toasts.published"),
     );
     router.refresh();
   };
@@ -703,7 +758,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
       setSlug(store.slug);
       return;
     }
-    toast.success("Link actualizado.");
+    toast.success(t("toasts.slugUpdated"));
     router.refresh();
   };
 
@@ -712,7 +767,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
       <div className="sticky top-0 z-20 -mx-4 flex min-w-0 items-center gap-3 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6">
         <nav
           ref={navRef}
-          aria-label="Secciones de ajustes"
+          aria-label={t("sectionsAria")}
           className="no-scrollbar min-w-0 flex-1 overflow-x-auto"
         >
           <div className="flex w-max items-center gap-2">
@@ -731,7 +786,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                       : "border-border bg-white text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {section.label}
+                  {t(`sections.${section.key}`)}
                 </button>
               );
             })}
@@ -741,16 +796,14 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
 
       <Card id="ajustes-catalogo" className="scroll-mt-14">
         <CardHeader>
-          <CardTitle>Catálogo</CardTitle>
+          <CardTitle>{t("sections.catalog")}</CardTitle>
           <CardDescription>
-            {isOwner
-              ? "Datos visibles en catálogo publicado"
-              : "Solo el dueño de la tienda puede cambiar estos datos."}
+            {isOwner ? t("catalog.descOwner") : t("catalog.descEditor")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="store-name">Nombre</Label>
+            <Label htmlFor="store-name">{t("catalog.nameLabel")}</Label>
             <Input
               id="store-name"
               value={name}
@@ -761,7 +814,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="store-description">Descripción</Label>
+            <Label htmlFor="store-description">{t("catalog.descriptionLabel")}</Label>
             <Textarea
               id="store-description"
               value={description}
@@ -772,10 +825,28 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           </div>
 
           <div className="space-y-2">
+            <Label htmlFor="store-language">{t("catalog.languageLabel")}</Label>
+            <NativeSelect
+              id="store-language"
+              value={defaultLanguage}
+              disabled={!isOwner || saving}
+              onChange={(event) =>
+                void persistLanguage(event.target.value === "en" ? "en" : "es")
+              }
+              containerClassName="w-full sm:max-w-xs"
+              className="w-full"
+            >
+              <option value="es">Español (es)</option>
+              <option value="en">English (en)</option>
+            </NativeSelect>
+            <p className="text-xs text-muted-foreground">{t("catalog.languageHelp")}</p>
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="store-whatsapp">WhatsApp</Label>
             <div className="grid grid-cols-[minmax(0,0.44fr)_minmax(0,0.56fr)] gap-2">
               <Select
-                items={PHONE_COUNTRY_ITEMS}
+                items={phoneCountryItems}
                 value={`${whatsappDialCode} ${whatsappCountry}`}
                 disabled={!isOwner || saving}
                 onValueChange={(value) => {
@@ -792,13 +863,13 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                 }}
               >
                 <SelectTrigger
-                  aria-label="País y prefijo telefónico"
+                  aria-label={t("catalog.phoneAria")}
                   className="w-full min-w-0 bg-white text-base md:text-sm"
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PHONE_COUNTRY_ITEMS.map((item) => (
+                  {phoneCountryItems.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
                     </SelectItem>
@@ -825,7 +896,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              De {WHATSAPP_MIN_DIGITS} a {WHATSAPP_MAX_DIGITS} dígitos en total.
+              {t("catalog.whatsappHelp", { min: WHATSAPP_MIN_DIGITS, max: WHATSAPP_MAX_DIGITS })}
             </p>
           </div>
         </CardContent>
@@ -833,7 +904,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
 
       <Card id="ajustes-link" className="scroll-mt-14">
         <CardHeader>
-          <CardTitle>Link público</CardTitle>
+          <CardTitle>{t("link.title")}</CardTitle>
           <CardDescription className="font-bold break-all text-primary">
             {publicUrl}
           </CardDescription>
@@ -841,7 +912,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
         <CardContent className="space-y-4">
           {isOwner ? (
             <div className="space-y-2">
-              <Label htmlFor="store-slug">Nombre en link</Label>
+              <Label htmlFor="store-slug">{t("link.slugLabel")}</Label>
               <div className="flex gap-2">
                 <Input
                   id="store-slug"
@@ -861,18 +932,18 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  Cambiar
+                  {t("link.change")}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Cambiarlo rompe los enlaces que ya compartiste.
+                {t("link.slugWarning")}
               </p>
             </div>
           ) : null}
 
           {isOwner && store.status !== "published" ? (
             <Button disabled={busy} onClick={togglePublished} className="w-full">
-              Publicar catálogo
+              {t("link.publish")}
             </Button>
           ) : null}
         </CardContent>
@@ -883,24 +954,21 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-              Advertencia: cambiarás tus links
+              {t("link.dialogTitle")}
             </DialogTitle>
             <DialogDescription>
-              Si haces este cambio, <strong>todos los enlaces actuales de tu catálogo y de
-              cada uno de tus productos cambiarán</strong>. Los links que ya compartiste y
-              publicaste (WhatsApp, redes sociales, mensajes, etc.) <strong>dejarán de estar
-              disponibles</strong> y quienes los abran no encontrarán tu catálogo.
+              {t("link.dialogBody")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1 rounded-lg bg-background p-3 text-xs break-all">
             <p className="text-muted-foreground">
-              Actual: <span className="line-through">{origin}/cat/{store.slug}</span>
+              {t("link.current")}: <span className="line-through">{origin}/cat/{store.slug}</span>
             </p>
-            <p className="font-bold">Nuevo: {publicUrl}</p>
+            <p className="font-bold">{t("link.new")}: {publicUrl}</p>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setSlugConfirmOpen(false)}>
-              Cancelar
+              {tCommon("cancel")}
             </Button>
             <Button
               type="button"
@@ -908,7 +976,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
               disabled={busy}
               onClick={() => void changeSlug()}
             >
-              Sí, cambiar link
+              {t("link.confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -916,15 +984,15 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
 
       <Card id="ajustes-precios" className="scroll-mt-14">
         <CardHeader>
-          <CardTitle>Precios</CardTitle>
-          <CardDescription>Moneda de tu catálogo y conversión opcional.</CardDescription>
+          <CardTitle>{t("prices.title")}</CardTitle>
+          <CardDescription>{t("prices.desc")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="store-currency">Moneda principal</Label>
+              <Label htmlFor="store-currency">{t("prices.mainCurrency")}</Label>
               <Select
-                items={CURRENCY_ITEMS}
+                items={currencyItems}
                 value={currency}
                 disabled={!isOwner || saving}
                 onValueChange={(value) => {
@@ -940,7 +1008,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CURRENCY_ITEMS.map((item) => (
+                  {currencyItems.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
                     </SelectItem>
@@ -950,11 +1018,11 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="store-secondary">Segunda moneda (opcional)</Label>
+              <Label htmlFor="store-secondary">{t("prices.secondaryCurrency")}</Label>
               <Select
                 items={[
-                  { value: "__none__", label: "Ninguna" },
-                  ...CURRENCY_ITEMS.filter((item) => item.value !== currency),
+                  { value: "__none__", label: t("prices.none") },
+                  ...currencyItems.filter((item) => item.value !== currency),
                 ]}
                 value={secondaryCurrency || "__none__"}
                 disabled={!isOwner || saving}
@@ -971,8 +1039,8 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">Ninguna</SelectItem>
-                  {CURRENCY_ITEMS.filter((item) => item.value !== currency).map((item) => (
+                  <SelectItem value="__none__">{t("prices.none")}</SelectItem>
+                  {currencyItems.filter((item) => item.value !== currency).map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
                     </SelectItem>
@@ -985,7 +1053,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           {secondaryCurrency ? (
             <div className="space-y-2">
               <Label htmlFor="store-fx">
-                1 {currency} = cuántos {secondaryCurrency}
+                {t("prices.fxLabel", { main: currency, secondary: secondaryCurrency })}
               </Label>
               <Input
                 id="store-fx"
@@ -999,18 +1067,18 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                 onBlur={() => persist()}
               />
               <p className="text-xs text-muted-foreground">
-                Tipo de cambio que usas para mostrar precios en la segunda moneda.
+                {t("prices.fxHelp")}
               </p>
             </div>
           ) : null}
 
           <fieldset className="space-y-3 pt-2">
-            <legend className="text-sm font-medium">Visibilidad de precios</legend>
+            <legend className="text-sm font-medium">{t("prices.visibility")}</legend>
             <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
               {[
-                { value: "SHOW_ALL", title: "Mostrar precio en todos los productos" },
-                { value: "REQUEST_ALL", title: "Sin precio en todos los productos. A solicitud." },
-                { value: "CUSTOM", title: "Personalizado por producto" },
+                { value: "SHOW_ALL", title: t("prices.showAll") },
+                { value: "REQUEST_ALL", title: t("prices.requestAll") },
+                { value: "CUSTOM", title: t("prices.custom") },
               ].map((option) => (
                 <label key={option.value} className="min-w-0 cursor-pointer">
                   <input
@@ -1045,9 +1113,9 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
 
       <CollapsibleSettingsCard
         id="ajustes-producto"
-        title="Tipo de producto al crear"
-        description="Opción para “Nuevo producto”."
-        summary={PRODUCT_MODE_LABELS[defaultProductMode]}
+        title={t("productType.title")}
+        description={t("productType.desc")}
+        summary={tModes(defaultProductMode === "SIMPLE" ? "simple" : "complete")}
       >
         <fieldset disabled={!isOwner || saving} className="space-y-3">
           <ProductModeCards
@@ -1066,7 +1134,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           onClick={() => setComparisonOpen(true)}
         >
           <Table2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
-          Ver qué incluye cada tipo
+          {t("productType.viewIncluded")}
           <ChevronDown
             className={`size-4 transition-transform ${
               comparisonOpen ? "rotate-180" : ""
@@ -1077,7 +1145,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
         </Button>
         <details className="group hidden rounded-xl border border-border bg-white md:block">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Ver qué incluye cada tipo
+            {t("productType.viewIncluded")}
             <ChevronDown
               className="size-4 shrink-0 transition-transform group-open:rotate-180"
               strokeWidth={1.75}
@@ -1093,9 +1161,9 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
       <Drawer open={comparisonOpen} onOpenChange={setComparisonOpen}>
         <DrawerContent className="md:mx-auto md:max-w-lg">
           <DrawerHeader>
-            <DrawerTitle>Tipos de producto</DrawerTitle>
+            <DrawerTitle>{t("productType.drawerTitle")}</DrawerTitle>
             <DrawerDescription>
-              Qué incluye cada tipo al crear un producto.
+              {t("productType.drawerDesc")}
             </DrawerDescription>
           </DrawerHeader>
           <div className="overflow-y-auto pb-2">
@@ -1106,13 +1174,13 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
 
       <CollapsibleSettingsCard
         id="ajustes-negocio"
-        title="Identificación"
-        description="Datos de tu negocio."
+        title={t("business.title")}
+        description={t("business.desc")}
         summary={logoSummary}
       >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="store-address">Dirección</Label>
+              <Label htmlFor="store-address">{t("business.address")}</Label>
               <Input
                 id="store-address"
                 value={address}
@@ -1122,7 +1190,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="store-email">Correo electrónico</Label>
+              <Label htmlFor="store-email">{t("business.email")}</Label>
               <Input
                 id="store-email"
                 type="email"
@@ -1135,7 +1203,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="store-city">Ciudad</Label>
+              <Label htmlFor="store-city">{t("business.city")}</Label>
               <Input
                 id="store-city"
                 value={city}
@@ -1145,18 +1213,18 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="store-country">País</Label>
+              <Label htmlFor="store-country">{t("business.country")}</Label>
               <Select
                 items={[
                   ...(!country
-                    ? [{ value: "__select__", label: "Selecciona un país" }]
+                    ? [{ value: "__select__", label: t("business.selectCountry") }]
                     : []),
                   ...(country && !PHONE_COUNTRIES.some((item) => item.name === country)
-                    ? [{ value: country, label: country }]
+                    ? [{ value: country, label: localizeCountryName(country, locale) }]
                     : []),
                   ...PHONE_COUNTRIES.map((item) => ({
                     value: item.name,
-                    label: item.name,
+                    label: localizeCountryName(item.name, locale),
                   })),
                 ]}
                 value={country || "__select__"}
@@ -1175,14 +1243,14 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                 </SelectTrigger>
                 <SelectContent>
                   {!country ? (
-                    <SelectItem value="__select__">Selecciona un país</SelectItem>
+                    <SelectItem value="__select__">{t("business.selectCountry")}</SelectItem>
                   ) : null}
                   {country && !PHONE_COUNTRIES.some((item) => item.name === country) ? (
-                    <SelectItem value={country}>{country}</SelectItem>
+                    <SelectItem value={country}>{localizeCountryName(country, locale)}</SelectItem>
                   ) : null}
                   {PHONE_COUNTRIES.map((item) => (
                     <SelectItem key={item.name} value={item.name}>
-                      {item.name}
+                      {localizeCountryName(item.name, locale)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1190,7 +1258,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Logo</Label>
+            <Label>{t("business.logo")}</Label>
             {isOwner ? (
               <StoreLogoManager
                 storeId={store.id}
@@ -1199,15 +1267,15 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                 onChange={saveLogo}
               />
             ) : (
-              <p className="text-sm text-muted-foreground">Sin logo.</p>
+              <p className="text-sm text-muted-foreground">{t("business.withoutLogo")}.</p>
             )}
           </div>
       </CollapsibleSettingsCard>
 
       <CollapsibleSettingsCard
         id="ajustes-redes"
-        title="Redes Sociales"
-        description="Gestión de perfiles de marca."
+        title={t("social.title")}
+        description={t("social.desc")}
         summary={socialSummary}
       >
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1262,9 +1330,9 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
 
       <CollapsibleSettingsCard
         id="ajustes-papelera"
-        title="Papelera"
-        description="Items eliminados por 90 días antes de borrarse definitivamente. Puedes restaurarlos o borrarlos antes."
-        summary={trashTotal === 1 ? "1 item" : `${trashTotal} items`}
+        title={t("trashSection.title")}
+        description={t("trashSection.desc")}
+        summary={t("trashSection.summary", { count: trashTotal })}
       >
         <TrashBin
           storeId={store.id}
@@ -1280,9 +1348,9 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
         >
           <CardContent className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0 space-y-1">
-              <CardTitle className="text-red-700">Despublicar catálogo</CardTitle>
+              <CardTitle className="text-red-700">{t("status.unpublishTitle")}</CardTitle>
               <CardDescription className="text-red-700/80">
-                Tu catálogo dejará de ser visible para tus clientes.
+                {t("status.unpublishDesc")}
               </CardDescription>
             </div>
             <Button
@@ -1297,7 +1365,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              Despublicar catálogo
+              {t("status.unpublishButton")}
             </Button>
           </CardContent>
         </Card>
@@ -1308,17 +1376,15 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-              Advertencia: despublicarás tu catálogo
+              {t("status.dialogTitle")}
             </DialogTitle>
             <DialogDescription>
-              Si continúas, <strong>tu catálogo y todos tus productos dejarán de estar
-              disponibles</strong> para quienes abran tus links. Podrás volver a publicarlo
-              cuando quieras desde Ajustes.
+              {t("status.dialogBody")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setUnpublishConfirmOpen(false)}>
-              Cancelar
+              {tCommon("cancel")}
             </Button>
             <Button
               type="button"
@@ -1326,7 +1392,7 @@ export function StoreSettingsForm({ store, role, trashData }: Props) {
               disabled={busy}
               onClick={() => void togglePublished()}
             >
-              Sí, despublicar
+              {t("status.confirm")}
             </Button>
           </DialogFooter>
         </DialogContent>

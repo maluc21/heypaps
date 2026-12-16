@@ -6,7 +6,10 @@ import { connection } from "next/server";
 import { headers } from "next/headers";
 import { preconnect } from "react-dom";
 import { userAgentFromString } from "next/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { AppLocale } from "@/i18n/config";
 import { Search, X } from "lucide-react";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 import { CatalogFilterSheet } from "@/components/public/catalog-filter-sheet";
 import { CatalogHeaderActions } from "@/components/public/catalog-header-actions";
 import { CatalogTracker } from "@/components/public/catalog-tracker";
@@ -34,7 +37,7 @@ function firstSearchParam(value?: string | string[]) {
 }
 
 /** Chips de filtros sin JS: el drawer es cliente y no se monta si no hay JS. */
-function NoScriptFilters({
+async function NoScriptFilters({
   storeSlug,
   categories,
   tags,
@@ -45,20 +48,24 @@ function NoScriptFilters({
   tags: PublicTag[];
   filters: { category: string | null; tag: string | null; query: string | null };
 }) {
+  const [tSearch, tFilters] = await Promise.all([
+    getTranslations("publicCatalog.search"),
+    getTranslations("publicCatalog.filters"),
+  ]);
   const showAll = !filters.category && !filters.tag;
   const base =
     "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium";
   const on = "bg-foreground text-background";
   const off = "bg-muted text-foreground";
   return (
-    <nav aria-label="Filtrar por categoría o etiqueta">
+    <nav aria-label={tSearch("filterByAria")}>
       <ul className="flex flex-wrap gap-2">
         <li>
           <Link
             href={catalogHref(storeSlug, { query: filters.query })}
             className={`${base} ${showAll ? on : off}`}
           >
-            Todo
+            {tFilters("all")}
           </Link>
         </li>
         {categories.map((option) => {
@@ -102,8 +109,12 @@ function NoScriptFilters({
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { store } = await params;
-  const data = await getCatalog(store, 1, 0, null);
-  if (!data?.store) return { title: "Catálogo no disponible" };
+  const [data, tMeta] = await Promise.all([
+    getCatalog(store, 1, 0, null),
+    getTranslations("publicCatalog.meta"),
+  ]);
+  if (!data?.store) return { title: tMeta("unavailable") };
+  const description = tMeta("catalogDescription", { store: data.store.name });
 
   // Canonical por subdominio: si la tienda se sirve desde {tienda}.dominio.com
   // esa es la URL canonica; si no, la ruta /cat/{slug} (plan §4.5).
@@ -116,7 +127,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return {
     title: data.store.name,
-    description: `Catálogo de ${data.store.name}`,
+    description,
     // La imagen OG es un archivo de Next (/cat/{tienda}/opengraph-image) y debe
     // resolverse contra el origen de la app, sin ruta: con la ruta de la pagina
     // en metadataBase Next la duplicaba, y con el subdominio de la tienda el
@@ -125,7 +136,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     alternates: { canonical },
     openGraph: {
       title: data.store.name,
-      description: `Catálogo de ${data.store.name}`,
+      description,
       type: "website",
       url: canonical,
     },
@@ -145,6 +156,13 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
   const rawCategory = firstSearchParam(search.c).trim();
   const rawTag = firstSearchParam(search.e).trim();
   const rawPage = Number.parseInt(firstSearchParam(search.pagina) || "1", 10) || 1;
+  const locale = (await getLocale()) as AppLocale;
+  const [t, tSearch, tFilters, tPrice] = await Promise.all([
+    getTranslations("publicCatalog"),
+    getTranslations("publicCatalog.search"),
+    getTranslations("publicCatalog.filters"),
+    getTranslations("publicCatalog.price"),
+  ]);
 
   const result = await getCatalogFeedPage({
     storeSlug,
@@ -152,6 +170,12 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
     rawCategory,
     rawTag,
     rawQuery: firstSearchParam(search.q),
+    locale,
+    priceCopy: {
+      from: tPrice("from"),
+      onRequest: tPrice("onRequest"),
+      ask: tPrice("ask"),
+    },
   });
   if (!result) notFound();
 
@@ -196,6 +220,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
           ) : null}
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{store.name}</h1>
           <div className="flex shrink-0 items-center gap-1">
+            <LocaleSwitcher variant="public" />
             {categories.length > 0 || tags.length > 0 ? (
               <CatalogFilterSheet
                 key={`${category ?? ""}|${tag ?? ""}|${query}`}
@@ -214,11 +239,11 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
         <form
           action={`/cat/${storeSlug}`}
           role="search"
-          aria-label="Buscar en el catálogo"
+          aria-label={tSearch("aria")}
           className="relative"
         >
           <label className="sr-only" htmlFor="catalog-search">
-            Buscar productos
+            {tSearch("label")}
           </label>
           {category ? <input type="hidden" name="c" value={category} /> : null}
           {tag ? <input type="hidden" name="e" value={tag} /> : null}
@@ -229,13 +254,13 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             name="q"
             defaultValue={query}
             maxLength={100}
-            placeholder="Buscar productos"
+            placeholder={tSearch("placeholder")}
             enterKeyHint="search"
             className="h-12 w-full rounded-full bg-muted pl-4 pr-14 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
           />
           <button
             type="submit"
-            aria-label="Buscar"
+            aria-label={tSearch("submit")}
             className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Search className="size-5" aria-hidden="true" />
@@ -248,13 +273,15 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
             aria-live="polite"
           >
             <p>
-              {pagination.total} {pagination.total === 1 ? "resultado" : "resultados"} para “{query}”
+              {pagination.total === 1
+                ? tSearch("resultsOne", { count: pagination.total, query })
+                : tSearch("resultsOther", { count: pagination.total, query })}
             </p>
             <Link
               href={catalogHref(storeSlug, { category, tag })}
               className="shrink-0 font-medium text-primary-700 underline-offset-4 hover:underline"
             >
-              Limpiar
+              {tSearch("clear")}
             </Link>
           </div>
         ) : null}
@@ -268,7 +295,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
               <Link
                 href={catalogHref(storeSlug, { tag, query: query || null })}
                 prefetch={false}
-                aria-label={`Quitar categoría ${activeCategory.name}`}
+                aria-label={tFilters("removeCategory", { name: activeCategory.name })}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3.5 font-medium"
               >
                 {activeCategory.name}
@@ -279,7 +306,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
               <Link
                 href={catalogHref(storeSlug, { category, query: query || null })}
                 prefetch={false}
-                aria-label={`Quitar etiqueta ${activeTag.name}`}
+                aria-label={tFilters("removeTag", { name: activeTag.name })}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3.5 font-medium"
               >
                 {activeTag.name}
@@ -291,7 +318,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
               prefetch={false}
               className="inline-flex min-h-11 items-center px-1 font-medium text-primary-700 underline-offset-4 hover:underline"
             >
-              Limpiar filtros
+              {tFilters("clear")}
             </Link>
           </div>
         ) : null}
@@ -310,16 +337,18 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
         {pins.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             {query
-              ? `No encontramos productos para “${query}”. Prueba con otro término.`
+              ? tSearch("noResults", { query })
               : hasFilters
-                ? `No hay productos disponibles${
-                    activeCategory ? ` en “${activeCategory.name}”` : ""
-                  }${activeTag ? ` con la etiqueta “${activeTag.name}”` : ""}.`
-                : "Este catálogo todavía no tiene productos publicados."}
+                ? tSearch("noFiltered", {
+                    filters: `${activeCategory ? tSearch("filterCategorySuffix", { name: activeCategory.name }) : ""}${
+                      activeTag ? tSearch("filterTagSuffix", { name: activeTag.name }) : ""
+                    }`,
+                  })
+                : tSearch("noProducts")}
           </p>
         ) : (
           <PinFeed
-            key={`${category ?? ""}|${tag ?? ""}|${query}|${page}`}
+            key={`${locale}|${category ?? ""}|${tag ?? ""}|${query}|${page}`}
             storeSlug={storeSlug}
             filters={{ category, tag, query: query || null }}
             initialPins={pins}
@@ -332,7 +361,7 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
 
       {store.plan_code !== "pro" ? (
         <footer className="pt-8 text-center text-xs text-muted-foreground">
-          Hecho con Catalogo
+          {t("footer.madeWith")}
         </footer>
       ) : null}
     </div>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   FolderOpen,
   LayoutDashboard,
@@ -11,19 +12,20 @@ import {
 } from "lucide-react";
 
 const navItems = [
-  { href: "/panel", label: "Panel", icon: LayoutDashboard },
-  { href: "/products", label: "Productos", icon: Package },
-  { href: "/categorias", label: "Categorías", icon: FolderOpen },
-  { href: "/etiquetas", label: "Etiquetas", icon: Tag },
-  { href: "/ajustes", label: "Ajustes", icon: Settings },
-];
+  { href: "/panel", key: "panel", icon: LayoutDashboard },
+  { href: "/products", key: "products", icon: Package },
+  { href: "/categorias", key: "categories", icon: FolderOpen },
+  { href: "/etiquetas", key: "tags", icon: Tag },
+  { href: "/ajustes", key: "settings", icon: Settings },
+] as const;
 
 export function BottomTabBar() {
+  const t = useTranslations("dashboard.nav");
   const pathname = usePathname();
 
   return (
     <nav
-      aria-label="Navegación móvil"
+      aria-label={t("mobileAria")}
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 px-1 pt-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <div className="mx-auto grid h-[4.25rem] max-w-xl grid-cols-5 gap-0.5">
@@ -55,7 +57,7 @@ export function BottomTabBar() {
                   isActive ? "font-semibold text-primary-700" : ""
                 }`}
               >
-                {item.label}
+                {t(item.key)}
               </span>
             </Link>
           );

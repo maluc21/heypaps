@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { updateProduct } from "@/lib/actions/product";
 import { saveVariant } from "@/lib/actions/variant";
@@ -89,23 +90,6 @@ type TagOption = {
   color: string | null;
 };
 
-const productStatusOptionContent = (
-  option: (typeof PRODUCT_STATUS_OPTIONS)[number],
-) => (
-  <span className="inline-flex items-center gap-2">
-    <span
-      aria-hidden="true"
-      className={`size-2 shrink-0 rounded-full ${option.dotClassName}`}
-    />
-    {option.label}
-  </span>
-);
-
-const PRODUCT_STATUS_ITEMS = PRODUCT_STATUS_OPTIONS.map((option) => ({
-  value: option.value,
-  label: productStatusOptionContent(option),
-}));
-
 const NO_TAG_VALUE = "__none__";
 
 const tagOptionContent = (name: string, color: string | null) => (
@@ -139,13 +123,28 @@ export function ProductEditorForm({
   pricingMode = "SHOW_ALL",
 }: ProductEditorFormProps) {
   const router = useRouter();
+  const t = useTranslations("products.editor");
+  const tStatus = useTranslations("products.status");
+  const statusOptionContent = (option: (typeof PRODUCT_STATUS_OPTIONS)[number]) => (
+    <span className="inline-flex items-center gap-2">
+      <span
+        aria-hidden="true"
+        className={`size-2 shrink-0 rounded-full ${option.dotClassName}`}
+      />
+      {tStatus(option.labelKey)}
+    </span>
+  );
+  const statusItems = PRODUCT_STATUS_OPTIONS.map((option) => ({
+    value: option.value,
+    label: statusOptionContent(option),
+  }));
   const mode = toProductMode(product.mode);
   const isSimple = mode === "SIMPLE";
   // Copia sin revisar: el flag vive en el servidor y update_product lo apaga, así
   // que el aviso sobrevive a recargas y desaparece solo al guardar.
   const isPendingCopy = product.review_pending === true;
   const tagItems = [
-    { value: NO_TAG_VALUE, label: tagOptionContent("Sin etiqueta", null) },
+    { value: NO_TAG_VALUE, label: tagOptionContent(t("noTag"), null) },
     ...tags.map((t) => ({ value: t.id, label: tagOptionContent(t.name, t.color) })),
   ];
   const {
@@ -239,7 +238,7 @@ export function ProductEditorForm({
       showPrice: !isSimple && pricingMode === "CUSTOM" ? showPrice : undefined,
     });
     if (res.error === "CONFLICT") {
-      toast.error("El producto cambió en otra pestaña. Recarga.");
+      toast.error(t("conflict"));
       setSaving(false);
       return;
     }
@@ -278,16 +277,14 @@ export function ProductEditorForm({
       });
       if (vr.error) {
         toast.error(
-          vr.error === "CONFLICT"
-            ? "El producto cambió en otra pestaña. Recarga."
-            : vr.error,
+          vr.error === "CONFLICT" ? t("conflict") : vr.error,
         );
         setSaving(false);
         return;
       }
     }
 
-    toast.success("Producto guardado.");
+    toast.success(t("saved"));
     setSavedSnapshot(formSnapshot);
     setSaving(false);
     router.refresh();
@@ -302,7 +299,7 @@ export function ProductEditorForm({
       return;
     }
     setCategoryId(nextId);
-    toast.success("Categoría actualizada.");
+    toast.success(t("categoryUpdated"));
     router.refresh();
   };
 
@@ -313,7 +310,7 @@ export function ProductEditorForm({
       return;
     }
     setTagId(nextId);
-    toast.success("Etiqueta actualizada.");
+    toast.success(t("tagUpdated"));
     router.refresh();
   };
 
@@ -323,12 +320,8 @@ export function ProductEditorForm({
         <Alert variant="warning" className="mb-4">
           <Copy aria-hidden="true" />
           <div className="min-w-0 space-y-0.5">
-            <AlertTitle>Esto es una copia de otro producto</AlertTitle>
-            <AlertDescription>
-              Revisa el nombre, el precio, la descripción, las variantes y las
-              imágenes antes de usarla.{" "}
-              Está oculta del catálogo hasta que cambies su estado.
-            </AlertDescription>
+            <AlertTitle>{t("copyTitle")}</AlertTitle>
+            <AlertDescription>{t("copyDescription")}</AlertDescription>
           </div>
         </Alert>
       ) : null}
@@ -339,10 +332,10 @@ export function ProductEditorForm({
             className="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-xs text-foreground hover:underline"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Regresar
+            {t("back")}
           </Link>
           <h2 className="ml-auto min-w-0 text-base font-semibold leading-tight lg:ml-0">
-            Editar producto
+            {t("title")}
           </h2>
           <div className="hidden shrink-0 items-center gap-2 lg:ml-auto lg:flex">
             <Button
@@ -350,7 +343,7 @@ export function ProductEditorForm({
               disabled={saving}
               className="hidden w-auto lg:inline-flex"
             >
-              {saving ? "Guardando…" : "Guardar"}
+              {saving ? t("saving") : t("save")}
             </Button>
             {storeSlug ? (
               <Button
@@ -363,11 +356,11 @@ export function ProductEditorForm({
                 }
                 variant="outline"
                 className="hidden gap-2 bg-white px-3 lg:inline-flex"
-                aria-label={`Abrir ${product.name} en el catálogo público`}
-                title="Abrir producto público en una pestaña nueva"
+                aria-label={t("openPublicAria", { name: product.name })}
+                title={t("openPublicTitle")}
               >
                 <ExternalLink className="size-4" aria-hidden="true" />
-                <span>Ver en catálogo</span>
+                <span>{t("viewInCatalog")}</span>
               </Button>
             ) : null}
           </div>
@@ -383,11 +376,11 @@ export function ProductEditorForm({
                 {(
                 <div className="min-w-0 sm:w-44 sm:max-w-full">
                   <Label htmlFor="product-status-desktop" className="sr-only">
-                    Estado del producto
+                    {t("statusLabel")}
                   </Label>
                   <div>
                     <Select
-                      items={PRODUCT_STATUS_ITEMS}
+                      items={statusItems}
                       value={productStatus}
                       onValueChange={(value) => {
                         if (value) setProductStatus(value as ProductStatus);
@@ -395,7 +388,7 @@ export function ProductEditorForm({
                     >
                       <SelectTrigger
                         id="product-status-desktop"
-                        aria-label="Estado del producto"
+                        aria-label={t("statusLabel")}
                         className="w-full max-w-full text-sm data-[size=default]:sm:h-10 data-[size=default]:lg:h-10"
                       >
                         <SelectValue />
@@ -403,7 +396,7 @@ export function ProductEditorForm({
                       <SelectContent>
                         {PRODUCT_STATUS_OPTIONS.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
-                            {productStatusOptionContent(option)}
+                            {statusOptionContent(option)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -422,28 +415,28 @@ export function ProductEditorForm({
                     }
                     variant="outline"
                     className="h-11 w-full min-w-0 gap-2 bg-white px-3 text-sm sm:h-10 sm:w-44 lg:hidden"
-                    aria-label={`Abrir ${product.name} en el catálogo público`}
-                    title="Abrir producto público en una pestaña nueva"
+                    aria-label={t("openPublicAria", { name: product.name })}
+                    title={t("openPublicTitle")}
                   >
                     <ExternalLink className="size-4" aria-hidden="true" />
-                    <span>Ver en catálogo</span>
+                    <span>{t("viewInCatalog")}</span>
                   </Button>
                 ) : null}
               </CardAction>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Nombre</Label>
+                <Label htmlFor="name">{t("name")}</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="description">Descripción</Label>
+                <Label htmlFor="description">{t("description")}</Label>
                 <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
               </div>
               {isSimple ? null : pricingMode === "CUSTOM" ? (
                 <div
                   role="radiogroup"
-                  aria-label="Visibilidad del precio"
+                  aria-label={t("priceVisibility")}
                   className="grid grid-cols-1 gap-2 sm:grid-cols-2"
                 >
                   <label className="min-w-0 cursor-pointer">
@@ -461,7 +454,7 @@ export function ProductEditorForm({
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block whitespace-nowrap text-sm font-semibold leading-tight">
-                          Mostrar Precio
+                          {t("showPrice")}
                         </span>
                       </span>
                       <span
@@ -495,7 +488,7 @@ export function ProductEditorForm({
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block whitespace-nowrap text-sm font-semibold leading-tight">
-                          Sin Precio
+                          {t("hidePrice")}
                         </span>
                       </span>
                       <span
@@ -517,15 +510,15 @@ export function ProductEditorForm({
                 </div>
               ) : pricingMode === "SHOW_ALL" ? (
                 <p className="text-xs text-muted-foreground">
-                  Precio visible en todos los productos (configuración global).
+                  {t("globalShowAll")}
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground">
-                  Precio a solicitud en todos los productos (configuración global).
+                  {t("globalRequestAll")}
                 </p>
               )}
               <div className="space-y-2">
-                <Label htmlFor="base-price">Precio ({currency})</Label>
+                <Label htmlFor="base-price">{t("price", { currency })}</Label>
                 <Input
                   id="base-price"
                   type="number"
@@ -541,18 +534,18 @@ export function ProductEditorForm({
                   }
                 />
                 {pricingMode === "REQUEST_ALL" ? (
-                  <p className="text-xs text-muted-foreground">Precio bloqueado por la configuración global de la tienda.</p>
+                  <p className="text-xs text-muted-foreground">{t("priceLocked")}</p>
                 ) : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="category">Categoría</Label>
+                <Label htmlFor="category">{t("category")}</Label>
                 <select
                   id="category"
                   value={categoryId}
                   onChange={(e) => void changeCategory(e.target.value)}
                   className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
                 >
-                  <option value="">Sin categoría</option>
+                  <option value="">{t("noCategory")}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -562,7 +555,7 @@ export function ProductEditorForm({
               </div>
               {isSimple ? null : (
               <div className="space-y-2">
-                <Label htmlFor="tag">Etiqueta</Label>
+                <Label htmlFor="tag">{t("tag")}</Label>
                 <Select
                   items={tagItems}
                   value={tagId || NO_TAG_VALUE}
@@ -593,13 +586,13 @@ export function ProductEditorForm({
                   onChange={setInventoryMode}
                   variantDescription={
                     hasVariants
-                      ? "Asigna stock a las variantes existentes."
-                      : "Agrega variantes para asignar stock a cada una."
+                      ? t("stockExistingVariants")
+                      : t("stockAddVariants")
                   }
                 >
                   {inventoryMode === "global" ? (
                     <div className="space-y-2">
-                      <Label htmlFor="stock-quantity">Cantidad disponible</Label>
+                      <Label htmlFor="stock-quantity">{t("stockQuantity")}</Label>
                       <Input
                         id="stock-quantity"
                         type="number"
@@ -614,7 +607,7 @@ export function ProductEditorForm({
                       href="#variant-manager"
                       className="inline-flex min-h-9 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline"
                     >
-                      Ir a Variantes
+                      {t("goToVariants")}
                     </a>
                   ) : null}
                 </InventoryModeOptions>
@@ -622,9 +615,9 @@ export function ProductEditorForm({
               {!isSimple && hasVariantInventory && (
                 <div className="space-y-2">
                   <div className="rounded-xl border border-border bg-muted/40 p-3">
-                    <p className="text-sm font-semibold">Inventario por variantes</p>
+                    <p className="text-sm font-semibold">{t("variantInventoryTitle")}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Configura la cantidad disponible en cada variante.
+                      {t("variantInventoryHelp")}
                     </p>
                   </div>
                 </div>
@@ -669,7 +662,7 @@ export function ProductEditorForm({
         >
           <Card>
             <CardHeader>
-              <CardTitle>Imágenes</CardTitle>
+              <CardTitle>{t("images")}</CardTitle>
               <CardAction>
                 <Badge variant="outline">
                   {images.length}/{maxImages}
@@ -690,7 +683,7 @@ export function ProductEditorForm({
           </Card>
         </div>
         <Button onClick={save} disabled={saving} className={`sticky bottom-[calc(env(safe-area-inset-bottom)+0.25rem)] z-30 w-full shadow-lg lg:hidden ${isSimple ? "max-lg:order-3" : ""}`}>
-          {saving ? "Guardando…" : "Guardar"}
+          {saving ? t("saving") : t("save")}
         </Button>
       </div>
     </div>

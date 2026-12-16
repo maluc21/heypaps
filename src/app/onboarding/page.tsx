@@ -2,6 +2,10 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import type { AppLocale } from "@/i18n/config";
+import { intlLocale } from "@/i18n/format";
 import { createStore, createFirstProduct, publishStore } from "@/lib/actions/store";
 import { normalizeSlug, RESERVED_SLUGS, formatMoney } from "@/lib/utils";
 import { parseAmountToCents } from "@/lib/money";
@@ -21,42 +25,46 @@ type Step = "tienda" | "modo" | "producto" | "listo";
 // solo si el Select recibe la lista de items. Sin esto el trigger muestra el
 // valor crudo ("+504") en vez de la etiqueta ("Honduras (+504)").
 const WHATSAPP_CODES = [
-  { value: "+504", label: "Honduras (+504)" },
-  { value: "+1", label: "Estados Unidos / Canadá (+1)" },
-  { value: "+52", label: "México (+52)" },
-  { value: "+54", label: "Argentina (+54)" },
-  { value: "+56", label: "Chile (+56)" },
-  { value: "+57", label: "Colombia (+57)" },
-  { value: "+58", label: "Venezuela (+58)" },
-  { value: "+55", label: "Brasil (+55)" },
-  { value: "+51", label: "Perú (+51)" },
-  { value: "+501", label: "Belice (+501)" },
-  { value: "+502", label: "Guatemala (+502)" },
-  { value: "+503", label: "El Salvador (+503)" },
-  { value: "+505", label: "Nicaragua (+505)" },
-  { value: "+506", label: "Costa Rica (+506)" },
-  { value: "+507", label: "Panamá (+507)" },
-  { value: "+509", label: "Haití (+509)" },
-  { value: "+31", label: "Países Bajos (+31)" },
-  { value: "+32", label: "Bélgica (+32)" },
-  { value: "+33", label: "Francia (+33)" },
-  { value: "+34", label: "España (+34)" },
-  { value: "+39", label: "Italia (+39)" },
-  { value: "+41", label: "Suiza (+41)" },
-  { value: "+44", label: "Reino Unido (+44)" },
-  { value: "+49", label: "Alemania (+49)" },
-  { value: "+53", label: "Cuba (+53)" },
-  { value: "+61", label: "Australia (+61)" },
-  { value: "+81", label: "Japón (+81)" },
-  { value: "+86", label: "China (+86)" },
-  { value: "+91", label: "India (+91)" },
-  { value: "+971", label: "Emiratos Árabes (+971)" },
-];
+  { value: "+504", region: "HN" },
+  { value: "+1", region: "US" },
+  { value: "+52", region: "MX" },
+  { value: "+54", region: "AR" },
+  { value: "+56", region: "CL" },
+  { value: "+57", region: "CO" },
+  { value: "+58", region: "VE" },
+  { value: "+55", region: "BR" },
+  { value: "+51", region: "PE" },
+  { value: "+501", region: "BZ" },
+  { value: "+502", region: "GT" },
+  { value: "+503", region: "SV" },
+  { value: "+505", region: "NI" },
+  { value: "+506", region: "CR" },
+  { value: "+507", region: "PA" },
+  { value: "+509", region: "HT" },
+  { value: "+31", region: "NL" },
+  { value: "+32", region: "BE" },
+  { value: "+33", region: "FR" },
+  { value: "+34", region: "ES" },
+  { value: "+39", region: "IT" },
+  { value: "+41", region: "CH" },
+  { value: "+44", region: "GB" },
+  { value: "+49", region: "DE" },
+  { value: "+53", region: "CU" },
+  { value: "+61", region: "AU" },
+  { value: "+81", region: "JP" },
+  { value: "+86", region: "CN" },
+  { value: "+91", region: "IN" },
+  { value: "+971", region: "AE" },
+] as const;
 
-const CURRENCIES = [
-  { value: "HNL", label: "Lempiras (HNL)" },
-  { value: "USD", label: "Dólares (USD)" },
-];
+function codeLabel(code: (typeof WHATSAPP_CODES)[number], locale: AppLocale, combined: string) {
+  const name =
+    code.region === "US"
+      ? combined
+      : (new Intl.DisplayNames([intlLocale(locale)], { type: "region" }).of(code.region) ??
+        code.value);
+  return `${name} (${code.value})`;
+}
 
 /** El origin no cambia durante la vida de la página: sin suscripciones. */
 function subscribeToNothing(): () => void {
@@ -65,6 +73,20 @@ function subscribeToNothing(): () => void {
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const locale = useLocale() as AppLocale;
+  const t = useTranslations("auth.onboarding");
+  const whatsappCodes = WHATSAPP_CODES.map((code) => ({
+    value: code.value,
+    label: codeLabel(
+      code,
+      locale,
+      locale === "en" ? "United States / Canada" : "Estados Unidos / Canadá",
+    ),
+  }));
+  const currencies = [
+    { value: "HNL", label: t("currencyHnl") },
+    { value: "USD", label: t("currencyUsd") },
+  ];
   const [step, setStep] = useState<Step>("tienda");
   const [storeId, setStoreId] = useState("");
   const [storeSlug, setStoreSlug] = useState("");
@@ -102,7 +124,7 @@ export default function OnboardingPage() {
   const handleStoreDetails = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (whatsappTotalDigits < WHATSAPP_MIN_DIGITS || whatsappTotalDigits > WHATSAPP_MAX_DIGITS) {
-      toast.error(`El número de WhatsApp, con el código de país, debe tener entre ${WHATSAPP_MIN_DIGITS} y ${WHATSAPP_MAX_DIGITS} dígitos.`);
+      toast.error(t("whatsappError", { min: WHATSAPP_MIN_DIGITS, max: WHATSAPP_MAX_DIGITS }));
       return;
     }
     setStep("modo");
@@ -111,7 +133,7 @@ export default function OnboardingPage() {
   // Paso 2: con el modo elegido se crea la tienda.
   const handleCreateStore = async () => {
     if (!productMode) {
-      toast.error("Elige cómo quieres crear tus productos.");
+      toast.error(t("chooseMode"));
       return;
     }
     const formData = new FormData();
@@ -145,7 +167,7 @@ export default function OnboardingPage() {
       return;
     }
     setPublished(true);
-    toast.success("¡Catálogo publicado!");
+    toast.success(t("publishedToast"));
   };
 
   const catalogUrl = origin ? `${origin}/cat/${storeSlug}` : `/cat/${storeSlug}`;
@@ -153,9 +175,9 @@ export default function OnboardingPage() {
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(catalogUrl);
-      toast.success("Link copiado");
+      toast.success(t("linkCopied"));
     } catch {
-      toast.error("No se pudo copiar el link");
+      toast.error(t("copyError"));
     }
   };
 
@@ -173,55 +195,59 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="flex min-h-dvh w-full items-center justify-center bg-muted px-3 py-4 sm:px-4">
+    <div className="relative flex min-h-dvh w-full items-center justify-center bg-muted px-3 py-4 sm:px-4">
+      <div className="absolute right-4 top-4 z-10">
+        <LocaleSwitcher variant="auth" />
+      </div>
       <Card className={`w-full space-y-4 ${step === "modo" ? "max-w-lg" : "max-w-md"}`}>
         <CardHeader className="text-center">
-          <CardTitle>Crea tu Catálogo</CardTitle>
+          <CardTitle>{t("title")}</CardTitle>
           <CardDescription>
             {step === "tienda"
-              ? "Completa los datos para comenzar."
+              ? t("subtitleStart")
               : step === "modo"
-                ? "Elige cómo quieres crear tus productos."
+                ? t("chooseModeDesc")
                 : step === "producto"
-                  ? "Añade tu primer producto."
-                  : "Tu tienda está lista."}
+                  ? t("addFirstProduct")
+                  : t("storeReady")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {step === "tienda" && (
             <form onSubmit={handleStoreDetails} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Nombre</Label>
+                <Label htmlFor="name">{t("nameLabel")}</Label>
                 <Input
                   id="name"
                   name="name"
                   value={name}
+                  placeholder={t("namePlaceholder")}
                   onChange={(e) => setName(e.target.value)}
                   required
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="slug">Enlace personalizado</Label>
+                <Label htmlFor="slug">{t("slugLabel")}</Label>
                 <Input
                   id="slug"
                   name="slug"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
-                  placeholder={slugFromName() || "mi-tienda"}
+                  placeholder={slugFromName() || t("slugPlaceholder")}
                   required
                 />
                 <p className="text-xs font-bold text-muted-foreground mt-1">
                   {slug ? `${origin ? origin.replace(/^https?:\/\//, "") : "heypaps.com"}/cat/${slug}` : ""}
                 </p>
                 {RESERVED_SLUGS.has(slug) && (
-                  <p className="text-xs text-destructive">Este enlace está reservado.</p>
+                  <p className="text-xs text-destructive">{t("linkReserved")}</p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="whatsapp">Número de WhatsApp</Label>
+                <Label htmlFor="whatsapp">{t("whatsappLabel")}</Label>
                 <div className="grid grid-cols-2 gap-2">
                   <Select
-                    items={WHATSAPP_CODES}
+                    items={whatsappCodes}
                     value={whatsappCode}
                     onValueChange={(value) => setWhatsappCode(value ?? "+504")}
                   >
@@ -229,7 +255,7 @@ export default function OnboardingPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {WHATSAPP_CODES.map((code) => (
+                      {whatsappCodes.map((code) => (
                         <SelectItem key={code.value} value={code.value}>
                           {code.label}
                         </SelectItem>
@@ -247,12 +273,14 @@ export default function OnboardingPage() {
                     className="pl-3"
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">Sin guiones ni espacios. Solo números. Con el código de país, de {WHATSAPP_MIN_DIGITS} a {WHATSAPP_MAX_DIGITS} dígitos en total.</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("whatsappHelp", { min: WHATSAPP_MIN_DIGITS, max: WHATSAPP_MAX_DIGITS })}
+                </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="currency">Moneda</Label>
+                <Label htmlFor="currency">{t("currencyLabel")}</Label>
                 <Select
-                  items={CURRENCIES}
+                  items={currencies}
                   value={currency}
                   onValueChange={(value) => setCurrency(value ?? "HNL")}
                 >
@@ -260,7 +288,7 @@ export default function OnboardingPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CURRENCIES.map((item) => (
+                    {currencies.map((item) => (
                       <SelectItem key={item.value} value={item.value}>
                         {item.label}
                       </SelectItem>
@@ -269,7 +297,7 @@ export default function OnboardingPage() {
                 </Select>
               </div>
               <input type="hidden" name="currency" value={currency} />
-              <Button type="submit" className="w-full">Continuar</Button>
+              <Button type="submit" className="w-full">{t("continue")}</Button>
             </form>
           )}
           {step === "modo" && (
@@ -281,8 +309,7 @@ export default function OnboardingPage() {
               />
               <ProductModeComparison />
               <p className="text-xs text-muted-foreground">
-                Puedes mezclar productos sencillos y completos en el mismo catálogo. Esta
-                opción solo define con cuál empiezas y puedes cambiarla después en Ajustes.
+                {t("modeHelp")}
               </p>
               <Button
                 type="button"
@@ -290,7 +317,7 @@ export default function OnboardingPage() {
                 disabled={!productMode || creatingStore}
                 className="w-full"
               >
-                {creatingStore ? "Creando…" : "Continuar"}
+                {creatingStore ? t("creatingStore") : t("continue")}
               </Button>
               <Button
                 type="button"
@@ -299,18 +326,18 @@ export default function OnboardingPage() {
                 disabled={creatingStore}
                 className="w-full"
               >
-                Volver
+                {t("back")}
               </Button>
             </div>
           )}
           {step === "producto" && (
             <form onSubmit={handleCreateProduct} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="productName">Nombre del producto</Label>
+                <Label htmlFor="productName">{t("productNameLabel")}</Label>
                 <Input id="productName" name="name" autoComplete="off" value={productName} onChange={(e) => setProductName(e.target.value)} required />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="price">Precio ({currency === "HNL" ? "L" : "USD"})</Label>
+                <Label htmlFor="price">{t("priceLabel")} ({currency})</Label>
                 <Input
                   id="price"
                   name="price"
@@ -324,15 +351,15 @@ export default function OnboardingPage() {
                   required
                 />
                 {priceCents !== null && (
-                  <p className="text-xs text-muted-foreground">{formatMoney(priceCents, currency)}</p>
+                  <p className="text-xs text-muted-foreground">{formatMoney(priceCents, currency, locale)}</p>
                 )}
                 {price !== "" && priceCents === null && (
-                  <p className="text-xs text-destructive">Usa solo números con punto decimal, ej. 450 o 450.50.</p>
+                  <p className="text-xs text-destructive">{t("priceInvalid")}</p>
                 )}
               </div>
-              <Button type="submit" className="w-full">Crear producto y finalizar</Button>
+              <Button type="submit" className="w-full">{t("createFinish")}</Button>
               <Button type="button" variant="outline" onClick={() => setStep("tienda")} className="w-full">
-                Volver
+                {t("back")}
               </Button>
             </form>
           )}
@@ -342,7 +369,7 @@ export default function OnboardingPage() {
             {published ? (
               <>
                 <p className="text-center text-sm text-muted-foreground">
-                  Tu catálogo está publicado. Este es tu link:
+                  {t("publishedTitle")}
                 </p>
                 <p className="break-all rounded-lg border border-border bg-muted px-3 py-2 text-center text-xs">
                   {catalogUrl}
@@ -354,14 +381,14 @@ export default function OnboardingPage() {
                     onClick={handleCopyLink}
                     className="w-full"
                   >
-                    Copiar link
+                    {t("copyLink")}
                   </Button>
                   <Button
                     type="button"
                     onClick={() => router.push(`/cat/${storeSlug}`)}
                     className="w-full"
                   >
-                    Ver mi catálogo
+                    {t("viewCatalog")}
                   </Button>
                   <Button
                     type="button"
@@ -369,7 +396,7 @@ export default function OnboardingPage() {
                     onClick={() => router.replace("/panel")}
                     className="w-full"
                   >
-                    Ir al panel
+                    {t("goPanel")}
                   </Button>
                 </div>
               </>
@@ -380,7 +407,7 @@ export default function OnboardingPage() {
                   disabled={publishing}
                   className="w-full"
                 >
-                  {publishing ? "Publicando…" : "Publicar y ver mi catálogo"}
+                  {publishing ? t("publishing") : t("publish")}
                 </Button>
                 <Button
                   type="button"
@@ -388,7 +415,7 @@ export default function OnboardingPage() {
                   onClick={handleCopyLink}
                   className="w-full"
                 >
-                  Copiar link
+                  {t("copyLink")}
                 </Button>
                 <Button
                   type="button"
@@ -396,10 +423,10 @@ export default function OnboardingPage() {
                   onClick={() => router.replace("/panel")}
                   className="w-full"
                 >
-                  Ir al panel
+                  {t("goPanel")}
                 </Button>
                 <p className="pt-2 text-center text-xs text-muted-foreground">
-                  Tu catálogo sigue oculto hasta que lo publiques.
+                  {t("hiddenNotice")}
                 </p>
               </div>
             )}

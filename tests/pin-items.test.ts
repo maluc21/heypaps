@@ -40,7 +40,7 @@ describe("toPinItems", () => {
     const pin = convert({ price_is_range: true });
     expect(pin.price).toEqual({
       kind: "amount",
-      text: `desde ${formatMoney(10000, "HNL")}`,
+      text: `Desde ${formatMoney(10000, "HNL")}`,
     });
   });
 

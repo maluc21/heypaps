@@ -1,11 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
+  SPANISH_WHATSAPP_CATALOG_COPY,
+  SPANISH_WHATSAPP_PRODUCT_COPY,
   buildCatalogMessage,
   buildProductMessage,
   buildWhatsAppUrl,
-  formatVariantAttributes,
+  formatVariantOptions,
   normalizeWhatsAppPhone,
+  type WhatsAppProductCopy,
 } from "@/lib/whatsapp";
+
+const ENGLISH_COPY: WhatsAppProductCopy = {
+  intro: "Hi! I'd like to order:",
+  item: ({ product }) => product,
+  itemWithOptions: ({ product, options }) => `${product} (${options})`,
+  itemWithPrice: ({ item, price }) => `${item} — ${price}`,
+  option: ({ name, value }) => `${name}: ${value}`,
+};
 
 describe("normalizeWhatsAppPhone", () => {
   it("deja solo dígitos", () => {
@@ -17,62 +28,103 @@ describe("normalizeWhatsAppPhone", () => {
   });
 });
 
-describe("formatVariantAttributes", () => {
-  // Se muestra nombre + valor de cada atributo ("Talle M / Color Negro"): el
-  // plan escribe "Talle M / Negro" como abreviatura, pero repetir el nombre
-  // evita que el comprador confunda dos atributos con valores parecidos.
+describe("formatVariantOptions", () => {
   it("une los atributos con nombre y valor", () => {
-    expect(formatVariantAttributes({ Talle: "M", Color: "Negro" })).toBe("Talle M / Color Negro");
+    expect(
+      formatVariantOptions({ Talla: "M", Color: "Negro" }, SPANISH_WHATSAPP_PRODUCT_COPY),
+    ).toBe("Talla: M, Color: Negro");
+  });
+
+  it("traduce nombres del sistema en inglés sin tocar valores", () => {
+    expect(
+      formatVariantOptions(
+        { Talla: "M", Color: "Light Red" },
+        ENGLISH_COPY,
+        (name) => (name === "Talla" ? "Size" : name),
+      ),
+    ).toBe("Size: M, Color: Light Red");
   });
 
   it("devuelve vacío sin atributos", () => {
-    expect(formatVariantAttributes({})).toBe("");
-    expect(formatVariantAttributes(null)).toBe("");
+    expect(formatVariantOptions({}, SPANISH_WHATSAPP_PRODUCT_COPY)).toBe("");
+    expect(formatVariantOptions(null, SPANISH_WHATSAPP_PRODUCT_COPY)).toBe("");
   });
 
   it("omite atributos vacíos", () => {
-    expect(formatVariantAttributes({ Talle: "M", Color: "" })).toBe("Talle M");
+    expect(
+      formatVariantOptions({ Talla: "M", Color: "" }, SPANISH_WHATSAPP_PRODUCT_COPY),
+    ).toBe("Talla: M");
   });
 });
 
 describe("buildProductMessage", () => {
-  it("arma el mensaje pre-armado con tienda, producto, precio y link", () => {
+  it("arma el mensaje en español con opciones, precio y link", () => {
     const message = buildProductMessage({
-      storeName: "Tienda A",
       productName: "Camisa",
-      variantAttributes: { Talle: "M" },
+      variantAttributes: { Talla: "M" },
       price: "L 450.00",
       productUrl: "https://catalogo.com/cat/tienda-a/camisa",
+      copy: SPANISH_WHATSAPP_PRODUCT_COPY,
     });
 
-    expect(message).toContain("Hola Tienda A");
-    expect(message).toContain("Me interesa *Camisa*");
-    expect(message).toContain("Variante: Talle M");
-    expect(message).toContain("Precio: L 450.00");
-    expect(message).toContain("https://catalogo.com/cat/tienda-a/camisa");
+    expect(message).toBe(
+      [
+        "¡Hola! Quiero pedir:",
+        "Camisa (Talla: M) — L 450.00",
+        "https://catalogo.com/cat/tienda-a/camisa",
+      ].join("\n"),
+    );
   });
 
-  it("omite la línea de variante si el producto no tiene", () => {
+  it("arma el mensaje en inglés con atributo traducido", () => {
     const message = buildProductMessage({
-      storeName: "Tienda A",
-      productName: "Camisa",
-      price: "L 450.00",
+      productName: "Casio Calculator",
+      variantAttributes: { Color: "Light Red" },
+      price: "HNL 1,250.50",
+      productUrl: "https://heypaps.com/cat/kilo-shop/casio-calculator",
+      copy: ENGLISH_COPY,
     });
 
-    expect(message).not.toContain("Variante:");
-    expect(message).toContain("Precio: L 450.00");
+    expect(message).toBe(
+      [
+        "Hi! I'd like to order:",
+        "Casio Calculator (Color: Light Red) — HNL 1,250.50",
+        "https://heypaps.com/cat/kilo-shop/casio-calculator",
+      ].join("\n"),
+    );
+  });
+
+  it("omite el precio cuando no es visible (REQUEST_ALL / show_price oculto)", () => {
+    const message = buildProductMessage({
+      productName: "Camisa",
+      price: null,
+      copy: ENGLISH_COPY,
+    });
+
+    expect(message).toBe("Hi! I'd like to order:\nCamisa");
+    expect(message).not.toContain("—");
   });
 });
 
 describe("buildCatalogMessage", () => {
-  it("arma el mensaje del botón de catálogo", () => {
+  it("arma el mensaje del botón de catálogo en español", () => {
     const message = buildCatalogMessage({
-      storeName: "Tienda A",
       catalogUrl: "https://catalogo.com/cat/tienda-a",
+      copy: SPANISH_WHATSAPP_CATALOG_COPY,
     });
-    expect(message).toContain("Hola Tienda A");
-    expect(message).toContain("Vi su catálogo y quiero información.");
-    expect(message).toContain("https://catalogo.com/cat/tienda-a");
+    expect(message).toBe(
+      "¡Hola! Vi su catálogo y quiero información.\nhttps://catalogo.com/cat/tienda-a",
+    );
+  });
+
+  it("arma el mensaje del botón de catálogo en inglés", () => {
+    const message = buildCatalogMessage({
+      catalogUrl: "https://heypaps.com/cat/kilo-shop",
+      copy: { intro: "Hi! I saw your catalog and I'd like more information." },
+    });
+    expect(message).toBe(
+      "Hi! I saw your catalog and I'd like more information.\nhttps://heypaps.com/cat/kilo-shop",
+    );
   });
 });
 

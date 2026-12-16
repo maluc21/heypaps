@@ -29,6 +29,7 @@ import {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,6 +51,7 @@ const UnsavedChangesContext = createContext<GuardContext | null>(null);
 type Pending = { kind: "href"; href: string } | { kind: "back" };
 
 export function UnsavedChangesProvider({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("common.unsaved");
   const router = useRouter();
   const pathname = usePathname();
   const [pending, setPending] = useState<Pending | null>(null);
@@ -168,18 +170,18 @@ export function UnsavedChangesProvider({ children }: { children: React.ReactNode
           <div className="space-y-1">
             <DialogTitle className="flex items-center gap-2">
               <TriangleAlert className="size-5 shrink-0 text-amber-600" aria-hidden="true" />
-              Tienes cambios sin guardar
+              {t("title")}
             </DialogTitle>
             <DialogDescription>
-              Si sales de esta pantalla ahora, los cambios que hiciste se perderán.
+              {t("description")}
             </DialogDescription>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={keepEditing}>
-              Seguir editando
+              {t("keepEditing")}
             </Button>
             <Button type="button" variant="destructive" onClick={leave}>
-              Salir sin guardar
+              {t("leave")}
             </Button>
           </DialogFooter>
         </DialogContent>

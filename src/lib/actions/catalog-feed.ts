@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { AppLocale } from "@/i18n/config";
 import { getCatalogFeedPage, MAX_PAGE } from "@/lib/catalog-feed";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import type { PinItem } from "@/lib/pin-layout";
@@ -38,12 +40,22 @@ export async function loadMorePins(raw: unknown): Promise<LoadMoreResult> {
     if (!limit.ok) return { ok: false, reason: "rate" };
   }
 
+  const [locale, tPrice] = await Promise.all([
+    getLocale(),
+    getTranslations("publicCatalog.price"),
+  ]);
   const result = await getCatalogFeedPage({
     storeSlug: store,
     page,
     rawCategory: c ?? "",
     rawTag: e ?? "",
     rawQuery: search,
+    locale: locale as AppLocale,
+    priceCopy: {
+      from: tPrice("from"),
+      onRequest: tPrice("onRequest"),
+      ask: tPrice("ask"),
+    },
   });
   if (!result) return { ok: false, reason: "error" };
   return { ok: true, pins: result.pins, page: result.page, hasMore: result.hasMore };

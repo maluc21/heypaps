@@ -9,6 +9,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +37,7 @@ export function ProductImageManager({
   onChange,
   onCaptionsChange,
 }: Props) {
+  const t = useTranslations("products.images");
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export function ProductImageManager({
     const list = Array.from(files);
 
     if (list.length > slotsLeft) {
-      toast.error(`El máximo permitido es ${maxImages} imágenes por producto.`);
+      toast.error(t("maxAllowed", { max: maxImages }));
       return;
     }
 
@@ -56,17 +58,17 @@ export function ProductImageManager({
 
     try {
       for (const file of list) {
-        setProgress(`Subiendo ${file.name}…`);
+        setProgress(t("uploadingFile", { name: file.name }));
         const result = await uploadImage(file, storeId);
         uploaded.push(result.filePath);
       }
 
       if (uploaded.length > 0) {
         onChange([...images, ...uploaded]);
-        toast.success(`${uploaded.length} imagen(es) subida(s).`);
+        toast.success(t("uploaded", { count: uploaded.length }));
       }
     } catch (err) {
-      toast.error(String((err as Error)?.message ?? "Falló la subida."));
+      toast.error(String((err as Error)?.message ?? t("uploadFailed")));
     } finally {
       setBusy(false);
       setProgress(null);
@@ -82,9 +84,9 @@ export function ProductImageManager({
       onCaptionsChange(
         Object.fromEntries(Object.entries(captions).filter(([key]) => key !== filePath)),
       );
-      toast.success("Imagen borrada.");
+      toast.success(t("deleted"));
     } catch (err) {
-      toast.error(String((err as Error)?.message ?? "No se pudo borrar la imagen."));
+      toast.error(String((err as Error)?.message ?? t("deleteFailed")));
     } finally {
       setBusy(false);
     }
@@ -112,8 +114,8 @@ export function ProductImageManager({
                 <Textarea
                   value={captions[filePath] ?? ""}
                   maxLength={MAX_IMAGE_CAPTION}
-                  placeholder="Texto breve (opcional)"
-                  aria-label={`Texto de la imagen ${index + 1}`}
+                  placeholder={t("captionPlaceholder")}
+                  aria-label={t("captionAria", { index: index + 1 })}
                   onChange={(e) =>
                     // Es una frase corta: sin saltos de línea.
                     onCaptionsChange({ ...captions, [filePath]: e.target.value.replace(/[\r\n]+/g, " ") })
@@ -136,12 +138,12 @@ export function ProductImageManager({
                 size="sm"
                 disabled={busy}
                 onClick={() => handleRemove(filePath)}
-                aria-label={`Eliminar imagen ${index + 1}`}
-                title={`Eliminar imagen ${index + 1}`}
+                aria-label={t("deleteAria", { index: index + 1 })}
+                title={t("deleteAria", { index: index + 1 })}
                 className="h-9 w-full gap-1 rounded-none border-0 border-t border-border bg-clip-border px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="size-3.5" />
-                Eliminar
+                {t("delete")}
               </Button>
             </li>
           ))}
@@ -154,7 +156,7 @@ export function ProductImageManager({
                 onClick={() => inputRef.current?.click()}
                 disabled={busy}
                 className="flex aspect-square w-full items-center justify-center text-2xl text-muted-foreground hover:bg-muted/50"
-                aria-label="Agregar imagen"
+                aria-label={t("addImage")}
               >
                 +
               </button>
@@ -195,7 +197,7 @@ export function ProductImageManager({
       ) : null}
       {slotsLeft === 0 && images.length > 0 ? (
         <p className="text-xs text-muted-foreground">
-          Máximo de {maxImages} imágenes por producto alcanzado.
+          {t("maxReached", { max: maxImages })}
         </p>
       ) : null}
     </div>

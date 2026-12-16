@@ -4,7 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
+import { getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
+import { LocaleSwitcher } from "@/components/locale-switcher";
 import { CatalogTracker } from "@/components/public/catalog-tracker";
 import { ProductDetail } from "@/components/public/product-detail";
 import { ShareButton } from "@/components/public/share-button";
@@ -18,8 +20,11 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { store: storeSlug, product: productSlug } = await params;
-  const data = await getPublicProduct(storeSlug, productSlug);
-  if (!data?.product) return { title: "Producto no disponible" };
+  const [data, tMeta] = await Promise.all([
+    getPublicProduct(storeSlug, productSlug),
+    getTranslations("publicCatalog.meta"),
+  ]);
+  if (!data?.product) return { title: tMeta("productUnavailable") };
 
   // Canonical por subdominio (plan §4.5).
   const host = (await headers()).get("host");
@@ -32,7 +37,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return {
     title: data.product.name,
-    description: data.product.description ?? `Producto de ${data.store?.name ?? ""}`,
+    description:
+      data.product.description ??
+      tMeta("productOfStore", { store: data.store?.name ?? "" }),
     // La imagen OG es un archivo de Next (/cat/{tienda}/{producto}/opengraph-image)
     // y debe resolverse contra el origen de la app, sin ruta: con la ruta de la
     // pagina en metadataBase Next la duplicaba, y con el subdominio de la tienda
@@ -53,9 +60,10 @@ export default async function PublicProductPage({ params }: PageProps) {
   await connection();
   const { store: storeSlug, product: productSlug } = await params;
 
-  const [data, catalog] = await Promise.all([
+  const [data, catalog, tHeader] = await Promise.all([
     getPublicProduct(storeSlug, productSlug),
     getCatalog(storeSlug, 1, 0, null),
+    getTranslations("publicCatalog.header"),
   ]);
 
   if (!data?.product || !data.store || !catalog?.store) notFound();
@@ -81,16 +89,16 @@ export default async function PublicProductPage({ params }: PageProps) {
         <div className="grid min-h-11 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
           <Link
             href={catalogHref}
-            aria-label="Volver al catálogo"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 justify-self-start rounded-full bg-muted/60 px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={tHeader("back")}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 justify-self-start rounded-full bg-muted/60 px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-            <span>Catálogo</span>
+            <span>{tHeader("catalog")}</span>
           </Link>
 
           <Link
             href={catalogHref}
-            aria-label={`Ver catálogo de ${data.store.name}`}
+            aria-label={tHeader("viewStoreCatalog", { store: data.store.name })}
             className="flex min-w-0 items-center justify-center gap-2 rounded-full px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {data.store.logo ? (
@@ -107,11 +115,14 @@ export default async function PublicProductPage({ params }: PageProps) {
             </span>
           </Link>
 
-          <ShareButton
-            title={data.product.name}
-            responsiveLabel
-            className="min-h-11 min-w-0 justify-self-end whitespace-nowrap rounded-full bg-muted/60 px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
+          <div className="flex min-w-0 items-center gap-1 justify-self-end">
+            <LocaleSwitcher variant="public" />
+            <ShareButton
+              title={data.product.name}
+              responsiveLabel
+              className="min-h-11 min-w-0 justify-self-end whitespace-nowrap rounded-full bg-muted/60 px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
         </div>
       </header>
 

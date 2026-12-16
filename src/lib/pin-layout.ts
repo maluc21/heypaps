@@ -39,6 +39,8 @@ export type PinItem = {
   color: string | null;
   price: PinPrice;
   status: string;
+  /** Clave de estado para la UI (Disponible/Agotado/Por encargo/Pausado). */
+  statusKey?: import("@/lib/public-status").PublicStatusKey | null;
   tag: string | null;
 };
 

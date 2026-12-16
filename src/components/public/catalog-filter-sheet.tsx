@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Check, SlidersHorizontal, X } from "lucide-react";
 import { LinkPending } from "@/components/public/link-pending";
 import { catalogHref, type CatalogFilters } from "@/lib/catalog-href";
@@ -29,6 +30,7 @@ const CHIP_OFF = "bg-muted text-foreground hover:bg-muted/70";
  * sumaba ~105 KB. El nativo da foco atrapado, Escape y backdrop sin runtime.
  */
 export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Props) {
+  const t = useTranslations("publicCatalog.filters");
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const activeCount = Number(Boolean(filters.category)) + Number(Boolean(filters.tag));
@@ -68,8 +70,8 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
         aria-expanded={open}
         aria-label={
           activeCount > 0
-            ? `Filtros (${activeCount} ${activeCount === 1 ? "activo" : "activos"})`
-            : "Filtros"
+            ? t("openActive", { count: activeCount })
+            : t("open")
         }
         className={`relative grid size-10 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           activeCount > 0
@@ -109,18 +111,20 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 id="catalog-filter-title" className="font-heading text-base font-medium">
-                Filtros
+                {t("title")}
               </h2>
               <p className="text-sm text-muted-foreground">
                 {activeCount > 0
-                  ? `${activeCount} ${activeCount === 1 ? "filtro activo" : "filtros activos"}`
-                  : "Elige una categoría o etiqueta"}
+                  ? activeCount === 1
+                    ? t("activeCountOne", { count: activeCount })
+                    : t("activeCountOther", { count: activeCount })
+                  : t("choose")}
               </p>
             </div>
             <button
               type="button"
               onClick={closeSheet}
-              aria-label="Cerrar filtros"
+              aria-label={t("close")}
               className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="size-5" aria-hidden="true" />
@@ -137,7 +141,7 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
                     query: filters.query,
                   })}
                   prefetch={false}
-                  aria-label={`Quitar categoría ${activeCategory.name}`}
+                  aria-label={t("removeCategory", { name: activeCategory.name })}
                   className="relative inline-flex min-h-11 items-center gap-1.5 overflow-hidden rounded-full bg-muted px-3.5 text-sm font-medium"
                 >
                   {activeCategory.name}
@@ -153,7 +157,7 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
                     query: filters.query,
                   })}
                   prefetch={false}
-                  aria-label={`Quitar etiqueta ${activeTag.name}`}
+                  aria-label={t("removeTag", { name: activeTag.name })}
                   className="relative inline-flex min-h-11 items-center gap-1.5 overflow-hidden rounded-full bg-muted px-3.5 text-sm font-medium"
                 >
                   {activeTag.name}
@@ -171,7 +175,7 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
                   id="catalog-filter-categories"
                   className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                 >
-                  Categoría
+                  {t("category")}
                 </h3>
                 <ul className="flex flex-wrap gap-2">
                   {categories.map((option) => {
@@ -207,7 +211,7 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
                   id="catalog-filter-tags"
                   className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
                 >
-                  Etiquetas
+                  {t("tags")}
                 </h3>
                 <ul className="flex flex-wrap gap-2">
                   {tags.map((option) => {
@@ -255,7 +259,7 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
                 prefetch={false}
                 className="relative flex min-h-11 flex-1 items-center justify-center overflow-hidden rounded-full bg-muted px-4 text-sm font-medium"
               >
-                Limpiar filtros
+                {t("clear")}
                 <LinkPending />
               </Link>
             ) : null}
@@ -264,7 +268,7 @@ export function CatalogFilterSheet({ storeSlug, categories, tags, filters }: Pro
               onClick={closeSheet}
               className="flex min-h-11 flex-1 items-center justify-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Ver resultados
+              {t("viewResults")}
             </button>
           </div>
         </div>

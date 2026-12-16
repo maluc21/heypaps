@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { FaceSlightlySmilingPlus, X } from "lucide-react";
 import { SocialIcon, type SocialPlatform } from "@/components/social-icons";
 import { ShareButton } from "@/components/public/share-button";
@@ -19,6 +20,7 @@ type Props = {
  * enlace tenga un objetivo táctil grande en móvil (plan pinterest §6.8).
  */
 export function CatalogHeaderActions({ socialLinks, storeName }: Props) {
+  const t = useTranslations("publicCatalog.header");
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -55,7 +57,7 @@ export function CatalogHeaderActions({ socialLinks, storeName }: Props) {
             onClick={openSheet}
             aria-expanded={open}
             aria-haspopup="dialog"
-            aria-label="Redes sociales"
+            aria-label={t("socialNetworks")}
             className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <FaceSlightlySmilingPlus size={18} strokeWidth={2} aria-hidden="true" />
@@ -83,14 +85,14 @@ export function CatalogHeaderActions({ socialLinks, storeName }: Props) {
                     id="catalog-social-title"
                     className="font-heading text-base font-medium"
                   >
-                    Redes sociales
+                    {t("socialNetworks")}
                   </h2>
                   <p className="truncate text-sm text-muted-foreground">{storeName}</p>
                 </div>
                 <button
                   type="button"
                   onClick={closeSheet}
-                  aria-label="Cerrar redes sociales"
+                  aria-label={t("closeSocial")}
                   className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <X className="size-5" aria-hidden="true" />
@@ -123,7 +125,7 @@ export function CatalogHeaderActions({ socialLinks, storeName }: Props) {
       <ShareButton
         title={storeName}
         iconOnly
-        aria-label="Compartir catálogo"
+        aria-label={t("shareCatalog")}
         className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
       />
     </div>

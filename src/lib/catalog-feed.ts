@@ -1,6 +1,7 @@
+import type { AppLocale } from "@/i18n/config";
 import { getCatalog } from "@/lib/catalog";
 import type { CatalogData } from "@/lib/catalog";
-import { toPinItems } from "@/lib/pin-items";
+import { toPinItems, type PinPriceCopy } from "@/lib/pin-items";
 import type { PinItem } from "@/lib/pin-layout";
 
 /**
@@ -30,6 +31,8 @@ export type CatalogFeedPageInput = {
   rawCategory: string;
   rawTag: string;
   rawQuery: string;
+  locale?: AppLocale;
+  priceCopy?: PinPriceCopy;
 };
 
 /**
@@ -77,6 +80,8 @@ export async function getCatalogFeedPage(
       storeSlug: input.storeSlug,
       currency: store.currency,
       pricingMode: store.pricing_mode ?? "SHOW_ALL",
+      locale: input.locale,
+      priceCopy: input.priceCopy,
     }),
   };
 }

@@ -1,17 +1,8 @@
 "use client";
 
-/**
- * Tarjeta de la ficha para cambiar el modo de un producto.
- *
- * Sencillo -> Completo siempre se puede, sin perder nada. Completo -> Sencillo
- * también se puede siempre: si el producto tiene datos que el modo Sencillo no
- * puede mostrar (etiqueta, inventario, descuento, variantes, precio
- * oculto), se avisa de lo que se perderá y, al confirmar, la RPC
- * set_product_mode (migración 0047) los descarta.
- */
-
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,8 +17,6 @@ import {
 import { TriangleAlert } from "lucide-react";
 import { setProductMode } from "@/lib/actions/product";
 import {
-  PRODUCT_MODE_LABELS,
-  advancedDataBlockers,
   advancedDataDiscards,
   type AdvancedDataInput,
   type ProductMode,
@@ -49,14 +38,15 @@ export function ProductModeSection({
   pricingMode,
 }: Props) {
   const router = useRouter();
+  const t = useTranslations("products.modeSection");
+  const tModes = useTranslations("products.modes");
   const [saving, setSaving] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const blockers = advancedDataBlockers(product, pricingMode);
   const isSimple = mode === "SIMPLE";
   const nextMode: ProductMode = isSimple ? "COMPLETE" : "SIMPLE";
   const discards = isSimple ? [] : advancedDataDiscards(product, pricingMode);
+  const modeLabel = tModes(isSimple ? "simple" : "complete");
 
-  // Completo -> Sencillo con datos avanzados pide confirmar antes de descartarlos.
   const requestChange = () => {
     if (discards.length > 0) setConfirmOpen(true);
     else void change(false);
@@ -68,7 +58,7 @@ export function ProductModeSection({
     const res = await setProductMode(productId, productVersion, nextMode, discard);
     setSaving(false);
     if (res.error === "CONFLICT") {
-      toast.error("El producto cambió en otra pestaña. Recarga.");
+      toast.error(t("conflict"));
       return;
     }
     if (res.error) {
@@ -76,9 +66,7 @@ export function ProductModeSection({
       return;
     }
     toast.success(
-      nextMode === "COMPLETE"
-        ? "Opciones avanzadas activadas."
-        : "Producto simplificado.",
+      nextMode === "COMPLETE" ? t("advancedEnabled") : t("simplified"),
     );
     router.refresh();
   };
@@ -87,37 +75,14 @@ export function ProductModeSection({
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          Tipo de producto
-          <Badge variant="outline">{PRODUCT_MODE_LABELS[mode]}</Badge>
+          {t("title")}
+          <Badge variant="outline">{modeLabel}</Badge>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {isSimple ? (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Este producto usa lo básico: nombre, descripción, precio, categoría,
-              estado e imágenes. Activa las opciones avanzadas para añadir etiqueta, inventario,
-              variantes y más. No se pierde ningún dato.
-            </p>
-            {blockers.length > 0 ? (
-              <p
-                role="status"
-                className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
-              >
-                Este producto tiene opciones avanzadas activas ({blockers.join(", ")}) que
-                no se muestran en el modo Sencillo. Actívalas para verlas y editarlas.
-              </p>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <p className="text-xs text-muted-foreground">
-              Este producto tiene todas las opciones: etiqueta, inventario, variantes,
-              descuentos y más. Puedes pasarlo a Sencillo para dejar solo lo básico:
-              nombre, descripción, precio, categoría, estado e imágenes.
-            </p>
-          </>
-        )}
+        <p className="text-sm text-muted-foreground">
+          {isSimple ? t("simpleBody") : t("completeBody")}
+        </p>
         <Button
           type="button"
           variant="outline"
@@ -126,10 +91,10 @@ export function ProductModeSection({
           className="w-full bg-white sm:w-auto"
         >
           {saving
-            ? "Guardando…"
+            ? t("saving")
             : isSimple
-              ? "Activar opciones avanzadas"
-              : "Simplificar producto"}
+              ? t("enableAdvanced")
+              : t("simplify")}
         </Button>
       </CardContent>
 
@@ -138,22 +103,19 @@ export function ProductModeSection({
           <div className="space-y-2">
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-              ¿Simplificar este producto?
+              {t("confirmTitle")}
             </DialogTitle>
-            <DialogDescription>
-              El modo Sencillo solo conserva nombre, descripción, precio, categoría,
-              estado e imágenes. Si continúas, esto cambiará en este producto:
-            </DialogDescription>
+            <DialogDescription>{t("confirmDescription")}</DialogDescription>
           </div>
           <ul className="list-disc space-y-1.5 pl-5 text-sm">
-            {discards.map((text) => (
-              <li key={text}>{text}</li>
+            {discards.map((code) => (
+              <li key={code}>{t(`discards.${code}`)}</li>
             ))}
           </ul>
-          <p className="text-sm font-medium">Esta acción no se puede deshacer.</p>
+          <p className="text-sm font-medium">{t("irreversible")}</p>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setConfirmOpen(false)}>
-              Cancelar
+              {t("cancel")}
             </Button>
             <Button
               type="button"
@@ -161,7 +123,7 @@ export function ProductModeSection({
               disabled={saving}
               onClick={() => void change(true)}
             >
-              Sí, simplificar
+              {t("confirmSimplify")}
             </Button>
           </DialogFooter>
         </DialogContent>

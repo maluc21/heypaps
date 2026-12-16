@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- next/og renderiza con <img>: next/image no aplica aquí */
 import { ImageResponse } from "next/og";
+import { getTranslations } from "next-intl/server";
 import { getEnv } from "@/lib/env";
 import { getOgStore } from "@/lib/catalog";
 
@@ -11,7 +12,7 @@ import { getOgStore } from "@/lib/catalog";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Catálogo";
+export const alt = "Catalog";
 
 export default async function OgImage({
   params,
@@ -21,9 +22,12 @@ export default async function OgImage({
   const { store } = await params;
   const { NEXT_PUBLIC_APP_URL } = getEnv();
 
-  const data = await getOgStore(store, NEXT_PUBLIC_APP_URL);
+  const [data, tMeta] = await Promise.all([
+    getOgStore(store, NEXT_PUBLIC_APP_URL),
+    getTranslations("publicCatalog.meta"),
+  ]);
 
-  const storeName = data?.storeName ?? "Catálogo";
+  const storeName = data?.storeName ?? tMeta("ogAlt");
 
   return new ImageResponse(
     (
@@ -51,7 +55,7 @@ export default async function OgImage({
         ) : null}
         <div style={{ fontSize: 72, fontWeight: 700, display: "flex" }}>{storeName}</div>
         <div style={{ fontSize: 30, color: "#a1a1aa", marginTop: 16, display: "flex" }}>
-          Catálogo de productos
+          {tMeta("ogSubtitle")}
         </div>
       </div>
     ),

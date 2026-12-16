@@ -1,6 +1,9 @@
 /* eslint-disable @next/next/no-img-element -- next/og renderiza con <img>: next/image no aplica aquí */
 import { ImageResponse } from "next/og";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { AppLocale } from "@/i18n/config";
 import { getEnv } from "@/lib/env";
+import { formatMoney } from "@/lib/utils";
 import { getOgProduct } from "@/lib/catalog";
 
 /**
@@ -13,7 +16,7 @@ import { getOgProduct } from "@/lib/catalog";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Catálogo";
+export const alt = "Catalog";
 
 export default async function OgImage({
   params,
@@ -23,7 +26,12 @@ export default async function OgImage({
   const { store, product } = await params;
   const { NEXT_PUBLIC_APP_URL } = getEnv();
 
-  const data = await getOgProduct(store, product, NEXT_PUBLIC_APP_URL);
+  const [data, locale, tMeta, tPrice] = await Promise.all([
+    getOgProduct(store, product, NEXT_PUBLIC_APP_URL),
+    getLocale() as Promise<AppLocale>,
+    getTranslations("publicCatalog.meta"),
+    getTranslations("publicCatalog.price"),
+  ]);
 
   if (!data) {
     return new ImageResponse(
@@ -40,7 +48,7 @@ export default async function OgImage({
             fontSize: 48,
           }}
         >
-          Catálogo no disponible
+          {tMeta("ogUnavailable")}
         </div>
       ),
       { ...size },
@@ -120,7 +128,7 @@ export default async function OgImage({
             >
               {data.productName}
             </div>
-            {data.price ? (
+            {data.priceFrom !== null ? (
               <div
                 style={{
                   marginTop: 28,
@@ -130,7 +138,11 @@ export default async function OgImage({
                   display: "flex",
                 }}
               >
-                {data.price}
+                {data.priceIsRange
+                  ? tPrice("from", {
+                      price: formatMoney(data.priceFrom, data.currency, locale),
+                    })
+                  : formatMoney(data.priceFrom, data.currency, locale)}
               </div>
             ) : null}
           </div>

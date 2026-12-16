@@ -1,15 +1,17 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 import { TagManager, type EditableTag } from "@/components/tag-manager";
 import { PanelShell } from "@/components/panel-shell";
 
-export const metadata = {
-  title: "Etiquetas · Panel",
-  description: "Organiza tus productos con etiquetas",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("dashboard.meta");
+  return { title: t("tagsTitle"), description: t("tagsDescription") };
+}
 
 export const instant = false;
 
@@ -21,15 +23,16 @@ export default async function TagsPage() {
   if (!user) redirect("/login");
 
   const store = await getCurrentStore(user.id);
+  const tSettings = await getTranslations("settings");
 
   if (!store) {
     return (
       <PanelShell>
       <div className="max-w-6xl mx-auto w-full space-y-4 px-4 pt-3 pb-3 sm:px-6 sm:pb-4 md:pt-6">
           <p className="rounded-xl border border-border bg-card p-6 text-center text-muted-foreground">
-            Todavía no tienes una tienda.{" "}
+            {tSettings("noStore")}{" "}
             <a href="/onboarding" className="underline">
-              Crea la primera
+              {tSettings("createFirst")}
             </a>
             .
           </p>

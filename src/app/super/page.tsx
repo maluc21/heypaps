@@ -4,11 +4,6 @@ import { getSessionUser } from "@/lib/auth";
 import { adminListStores } from "@/lib/actions/admin";
 import { StoreAdmin } from "@/components/superadmin/store-admin";
 
-export const metadata = {
-  title: "Superadmin · Catálogo SaaS",
-  description: "Listado de tiendas y operación de la plataforma",
-};
-
 export const instant = false;
 
 export default async function SuperAdminPage() {

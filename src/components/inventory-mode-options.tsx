@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -8,22 +9,7 @@ import { Switch } from "@/components/ui/switch";
 export type InventoryMode = "none" | "global" | "variants";
 type EnabledInventoryMode = Exclude<InventoryMode, "none">;
 
-const options: Array<{
-  value: EnabledInventoryMode;
-  title: string;
-  description: string;
-}> = [
-  {
-    value: "global",
-    title: "Con inventario global",
-    description: "Una cantidad compartida para todo el producto.",
-  },
-  {
-    value: "variants",
-    title: "Inventario por variantes",
-    description: "Cada variante puede tener su propia cantidad.",
-  },
-];
+const options: EnabledInventoryMode[] = ["global", "variants"];
 
 export function InventoryModeOptions({
   idPrefix,
@@ -38,6 +24,7 @@ export function InventoryModeOptions({
   variantDescription?: string;
   children?: ReactNode;
 }) {
+  const t = useTranslations("products.inventory");
   const enabled = value !== "none";
   const switchId = `${idPrefix}-enabled`;
 
@@ -51,37 +38,37 @@ export function InventoryModeOptions({
             onChange(checked ? (enabled ? value : "global") : "none")
           }
         />
-        <Label htmlFor={switchId}>{enabled ? "Con Inventario" : "Sin Inventario"}</Label>
+        <Label htmlFor={switchId}>{enabled ? t("enabled") : t("disabled")}</Label>
       </div>
       {enabled ? (
         <div className="space-y-3">
           <fieldset className="space-y-2">
-            <legend className="sr-only">Tipo de inventario</legend>
+            <legend className="sr-only">{t("typeLegend")}</legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {options.map((option) => {
-                const id = `${idPrefix}-${option.value}`;
+                const id = `${idPrefix}-${option}`;
                 return (
-                  <label key={option.value} htmlFor={id} className="min-w-0 cursor-pointer">
+                  <label key={option} htmlFor={id} className="min-w-0 cursor-pointer">
                     <input
                       id={id}
                       type="radio"
                       name={`${idPrefix}-mode`}
-                      checked={value === option.value}
-                      onChange={() => onChange(option.value)}
+                      checked={value === option}
+                      onChange={() => onChange(option)}
                       className="peer sr-only"
                     />
                     <span className="flex h-full items-start gap-2 rounded-xl border border-border bg-white p-3 transition-colors peer-checked:border-border peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold leading-tight">
-                          {option.title}
+                          {t(`${option}Title`)}
                         </span>
                         <span className="mt-1 block text-xs text-muted-foreground">
-                          {option.value === "variants" && variantDescription
+                          {option === "variants" && variantDescription
                             ? variantDescription
-                            : option.description}
+                            : t(`${option}Desc`)}
                         </span>
                       </span>
-                      {value === option.value ? (
+                      {value === option ? (
                         <span
                           aria-hidden="true"
                           className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"

@@ -8,6 +8,7 @@ vi.mock("next/image", () => ({
 }));
 
 import { ProductDetail } from "@/components/public/product-detail";
+import { wrapIntl } from "./intl-provider";
 import type { PublicProduct, PublicVariant } from "@/lib/catalog";
 import { formatMoney } from "@/lib/utils";
 
@@ -67,17 +68,19 @@ let root: Root;
 function render(p: PublicProduct, storeOverrides: { whatsapp?: string | null; pricing_mode?: string } = {}) {
   act(() => {
     root.render(
-      h(ProductDetail, {
-        store: {
-          name: "Tienda",
-          whatsapp: storeOverrides.whatsapp ?? null,
-          currency: "HNL",
-          pricing_mode: storeOverrides.pricing_mode,
-        },
-        storeId: "s1",
-        product: p,
-        productUrl: "https://example.com/producto",
-      }),
+      wrapIntl(
+        h(ProductDetail, {
+          store: {
+            name: "Tienda",
+            whatsapp: storeOverrides.whatsapp ?? null,
+            currency: "HNL",
+            pricing_mode: storeOverrides.pricing_mode,
+          },
+          storeId: "s1",
+          product: p,
+          productUrl: "https://example.com/producto",
+        }),
+      ),
     );
   });
 }
@@ -167,15 +170,15 @@ describe("atributos base y variantes en la ficha pública", () => {
 
     render(p, { whatsapp: "50499999999" });
 
-    expect(container.textContent).toContain(`desde ${formatMoney(800, "HNL")}`);
+    expect(container.textContent).toContain(`Desde ${formatMoney(800, "HNL")}`);
     expect(container.textContent).toContain("Color: Rojo");
 
     clickOption("Azul");
     expect(container.textContent).toContain(formatMoney(1200, "HNL"));
-    expect(container.textContent).not.toContain("desde ");
+    expect(container.textContent).not.toContain("Desde ");
     const message = whatsAppMessage();
-    expect(message).toContain("Variante: Color Azul");
-    expect(message).toContain(`Precio: ${formatMoney(1200, "HNL")}`);
+    expect(message).toContain("(Color: Azul)");
+    expect(message).toContain(`— ${formatMoney(1200, "HNL")}`);
   });
 
   it("muestra el precio del atributo base con descuento y su tachado cuando no hay variantes con precio propio", () => {
@@ -204,13 +207,13 @@ describe("atributos base y variantes en la ficha pública", () => {
     render(p, { whatsapp: "50499999999" });
 
     expect(container.textContent).toContain(formatMoney(800, "HNL"));
-    expect(container.textContent).not.toContain("desde ");
+    expect(container.textContent).not.toContain("Desde ");
     expect(container.querySelector(".line-through")?.textContent).toContain(
       formatMoney(1000, "HNL"),
     );
     clickOption("Azul");
     expect(container.textContent).toContain(formatMoney(800, "HNL"));
-    expect(whatsAppMessage()).toContain(`Precio: ${formatMoney(800, "HNL")}`);
+    expect(whatsAppMessage()).toContain(`— ${formatMoney(800, "HNL")}`);
   });
 
   it("oculta precios en botones y WhatsApp cuando la tienda no muestra precios", () => {
@@ -231,7 +234,7 @@ describe("atributos base y variantes en la ficha pública", () => {
     expect(container.textContent).toContain("Precio a solicitud");
     expect(container.textContent).not.toContain(formatMoney(1200, "HNL"));
     expect(container.textContent).not.toContain("+L");
-    expect(whatsAppMessage()).not.toContain("Precio:");
+    expect(whatsAppMessage()).not.toContain("—");
   });
 
   it("resuelve combinaciones reales de varios atributos sin mezclar filas", () => {
@@ -251,15 +254,15 @@ describe("atributos base y variantes en la ficha pública", () => {
     expect(container.textContent).toContain("Color: Rojo");
     expect(container.textContent).toContain("Talla: S");
     clickOption("M");
-    expect(whatsAppMessage()).toContain(`Precio: ${formatMoney(1500, "HNL")}`);
+    expect(whatsAppMessage()).toContain(`— ${formatMoney(1500, "HNL")}`);
     expect(container.textContent).toContain("Color: Rojo");
     expect(container.textContent).toContain("Talla: M");
-    expect(whatsAppMessage()).toContain("Variante: Color Rojo / Talla M");
+    expect(whatsAppMessage()).toContain("(Color: Rojo, Talla: M)");
 
     clickOption("Azul");
     expect(container.textContent).toContain(formatMoney(1700, "HNL"));
     expect(container.textContent).toContain("Talla: M");
-    expect(whatsAppMessage()).toContain("Variante: Color Azul / Talla M");
+    expect(whatsAppMessage()).toContain("(Color: Azul, Talla: M)");
 
     const verde = [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
       (el) => el.textContent?.trim().startsWith("Verde"),

@@ -8,6 +8,7 @@ vi.mock("next/image", () => ({
 }));
 
 import { ProductDetail } from "@/components/public/product-detail";
+import { wrapIntl } from "./intl-provider";
 import type { PublicProduct } from "@/lib/catalog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -44,12 +45,14 @@ function click(el: Element) {
 function render(p: PublicProduct = product) {
   act(() => {
     root.render(
-      h(ProductDetail, {
-        store: { name: "Tienda", whatsapp: null, currency: "HNL" },
-        storeId: "s1",
-        product: p,
-        productUrl: "https://example.com/camisa",
-      }),
+      wrapIntl(
+        h(ProductDetail, {
+          store: { name: "Tienda", whatsapp: null, currency: "HNL" },
+          storeId: "s1",
+          product: p,
+          productUrl: "https://example.com/camisa",
+        }),
+      ),
     );
   });
 }

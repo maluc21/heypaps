@@ -10,6 +10,7 @@ vi.mock("next/image", () => ({
 import { ProductDetail } from "@/components/public/product-detail";
 import type { PublicProduct, PublicVariant } from "@/lib/catalog";
 import { formatMoney } from "@/lib/utils";
+import { wrapIntl } from "./intl-provider";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -65,16 +66,18 @@ let root: Root;
 function render(p: PublicProduct, storeOverrides: { whatsapp?: string | null } = {}) {
   act(() => {
     root.render(
-      h(ProductDetail, {
-        store: {
-          name: "Tienda",
-          whatsapp: storeOverrides.whatsapp ?? null,
-          currency: "HNL",
-        },
-        storeId: "s1",
-        product: p,
-        productUrl: "https://example.com/camisa",
-      }),
+      wrapIntl(
+        h(ProductDetail, {
+          store: {
+            name: "Tienda",
+            whatsapp: storeOverrides.whatsapp ?? null,
+            currency: "HNL",
+          },
+          storeId: "s1",
+          product: p,
+          productUrl: "https://example.com/camisa",
+        }),
+      ),
     );
   });
 }
@@ -111,38 +114,38 @@ afterEach(() => {
 describe("precio en la ficha pública", () => {
   it("producto variable muestra desde el mínimo y luego el precio exacto elegido", () => {
     render(variable);
-    expect(container.textContent).toContain(`desde ${formatMoney(1000, "HNL")}`);
+    expect(container.textContent).toContain(`Desde ${formatMoney(1000, "HNL")}`);
     expect(container.textContent).not.toContain(formatMoney(1500, "HNL"));
 
     clickAttribute("M");
     expect(container.textContent).toContain(formatMoney(1500, "HNL"));
-    expect(container.textContent).not.toContain("desde ");
+    expect(container.textContent).not.toContain("Desde ");
   });
 
   it("producto de precio fijo muestra el precio sin desde", () => {
     render(fixed);
     expect(container.textContent).toContain(formatMoney(1200, "HNL"));
-    expect(container.textContent).not.toContain("desde ");
+    expect(container.textContent).not.toContain("Desde ");
   });
 
   it("variantes al mismo precio muestran precio plano sin desde", () => {
     render(samePrice);
     expect(container.textContent).toContain(formatMoney(1000, "HNL"));
-    expect(container.textContent).not.toContain("desde ");
+    expect(container.textContent).not.toContain("Desde ");
   });
 
   it("el mensaje de WhatsApp coincide con el 'desde' inicial y luego usa el precio exacto", () => {
     render(variable, { whatsapp: "50499999999" });
     const initial = whatsAppMessage();
-    expect(initial).toContain(`Precio: desde ${formatMoney(1000, "HNL")}`);
+    expect(initial).toContain(`— Desde ${formatMoney(1000, "HNL")}`);
     expect(initial).not.toContain(formatMoney(1500, "HNL"));
-    expect(initial).not.toContain("Variante:");
+    expect(initial).not.toContain("(Talla:");
 
     clickAttribute("M");
     const picked = whatsAppMessage();
-    expect(picked).toContain("Variante: Talla M");
-    expect(picked).toContain(`Precio: ${formatMoney(1500, "HNL")}`);
-    expect(picked).not.toContain("desde ");
+    expect(picked).toContain("(Talla: M)");
+    expect(picked).toContain(`— ${formatMoney(1500, "HNL")}`);
+    expect(picked).not.toContain("Desde ");
   });
 
   it("selecciona inicialmente la variante más barata disponible y la marca", () => {
@@ -155,11 +158,11 @@ describe("precio en la ficha pública", () => {
       300,
     );
     render(reordered, { whatsapp: "50499999999" });
-    expect(container.textContent).toContain(`desde ${formatMoney(300, "HNL")}`);
+    expect(container.textContent).toContain(`Desde ${formatMoney(300, "HNL")}`);
     const barata = [...container.querySelectorAll('[role="radio"]')].find(
       (el) => el.textContent?.trim().startsWith("1 kg"),
     );
     expect(barata?.getAttribute("aria-checked")).toBe("true");
-    expect(whatsAppMessage()).toContain(`Precio: desde ${formatMoney(300, "HNL")}`);
+    expect(whatsAppMessage()).toContain(`— Desde ${formatMoney(300, "HNL")}`);
   });
 });
