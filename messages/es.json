@@ -67,7 +67,9 @@
       "sending": "Enviando…",
       "or": "o",
       "continueGoogle": "Continuar con Google",
-      "firstTime": "¿Primera vez? Tu tienda se crea al iniciar sesión.",
+      "noAccount": "¿No tienes cuenta?",
+      "createAccount": "Crear cuenta",
+      "accountNotFound": "No hay una cuenta registrada con ese correo.",
       "badge": "Catálogos digitales",
       "heroTitle": "Muestra tus productos con un catálogo profesional",
       "heroBody": "Crea y comparte tu catálogo en minutos. Recibe pedidos por WhatsApp y gestiona tu tienda desde el móvil.",
@@ -76,7 +78,35 @@
         "rateLimited": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
         "magicLinkFailed": "No se pudo enviar el enlace mágico.",
         "magicLinkSent": "Revisa tu correo y pulsa el enlace mágico para entrar.",
-        "googleFailed": "No se pudo iniciar sesión con Google."
+        "googleFailed": "No se pudo iniciar sesión con Google.",
+        "accountNotFound": "No hay una cuenta registrada con ese correo."
+      }
+    },
+    "register": {
+      "title": "Crear cuenta",
+      "subtitle": "Completa tus datos para empezar.",
+      "nameLabel": "Nombre completo",
+      "namePlaceholder": "Tu nombre",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "tu@correo.com",
+      "submit": "Crear cuenta",
+      "sending": "Enviando…",
+      "or": "o",
+      "continueGoogle": "Continuar con Google",
+      "haveAccount": "¿Ya tienes cuenta?",
+      "signIn": "Iniciar sesión",
+      "checkEmailTitle": "Revisa tu correo para activar tu cuenta",
+      "checkEmailBody": "Enviamos un enlace mágico a <email>{direccion}</email>. Pulsa el enlace para activar tu cuenta.",
+      "resend": "Reenviar enlace",
+      "resending": "Reenviando…",
+      "fixEmail": "Corregir correo",
+      "errors": {
+        "nameInvalid": "Ingresa tu nombre completo (mínimo 2 caracteres).",
+        "emailRequired": "Ingresa un correo electrónico.",
+        "emailInvalid": "Ingresa un correo electrónico válido.",
+        "rateLimited": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
+        "magicLinkFailed": "No se pudo enviar el enlace mágico.",
+        "magicLinkSent": "Revisa tu correo y pulsa el enlace para activar tu cuenta."
       }
     },
     "onboarding": {

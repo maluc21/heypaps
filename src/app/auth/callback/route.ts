@@ -57,9 +57,29 @@ export async function GET(request: NextRequest) {
     }
   );
 
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+  const { data: exchangeData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
   if (exchangeError) {
     return NextResponse.redirect(`${getEnv().NEXT_PUBLIC_APP_URL}/login?error=exchange_failed&details=${encodeURIComponent(exchangeError.message)}`);
+  }
+
+  const user = exchangeData.user;
+  const rawName = user?.user_metadata?.full_name ?? user?.user_metadata?.name;
+  const metadataName = typeof rawName === "string" ? rawName.trim() : "";
+
+  if (user && metadataName.length >= 2 && metadataName.length <= 100) {
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      const existingName = typeof profile?.full_name === "string" ? profile.full_name.trim() : "";
+      if (!existingName) {
+        await supabase.rpc("update_own_profile", { p_full_name: metadataName });
+      }
+    } catch {
+      // El nombre del perfil no debe bloquear el inicio de sesión.
+    }
   }
 
   return response;

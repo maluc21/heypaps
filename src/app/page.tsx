@@ -27,7 +27,7 @@ export default async function LandingPage() {
               {t("signIn")}
             </a>
             <a
-              href="/login"
+              href="/register"
               className="rounded-full border border-input bg-background px-6 py-3 text-sm font-medium hover:bg-accent hover:text-accent-foreground"
             >
               {t("createStore")}

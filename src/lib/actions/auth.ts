@@ -11,7 +11,28 @@ const MAGIC_LINK_RATE_LIMIT = { limit: 5, windowMs: 60 * 1000 };
 const MAGIC_LINK_IP_RATE_LIMIT = { limit: 10, windowMs: 60 * 1000 };
 const GOOGLE_RATE_LIMIT = { limit: 10, windowMs: 60 * 1000 };
 
-export type AuthResult = { error?: string; message?: string; url?: string };
+export type AuthResult = {
+  error?: string;
+  message?: string;
+  url?: string;
+  code?: "account_not_found";
+};
+
+function isAccountNotFoundError(error: { code?: string; message?: string }): boolean {
+  const code = error.code?.toLowerCase() ?? "";
+  const message = error.message?.toLowerCase() ?? "";
+  if (
+    code === "otp_disabled" ||
+    code === "user_not_found" ||
+    code === "email_not_found"
+  ) {
+    return true;
+  }
+  return (
+    /user not found|no user|not registered|email not found/.test(message) ||
+    /signups not allowed|signup.*disabled/.test(message)
+  );
+}
 
 export async function signInMagicLink(formData: FormData): Promise<AuthResult> {
   const t = await getTranslations("auth.login.errors");
@@ -33,7 +54,50 @@ export async function signInMagicLink(formData: FormData): Promise<AuthResult> {
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
+      shouldCreateUser: false,
       emailRedirectTo: `${getEnv().NEXT_PUBLIC_APP_URL}/auth/callback`,
+    },
+  });
+  if (error) {
+    if (isAccountNotFoundError(error)) {
+      return { code: "account_not_found", error: t("accountNotFound") };
+    }
+    return { error: t("magicLinkFailed") };
+  }
+  return { message: t("magicLinkSent") };
+}
+
+export async function signUpMagicLink(formData: FormData): Promise<AuthResult> {
+  const t = await getTranslations("auth.register.errors");
+  const fullName = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+
+  if (fullName.length < 2 || fullName.length > 100) {
+    return { error: t("nameInvalid") };
+  }
+  if (!email) return { error: t("emailRequired") };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: t("emailInvalid") };
+  }
+
+  const ip = await getClientIp();
+  const [rate, ipRate] = await Promise.all([
+    checkRateLimit(`magic-link:${email}`, MAGIC_LINK_RATE_LIMIT.limit, MAGIC_LINK_RATE_LIMIT.windowMs),
+    ip
+      ? checkRateLimit(`magic-link-ip:${ip}`, MAGIC_LINK_IP_RATE_LIMIT.limit, MAGIC_LINK_IP_RATE_LIMIT.windowMs)
+      : Promise.resolve({ ok: true, remaining: 0 }),
+  ]);
+  if (!rate.ok || !ipRate.ok) {
+    return { error: t("rateLimited") };
+  }
+
+  const supabase = await createServerClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: `${getEnv().NEXT_PUBLIC_APP_URL}/auth/callback`,
+      data: { full_name: fullName },
     },
   });
   if (error) return { error: t("magicLinkFailed") };

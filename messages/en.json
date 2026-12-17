@@ -67,7 +67,9 @@
       "sending": "Sending…",
       "or": "or",
       "continueGoogle": "Continue with Google",
-      "firstTime": "First time here? Your store is created when you sign in.",
+      "noAccount": "Don't have an account?",
+      "createAccount": "Create account",
+      "accountNotFound": "There is no account registered with that email.",
       "badge": "Digital catalogs",
       "heroTitle": "Show your products with a professional catalog",
       "heroBody": "Create and share your catalog in minutes. Get orders on WhatsApp and manage your store from your phone.",
@@ -76,7 +78,35 @@
         "rateLimited": "Too many attempts. Please wait a moment and try again.",
         "magicLinkFailed": "Could not send the magic link.",
         "magicLinkSent": "Check your email and open the magic link to sign in.",
-        "googleFailed": "Could not sign in with Google."
+        "googleFailed": "Could not sign in with Google.",
+        "accountNotFound": "There is no account registered with that email."
+      }
+    },
+    "register": {
+      "title": "Create account",
+      "subtitle": "Complete your details to get started.",
+      "nameLabel": "Full name",
+      "namePlaceholder": "Your name",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@example.com",
+      "submit": "Create account",
+      "sending": "Sending…",
+      "or": "or",
+      "continueGoogle": "Continue with Google",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "checkEmailTitle": "Check your email to activate your account",
+      "checkEmailBody": "We sent a magic link to <email>{direccion}</email>. Open the link to activate your account.",
+      "resend": "Resend link",
+      "resending": "Resending…",
+      "fixEmail": "Change email",
+      "errors": {
+        "nameInvalid": "Enter your full name (at least 2 characters).",
+        "emailRequired": "Enter an email address.",
+        "emailInvalid": "Enter a valid email address.",
+        "rateLimited": "Too many attempts. Please wait a moment and try again.",
+        "magicLinkFailed": "Could not send the magic link.",
+        "magicLinkSent": "Check your email and open the link to activate your account."
       }
     },
     "onboarding": {
