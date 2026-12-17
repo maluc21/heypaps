@@ -21,6 +21,8 @@ import { catalogHref } from "@/lib/catalog-href";
 import { isSocialPlatform, normalizeSocialLink } from "@/lib/social-links";
 import { publicUrl } from "@/lib/public-url";
 import { getEnv } from "@/lib/env";
+import { buildOgImageUrl } from "@/lib/imagekit";
+import { toOgDescription } from "@/lib/og";
 
 type PageProps = {
   params: Promise<{ store: string }>;
@@ -114,31 +116,53 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     getTranslations("publicCatalog.meta"),
   ]);
   if (!data?.store) return { title: tMeta("unavailable") };
-  const description = tMeta("catalogDescription", { store: data.store.name });
+  const storeData = data.store;
+  const description = toOgDescription(
+    tMeta("catalogDescription", { store: storeData.name }),
+  );
 
   // Canonical por subdominio: si la tienda se sirve desde {tienda}.dominio.com
   // esa es la URL canonica; si no, la ruta /cat/{slug} (plan §4.5).
   const host = (await headers()).get("host");
+  const appUrl = getEnv().NEXT_PUBLIC_APP_URL;
+  const origin = new URL(appUrl).origin;
   const canonical = publicUrl({
     host,
-    appUrl: getEnv().NEXT_PUBLIC_APP_URL,
+    appUrl,
     storeSlug: store,
   });
 
+  const logo = storeData.logo?.trim();
+  const ogImageUrl = logo
+    ? buildOgImageUrl(logo)
+    : `${origin}/og-default.jpg`;
+
   return {
-    title: data.store.name,
+    title: storeData.name,
     description,
-    // La imagen OG es un archivo de Next (/cat/{tienda}/opengraph-image) y debe
-    // resolverse contra el origen de la app, sin ruta: con la ruta de la pagina
-    // en metadataBase Next la duplicaba, y con el subdominio de la tienda el
-    // proxy volvia a anteponer /cat/{tienda}.
-    metadataBase: new URL(new URL(getEnv().NEXT_PUBLIC_APP_URL).origin),
+    metadataBase: new URL(origin),
     alternates: { canonical },
     openGraph: {
-      title: data.store.name,
+      title: storeData.name,
       description,
-      type: "website",
       url: canonical,
+      type: "website",
+      siteName: storeData.name,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          type: "image/jpeg",
+          alt: storeData.name,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: storeData.name,
+      description,
+      images: [{ url: ogImageUrl, alt: storeData.name }],
     },
   };
 }

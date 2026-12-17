@@ -4,8 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft } from "lucide-react";
+import type { AppLocale } from "@/i18n/config";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { CatalogTracker } from "@/components/public/catalog-tracker";
 import { ProductDetail } from "@/components/public/product-detail";
@@ -13,6 +14,9 @@ import { ShareButton } from "@/components/public/share-button";
 import { getCatalog, getPublicProduct } from "@/lib/catalog";
 import { publicUrl } from "@/lib/public-url";
 import { getEnv } from "@/lib/env";
+import { buildOgImageUrl } from "@/lib/imagekit";
+import { toOgDescription } from "@/lib/og";
+import { formatMoney } from "@/lib/utils";
 
 type PageProps = {
   params: Promise<{ store: string; product: string }>;
@@ -20,37 +24,86 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { store: storeSlug, product: productSlug } = await params;
-  const [data, tMeta] = await Promise.all([
+  const [data, tMeta, tPrice, locale] = await Promise.all([
     getPublicProduct(storeSlug, productSlug),
     getTranslations("publicCatalog.meta"),
+    getTranslations("publicCatalog.price"),
+    getLocale() as Promise<AppLocale>,
   ]);
   if (!data?.product) return { title: tMeta("productUnavailable") };
 
+  const product = data.product;
+  const store = data.store;
+
   // Canonical por subdominio (plan §4.5).
   const host = (await headers()).get("host");
+  const appUrl = getEnv().NEXT_PUBLIC_APP_URL;
+  const origin = new URL(appUrl).origin;
   const canonical = publicUrl({
     host,
-    appUrl: getEnv().NEXT_PUBLIC_APP_URL,
+    appUrl,
     storeSlug,
     path: `/${productSlug}`,
   });
 
+  const pricingMode = store?.pricing_mode ?? "SHOW_ALL";
+  const canShowPrice =
+    pricingMode === "SHOW_ALL" ||
+    (pricingMode === "CUSTOM" && (product.show_price ?? true));
+  const priceCents = canShowPrice ? product.price_from : null;
+  const formattedPrice =
+    priceCents !== null
+      ? formatMoney(priceCents, store?.currency ?? "HNL", locale)
+      : null;
+  const priceLabel =
+    formattedPrice !== null
+      ? (product.price_is_range ?? false)
+        ? tPrice("from", { price: formattedPrice })
+        : formattedPrice
+      : null;
+
+  const title = priceLabel ? `${product.name} — ${priceLabel}` : product.name;
+  const bodyText =
+    product.description?.trim() ||
+    tMeta("productOfStore", { store: store?.name ?? "" });
+  const description = toOgDescription(
+    priceLabel ? `${priceLabel} · ${bodyText}` : bodyText,
+  );
+
+  const productImage = product.images?.find(
+    (image) => typeof image === "string" && image.trim() !== "",
+  );
+  const rawImage = productImage?.trim() || store?.logo?.trim() || null;
+  const ogImageUrl = rawImage
+    ? buildOgImageUrl(rawImage)
+    : `${origin}/og-default.jpg`;
+
   return {
-    title: data.product.name,
-    description:
-      data.product.description ??
-      tMeta("productOfStore", { store: data.store?.name ?? "" }),
-    // La imagen OG es un archivo de Next (/cat/{tienda}/{producto}/opengraph-image)
-    // y debe resolverse contra el origen de la app, sin ruta: con la ruta de la
-    // pagina en metadataBase Next la duplicaba, y con el subdominio de la tienda
-    // el proxy volvia a anteponer /cat/{tienda}.
-    metadataBase: new URL(new URL(getEnv().NEXT_PUBLIC_APP_URL).origin),
+    title,
+    description,
+    metadataBase: new URL(origin),
     alternates: { canonical },
     openGraph: {
-      title: data.product.name,
-      description: data.product.description ?? undefined,
-      type: "website",
+      title,
+      description,
       url: canonical,
+      type: "website",
+      siteName: store?.name,
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          type: "image/jpeg",
+          alt: product.name,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [{ url: ogImageUrl, alt: product.name }],
     },
   };
 }

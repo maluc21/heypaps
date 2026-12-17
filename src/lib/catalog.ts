@@ -121,6 +121,7 @@ export type PublicProductPage = {
     whatsapp: string | null;
     currency: string;
     plan_code: string;
+    pricing_mode?: string;
   } | null;
   product: PublicProduct | null;
 };
