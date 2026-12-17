@@ -1,4 +1,6 @@
-import { getTranslations } from "next-intl/server";
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import {
   getProductStatus,
@@ -6,8 +8,8 @@ import {
   type ProductStatusInput,
 } from "@/lib/product-status";
 
-export async function ProductStatusBadge({ product }: { product: ProductStatusInput }) {
-  const t = await getTranslations("products.status");
+export function ProductStatusBadge({ product }: { product: ProductStatusInput }) {
+  const t = useTranslations("products.status");
   const status = getProductStatus(product);
   const presentation = PRODUCT_STATUS_OPTIONS.find((option) => option.value === status);
 
