@@ -55,7 +55,7 @@
   "auth": {
     "login": {
       "checkEmailTitle": "Revisa tu correo",
-      "checkEmailBody": "Enviamos un enlace mágico a {email}. Pulsa el enlace para iniciar sesión.",
+      "checkEmailBody": "Enviamos un enlace mágico a <email>{direccion}</email>. Pulsa el enlace para iniciar sesión.",
       "resend": "Reenviar enlace",
       "resending": "Reenviando…",
       "fixEmail": "Corregir correo",

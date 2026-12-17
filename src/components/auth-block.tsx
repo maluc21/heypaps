@@ -126,7 +126,14 @@ export function AuthBlock() {
                     {t("checkEmailTitle")}
                   </h1>
                   <p className="text-balance text-sm text-muted-foreground">
-                    {t("checkEmailBody", { email: sentEmail })}
+                    {t.rich("checkEmailBody", {
+                      direccion: sentEmail,
+                      email: (chunks) => (
+                        <span className="whitespace-nowrap font-medium text-foreground">
+                          {chunks}
+                        </span>
+                      ),
+                    })}
                   </p>
                 </div>
                 <div className="mt-2 flex w-full flex-col gap-2">

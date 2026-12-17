@@ -55,7 +55,7 @@
   "auth": {
     "login": {
       "checkEmailTitle": "Check your email",
-      "checkEmailBody": "We sent a magic link to {email}. Open the link to sign in.",
+      "checkEmailBody": "We sent a magic link to <email>{direccion}</email>. Open the link to sign in.",
       "resend": "Resend link",
       "resending": "Resending…",
       "fixEmail": "Change email",
