@@ -76,10 +76,12 @@
       "errors": {
         "emailRequired": "Ingresa un correo electrónico.",
         "rateLimited": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
-        "magicLinkFailed": "No se pudo enviar el enlace mágico.",
-        "magicLinkSent": "Revisa tu correo y pulsa el enlace mágico para entrar.",
-        "googleFailed": "No se pudo iniciar sesión con Google.",
-        "accountNotFound": "No hay una cuenta registrada con ese correo."
+      "magicLinkFailed": "No se pudo enviar el enlace mágico.",
+      "magicLinkSent": "Revisa tu correo y pulsa el enlace mágico para entrar.",
+      "googleFailed": "No se pudo iniciar sesión con Google.",
+      "accountNotFound": "No hay una cuenta registrada con ese correo.",
+      "captchaRequired": "Completa la verificación de seguridad para continuar.",
+      "captchaFailed": "No se pudo verificar la seguridad. Inténtalo de nuevo."
       }
     },
     "register": {
@@ -105,8 +107,10 @@
         "emailRequired": "Ingresa un correo electrónico.",
         "emailInvalid": "Ingresa un correo electrónico válido.",
         "rateLimited": "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
-        "magicLinkFailed": "No se pudo enviar el enlace mágico.",
-        "magicLinkSent": "Revisa tu correo y pulsa el enlace para activar tu cuenta."
+      "magicLinkFailed": "No se pudo enviar el enlace mágico.",
+      "magicLinkSent": "Revisa tu correo y pulsa el enlace para activar tu cuenta.",
+      "captchaRequired": "Completa la verificación de seguridad para continuar.",
+      "captchaFailed": "No se pudo verificar la seguridad. Inténtalo de nuevo."
       }
     },
     "onboarding": {

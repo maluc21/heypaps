@@ -1,11 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import type { FormEvent } from "react"
 import Link from "next/link"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { CircleAlert, Mail, MailCheck } from "lucide-react"
 import { AuthShell, GoogleMark } from "@/components/auth-shell"
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/turnstile-widget"
 import { signInMagicLink, signInGoogle } from "@/lib/actions/auth"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -14,20 +18,35 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+
 export function AuthBlock() {
   const t = useTranslations("auth.login")
+  const locale = useLocale()
   const [email, setEmail] = useState("")
   const [sentEmail, setSentEmail] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [accountNotFound, setAccountNotFound] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null)
+  const handleTurnstileToken = useCallback((token: string | null) => {
+    setTurnstileToken(token)
+  }, [])
 
   const sendMagicLink = async (emailValue: string) => {
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      toast.error(t("errors.captchaRequired"))
+      return
+    }
     setLoading(true)
     setAccountNotFound(false)
     const formData = new FormData()
     formData.set("email", emailValue)
+    formData.set("turnstileToken", turnstileToken ?? "")
     const result = await signInMagicLink(formData)
     setLoading(false)
+    turnstileRef.current?.reset()
+    setTurnstileToken(null)
     if (result.code === "account_not_found") {
       setAccountNotFound(true)
       return
@@ -85,7 +104,15 @@ export function AuthBlock() {
               })}
             </p>
           </div>
-          <div className="mt-2 flex w-full flex-col gap-2">
+          <div className="mt-2 w-full">
+            <TurnstileWidget
+              ref={turnstileRef}
+              siteKey={TURNSTILE_SITE_KEY}
+              language={locale}
+              onToken={handleTurnstileToken}
+            />
+          </div>
+          <div className="flex w-full flex-col gap-2">
             <Button
               type="button"
               variant="outline"
@@ -152,6 +179,12 @@ export function AuthBlock() {
                 </AlertDescription>
               </Alert>
             )}
+            <TurnstileWidget
+              ref={turnstileRef}
+              siteKey={TURNSTILE_SITE_KEY}
+              language={locale}
+              onToken={handleTurnstileToken}
+            />
             <Button
               type="submit"
               className="h-11 w-full lg:h-11 active:scale-[0.98] transition-transform"

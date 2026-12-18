@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { getEnv } from "@/lib/env";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { verifyTurnstile } from "@/lib/turnstile";
 
 const MAGIC_LINK_RATE_LIMIT = { limit: 5, windowMs: 60 * 1000 };
 // Por IP: frena el envío masivo de enlaces a correos distintos desde un mismo origen.
@@ -40,13 +41,23 @@ export async function signInMagicLink(formData: FormData): Promise<AuthResult> {
   if (!email) return { error: t("emailRequired") };
 
   const ip = await getClientIp();
-  const [rate, ipRate] = await Promise.all([
-    checkRateLimit(`magic-link:${email}`, MAGIC_LINK_RATE_LIMIT.limit, MAGIC_LINK_RATE_LIMIT.windowMs),
-    ip
-      ? checkRateLimit(`magic-link-ip:${ip}`, MAGIC_LINK_IP_RATE_LIMIT.limit, MAGIC_LINK_IP_RATE_LIMIT.windowMs)
-      : Promise.resolve({ ok: true, remaining: 0 }),
-  ]);
-  if (!rate.ok || !ipRate.ok) {
+  if (ip) {
+    const ipRate = await checkRateLimit(
+      `magic-link-ip:${ip}`,
+      MAGIC_LINK_IP_RATE_LIMIT.limit,
+      MAGIC_LINK_IP_RATE_LIMIT.windowMs,
+    );
+    if (!ipRate.ok) return { error: t("rateLimited") };
+  }
+  if (!(await verifyTurnstile(formData.get("turnstileToken"), ip))) {
+    return { error: t("captchaFailed") };
+  }
+  const rate = await checkRateLimit(
+    `magic-link:${email}`,
+    MAGIC_LINK_RATE_LIMIT.limit,
+    MAGIC_LINK_RATE_LIMIT.windowMs,
+  );
+  if (!rate.ok) {
     return { error: t("rateLimited") };
   }
 
@@ -81,13 +92,23 @@ export async function signUpMagicLink(formData: FormData): Promise<AuthResult> {
   }
 
   const ip = await getClientIp();
-  const [rate, ipRate] = await Promise.all([
-    checkRateLimit(`magic-link:${email}`, MAGIC_LINK_RATE_LIMIT.limit, MAGIC_LINK_RATE_LIMIT.windowMs),
-    ip
-      ? checkRateLimit(`magic-link-ip:${ip}`, MAGIC_LINK_IP_RATE_LIMIT.limit, MAGIC_LINK_IP_RATE_LIMIT.windowMs)
-      : Promise.resolve({ ok: true, remaining: 0 }),
-  ]);
-  if (!rate.ok || !ipRate.ok) {
+  if (ip) {
+    const ipRate = await checkRateLimit(
+      `magic-link-ip:${ip}`,
+      MAGIC_LINK_IP_RATE_LIMIT.limit,
+      MAGIC_LINK_IP_RATE_LIMIT.windowMs,
+    );
+    if (!ipRate.ok) return { error: t("rateLimited") };
+  }
+  if (!(await verifyTurnstile(formData.get("turnstileToken"), ip))) {
+    return { error: t("captchaFailed") };
+  }
+  const rate = await checkRateLimit(
+    `magic-link:${email}`,
+    MAGIC_LINK_RATE_LIMIT.limit,
+    MAGIC_LINK_RATE_LIMIT.windowMs,
+  );
+  if (!rate.ok) {
     return { error: t("rateLimited") };
   }
 

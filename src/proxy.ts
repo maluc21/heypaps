@@ -89,6 +89,7 @@ const RESERVED_SUBDOMAINS = new Set([
 ])
 
 const IS_DEV = process.env.NODE_ENV === 'development'
+const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com'
 
 function generateNonce(): string {
   // 16 bytes aleatorios criptográficos, en base64
@@ -99,12 +100,13 @@ function generateNonce(): string {
   return btoa(binary)
 }
 
-function buildCsp(nonce: string): string {
+function buildCsp(nonce: string, allowTurnstile: boolean): string {
   const directives = [
     "default-src 'self'",
     // strict-dynamic: los chunks cargados por un script con nonce también ejecutan.
     // unsafe-eval solo en desarrollo (React reconstruye stacks de error).
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${IS_DEV ? " 'unsafe-eval'" : ''}`,
+    // Turnstile solo se permite en login/registro: el resto mantiene frame-src 'none'.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${IS_DEV ? " 'unsafe-eval'" : ''}${allowTurnstile ? ` ${TURNSTILE_ORIGIN}` : ''}`,
     // Estilos sin nonce: sonner@2 inserta su <style> con document.createElement y no admite nonce.
     // Decisión documentada: la protección XSS depende de script-src (nonce estricto); una
     // inyección de CSS no ejecuta JavaScript.
@@ -112,8 +114,8 @@ function buildCsp(nonce: string): string {
     "img-src 'self' data: blob: https://ik.imagekit.io",
     "font-src 'self' data:",
     // upload.imagekit.io: el navegador sube las fotos directo al DAM, sin pasar por Vercel.
-    `connect-src 'self' https://*.supabase.co https://api.imagekit.io https://upload.imagekit.io${IS_DEV ? ' ws://localhost:* http://localhost:*' : ''}`,
-    "frame-src 'none'",
+    `connect-src 'self' https://*.supabase.co https://api.imagekit.io https://upload.imagekit.io${allowTurnstile ? ` ${TURNSTILE_ORIGIN}` : ''}${IS_DEV ? ' ws://localhost:* http://localhost:*' : ''}`,
+    allowTurnstile ? `frame-src ${TURNSTILE_ORIGIN}` : "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -237,7 +239,9 @@ async function isProductPublished(storeSlug: string, productSlug: string): Promi
 
 export async function proxy(request: NextRequest) {
   const nonce = generateNonce()
-  const csp = buildCsp(nonce)
+  const pathname = request.nextUrl.pathname
+  const allowTurnstile = pathname === '/login' || pathname === '/register'
+  const csp = buildCsp(nonce, allowTurnstile)
 
   // Cabeceras de petición: el render lee x-nonce y la CSP para aplicar el nonce a sus scripts.
   const requestHeaders = new Headers(request.headers)
@@ -280,7 +284,7 @@ export async function proxy(request: NextRequest) {
   let effectivePath = request.nextUrl.pathname
 
   // Compatibilidad: las URL antiguas /s/{tienda} pasan a /cat/{tienda}.
-  if (request.nextUrl.pathname.match(/^\/s(?:\/|$)/)) {
+  if (pathname.match(/^\/s(?:\/|$)/)) {
     const url = request.nextUrl.clone()
     url.pathname = `/cat${request.nextUrl.pathname.slice(2)}`
     return NextResponse.redirect(url, 308)

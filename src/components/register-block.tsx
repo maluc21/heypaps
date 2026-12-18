@@ -1,11 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import type { FormEvent } from "react"
 import Link from "next/link"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { Mail, MailCheck } from "lucide-react"
 import { AuthShell, GoogleMark } from "@/components/auth-shell"
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/components/turnstile-widget"
 import { signUpMagicLink, signInGoogle } from "@/lib/actions/auth"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -14,16 +18,23 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
 type FieldErrors = { name?: string; email?: string }
 
 export function RegisterBlock() {
   const t = useTranslations("auth.register")
+  const locale = useLocale()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [sent, setSent] = useState<{ name: string; email: string } | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [loading, setLoading] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null)
+  const handleTurnstileToken = useCallback((token: string | null) => {
+    setTurnstileToken(token)
+  }, [])
 
   const validate = (nameValue: string, emailValue: string): FieldErrors => {
     const errors: FieldErrors = {}
@@ -40,13 +51,20 @@ export function RegisterBlock() {
     const errors = validate(nameValue, emailValue)
     setFieldErrors(errors)
     if (errors.name || errors.email) return
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      toast.error(t("errors.captchaRequired"))
+      return
+    }
 
     setLoading(true)
     const formData = new FormData()
     formData.set("name", nameValue.trim())
     formData.set("email", emailValue)
+    formData.set("turnstileToken", turnstileToken ?? "")
     const result = await signUpMagicLink(formData)
     setLoading(false)
+    turnstileRef.current?.reset()
+    setTurnstileToken(null)
     if (result.error) {
       toast.error(result.error)
       return
@@ -100,7 +118,15 @@ export function RegisterBlock() {
               })}
             </p>
           </div>
-          <div className="mt-2 flex w-full flex-col gap-2">
+          <div className="mt-2 w-full">
+            <TurnstileWidget
+              ref={turnstileRef}
+              siteKey={TURNSTILE_SITE_KEY}
+              language={locale}
+              onToken={handleTurnstileToken}
+            />
+          </div>
+          <div className="flex w-full flex-col gap-2">
             <Button
               type="button"
               variant="outline"
@@ -178,6 +204,12 @@ export function RegisterBlock() {
                 <p className="text-xs text-destructive">{fieldErrors.email}</p>
               )}
             </div>
+            <TurnstileWidget
+              ref={turnstileRef}
+              siteKey={TURNSTILE_SITE_KEY}
+              language={locale}
+              onToken={handleTurnstileToken}
+            />
             <Button
               type="submit"
               className="h-11 w-full lg:h-11 active:scale-[0.98] transition-transform"

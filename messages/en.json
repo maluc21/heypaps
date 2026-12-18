@@ -76,10 +76,12 @@
       "errors": {
         "emailRequired": "Enter an email address.",
         "rateLimited": "Too many attempts. Please wait a moment and try again.",
-        "magicLinkFailed": "Could not send the magic link.",
-        "magicLinkSent": "Check your email and open the magic link to sign in.",
-        "googleFailed": "Could not sign in with Google.",
-        "accountNotFound": "There is no account registered with that email."
+      "magicLinkFailed": "Could not send the magic link.",
+      "magicLinkSent": "Check your email and open the magic link to sign in.",
+      "googleFailed": "Could not sign in with Google.",
+      "accountNotFound": "There is no account registered with that email.",
+      "captchaRequired": "Complete the security check to continue.",
+      "captchaFailed": "Could not complete the security check. Please try again."
       }
     },
     "register": {
@@ -105,8 +107,10 @@
         "emailRequired": "Enter an email address.",
         "emailInvalid": "Enter a valid email address.",
         "rateLimited": "Too many attempts. Please wait a moment and try again.",
-        "magicLinkFailed": "Could not send the magic link.",
-        "magicLinkSent": "Check your email and open the link to activate your account."
+      "magicLinkFailed": "Could not send the magic link.",
+      "magicLinkSent": "Check your email and open the link to activate your account.",
+      "captchaRequired": "Complete the security check to continue.",
+      "captchaFailed": "Could not complete the security check. Please try again."
       }
     },
     "onboarding": {
