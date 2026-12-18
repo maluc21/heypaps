@@ -110,6 +110,7 @@
       }
     },
     "onboarding": {
+      "metaTitle": "Set up your store · HeyPaps",
       "title": "Create your Catalog",
       "subtitleStart": "Complete the details to get started.",
       "slugLabel": "Custom link",
@@ -167,7 +168,110 @@
       "storeInfoTitle": "Store details",
       "firstProductTitle": "Your first product",
       "reviewHint": "This is how it will look in your catalog.",
-      "stepProgress": "Step {current} of {total}"
+      "stepProgress": "Step {current} of {total}",
+      "skip": "Skip for now",
+      "skipToast": "You can complete your details anytime in Settings.",
+      "welcomeToast": "Welcome to HeyPaps! Your store is ready.",
+      "saving": "Saving…",
+      "steps": {
+        "store": {
+          "title": "Your store",
+          "subtitle": "Choose the name and link your customers will use to find you."
+        },
+        "contact": {
+          "title": "Language and WhatsApp",
+          "subtitle": "This is how your catalog will display and how you can receive orders."
+        },
+        "logo": {
+          "title": "Your store logo",
+          "subtitle": "Optional. It gives your catalog a more professional touch."
+        }
+      },
+      "store": {
+        "nameLabel": "Name",
+        "namePlaceholder": "My store",
+        "nameRequired": "Store name is required.",
+        "linkLabel": "Your store link",
+        "linkPlaceholder": "my-store",
+        "linkHelp": "Lowercase letters, numbers and hyphens only.",
+        "linkChecking": "Checking availability…",
+        "linkAvailable": "Available",
+        "linkTaken": "This link is already in use.",
+        "linkInvalid": "Use {min} to {max} lowercase letters, numbers or hyphens.",
+        "linkReserved": "This link is reserved.",
+        "descriptionLabel": "Description",
+        "descriptionPlaceholder": "E.g. Baby items, sheets, nests and more...",
+        "descriptionOptional": "Optional"
+      },
+      "contact": {
+        "whatsappLabel": "WhatsApp (optional)",
+        "whatsappInvalid": "The WhatsApp number must have {min} to {max} digits in total.",
+        "whatsappOptional": "You can leave it empty for now and add it later in Settings."
+      },
+      "logo": {
+        "help": "It will be shown in your catalog and panel. You can change it later.",
+        "after": "Add logo later"
+      },
+      "actions": {
+        "continue": "Continue",
+        "back": "Back",
+        "finish": "Finish and enter Panel",
+        "finishing": "Finishing…"
+      },
+      "errors": {
+        "session": "There is no active session.",
+        "invalidStore": "Invalid store.",
+        "nameRequired": "Store name is required.",
+        "nameTooLong": "Store name can be up to {max} characters.",
+        "descriptionTooLong": "Description can be up to {max} characters.",
+        "slugInvalid": "Use {min} to {max} lowercase letters, numbers or hyphens.",
+        "slugReserved": "This link is reserved.",
+        "slugTaken": "This link is already in use.",
+        "whatsappInvalid": "The WhatsApp number must have {min} to {max} digits in total.",
+        "invalidLanguage": "Invalid language.",
+        "storeRequired": "Complete your store name and link to continue.",
+        "saveFailed": "Could not save changes.",
+        "completeFailed": "Could not finish onboarding. Please try again.",
+        "skipNeedsStore": "Enter your store name and link to continue."
+      },
+      "preview": {
+        "title": "Live preview",
+        "subtitle": "This is how your catalog will look.",
+        "toggle": "View preview",
+        "hide": "Hide preview",
+        "labels": {
+          "es": {
+            "catalog": "Catálogo",
+            "search": "Buscar productos",
+            "inStock": "Disponible",
+            "onRequest": "Precio a solicitud",
+            "orderOnWhatsApp": "Pedir por WhatsApp",
+            "productOne": "Producto de ejemplo",
+            "productTwo": "Producto de ejemplo",
+            "price": "L 450.00",
+            "whatsappConnected": "WhatsApp conectado",
+            "whatsappPending": "WhatsApp pendiente",
+            "storeFallback": "Tu tienda",
+            "linkFallback": "heypaps.com/cat/tu-tienda",
+            "descriptionFallback": "Tu descripción aparecerá aquí."
+          },
+          "en": {
+            "catalog": "Catalog",
+            "search": "Search products",
+            "inStock": "In stock",
+            "onRequest": "Price on request",
+            "orderOnWhatsApp": "Order on WhatsApp",
+            "productOne": "Sample product",
+            "productTwo": "Sample product",
+            "price": "L 450.00",
+            "whatsappConnected": "WhatsApp connected",
+            "whatsappPending": "WhatsApp pending",
+            "storeFallback": "Your store",
+            "linkFallback": "heypaps.com/cat/your-store",
+            "descriptionFallback": "Your description will appear here."
+          }
+        }
+      }
     }
   },
   "dashboard": {

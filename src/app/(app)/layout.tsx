@@ -29,6 +29,9 @@ export default async function PanelLayout({
   if (!user) redirect("/login");
 
   const store = await getCurrentStore(user.id);
+  if (store && store.onboarding_completed === false) {
+    redirect("/onboarding");
+  }
   const t = await getTranslations("dashboard");
 
   return (

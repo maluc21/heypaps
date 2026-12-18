@@ -24,6 +24,7 @@ export type CurrentStore = {
   pricing_mode?: string | null;
   default_product_mode?: string | null;
   default_language?: "es" | "en" | null;
+  onboarding_completed?: boolean;
   role: "owner" | "editor" | "viewer";
 };
 

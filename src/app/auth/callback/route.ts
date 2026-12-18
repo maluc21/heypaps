@@ -63,10 +63,14 @@ export async function GET(request: NextRequest) {
   }
 
   const user = exchangeData.user;
-  const rawName = user?.user_metadata?.full_name ?? user?.user_metadata?.name;
+  if (!user) {
+    return NextResponse.redirect(`${origin}/login?error=exchange_failed`);
+  }
+
+  const rawName = user.user_metadata?.full_name ?? user.user_metadata?.name;
   const metadataName = typeof rawName === "string" ? rawName.trim() : "";
 
-  if (user && metadataName.length >= 2 && metadataName.length <= 100) {
+  if (metadataName.length >= 2 && metadataName.length <= 100) {
     try {
       const { data: profile } = await supabase
         .from("profiles")
@@ -80,6 +84,29 @@ export async function GET(request: NextRequest) {
     } catch {
       // El nombre del perfil no debe bloquear el inicio de sesión.
     }
+  }
+
+  // Una tienda sin onboarding completado (o un usuario que aún no tiene tienda)
+  // entra al onboarding; las tiendas existentes van directo al panel.
+  try {
+    const { data: membership } = await supabase
+      .from("store_members")
+      .select("stores!inner(onboarding_completed)")
+      .eq("user_id", user.id)
+      .is("stores.deleted_at", null)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    const rawStore = membership?.stores;
+    const store = Array.isArray(rawStore) ? rawStore[0] : rawStore;
+    const destination =
+      !store || store.onboarding_completed === false
+        ? `${origin}/onboarding`
+        : `${origin}/dashboard`;
+    response.headers.set("location", destination);
+  } catch {
+    response.headers.set("location", `${origin}/dashboard`);
   }
 
   return response;

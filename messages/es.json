@@ -110,6 +110,7 @@
       }
     },
     "onboarding": {
+      "metaTitle": "Configura tu tienda · HeyPaps",
       "title": "Crea tu Catálogo",
       "subtitleStart": "Completa los datos para comenzar.",
       "slugLabel": "Enlace personalizado",
@@ -167,7 +168,110 @@
       "storeInfoTitle": "Datos de tu tienda",
       "firstProductTitle": "Tu primer producto",
       "reviewHint": "Así se verá en tu catálogo.",
-      "stepProgress": "Paso {current} de {total}"
+      "stepProgress": "Paso {current} de {total}",
+      "skip": "Omitir por ahora",
+      "skipToast": "Puedes completar tus datos cuando quieras en Ajustes.",
+      "welcomeToast": "¡Bienvenido a HeyPaps! Tu tienda está lista.",
+      "saving": "Guardando…",
+      "steps": {
+        "store": {
+          "title": "Tu tienda",
+          "subtitle": "Elige el nombre y el enlace con el que tus clientes te encontrarán."
+        },
+        "contact": {
+          "title": "Idioma y WhatsApp",
+          "subtitle": "Así se mostrará tu catálogo y podrás recibir pedidos."
+        },
+        "logo": {
+          "title": "Logo de tu tienda",
+          "subtitle": "Opcional. Le dará un toque más profesional a tu catálogo."
+        }
+      },
+      "store": {
+        "nameLabel": "Nombre",
+        "namePlaceholder": "Mi tienda",
+        "nameRequired": "El nombre de la tienda es obligatorio.",
+        "linkLabel": "Enlace de tu tienda",
+        "linkPlaceholder": "mi-tienda",
+        "linkHelp": "Solo letras minúsculas, números y guiones.",
+        "linkChecking": "Comprobando disponibilidad…",
+        "linkAvailable": "Disponible",
+        "linkTaken": "Este enlace ya está en uso.",
+        "linkInvalid": "Usa de {min} a {max} letras minúsculas, números o guiones.",
+        "linkReserved": "Este enlace está reservado.",
+        "descriptionLabel": "Descripción",
+        "descriptionPlaceholder": "Ej. Artículos para bebé, sábanas, nidos y más...",
+        "descriptionOptional": "Opcional"
+      },
+      "contact": {
+        "whatsappLabel": "WhatsApp (opcional)",
+        "whatsappInvalid": "El número de WhatsApp debe tener entre {min} y {max} dígitos en total.",
+        "whatsappOptional": "Puedes dejarlo vacío por ahora y agregarlo después en Ajustes."
+      },
+      "logo": {
+        "help": "Se mostrará en tu catálogo y en el panel. Puedes cambiarlo después.",
+        "after": "Agregar logo después"
+      },
+      "actions": {
+        "continue": "Continuar",
+        "back": "Atrás",
+        "finish": "Finalizar y entrar al Panel",
+        "finishing": "Finalizando…"
+      },
+      "errors": {
+        "session": "No hay una sesión activa.",
+        "invalidStore": "Tienda inválida.",
+        "nameRequired": "El nombre de la tienda es obligatorio.",
+        "nameTooLong": "El nombre de la tienda admite hasta {max} caracteres.",
+        "descriptionTooLong": "La descripción admite hasta {max} caracteres.",
+        "slugInvalid": "Usa de {min} a {max} letras minúsculas, números o guiones.",
+        "slugReserved": "Este enlace está reservado.",
+        "slugTaken": "Este enlace ya está en uso.",
+        "whatsappInvalid": "El número de WhatsApp debe tener entre {min} y {max} dígitos en total.",
+        "invalidLanguage": "Idioma no válido.",
+        "storeRequired": "Completa el nombre y el enlace de tu tienda para continuar.",
+        "saveFailed": "No se pudieron guardar los cambios.",
+        "completeFailed": "No se pudo finalizar el onboarding. Inténtalo de nuevo.",
+        "skipNeedsStore": "Ingresa el nombre y el enlace de tu tienda para continuar."
+      },
+      "preview": {
+        "title": "Vista previa en vivo",
+        "subtitle": "Así se verá tu catálogo.",
+        "toggle": "Ver vista previa",
+        "hide": "Ocultar vista previa",
+        "labels": {
+          "es": {
+            "catalog": "Catálogo",
+            "search": "Buscar productos",
+            "inStock": "Disponible",
+            "onRequest": "Precio a solicitud",
+            "orderOnWhatsApp": "Pedir por WhatsApp",
+            "productOne": "Producto de ejemplo",
+            "productTwo": "Producto de ejemplo",
+            "price": "L 450.00",
+            "whatsappConnected": "WhatsApp conectado",
+            "whatsappPending": "WhatsApp pendiente",
+            "storeFallback": "Tu tienda",
+            "linkFallback": "heypaps.com/cat/tu-tienda",
+            "descriptionFallback": "Tu descripción aparecerá aquí."
+          },
+          "en": {
+            "catalog": "Catalog",
+            "search": "Search products",
+            "inStock": "In stock",
+            "onRequest": "Price on request",
+            "orderOnWhatsApp": "Order on WhatsApp",
+            "productOne": "Sample product",
+            "productTwo": "Sample product",
+            "price": "L 450.00",
+            "whatsappConnected": "WhatsApp connected",
+            "whatsappPending": "WhatsApp pending",
+            "storeFallback": "Your store",
+            "linkFallback": "heypaps.com/cat/your-store",
+            "descriptionFallback": "Your description will appear here."
+          }
+        }
+      }
     }
   },
   "dashboard": {
