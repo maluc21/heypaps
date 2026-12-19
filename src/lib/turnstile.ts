@@ -31,15 +31,30 @@ export async function verifyTurnstile(
   try {
     const res = await fetch(SITEVERIFY_URL, {
       method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body,
       cache: "no-store",
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) return false;
+    if (!res.ok) {
+      console.error(`[turnstile] siteverify HTTP ${res.status}`);
+      return false;
+    }
     const data = (await res.json()) as SiteverifyResponse;
-    return data.success === true;
-  } catch {
+    if (data.success !== true) {
+      console.error(
+        "[turnstile] verificación rechazada",
+        data["error-codes"] ?? [],
+      );
+      return false;
+    }
+    return true;
+  } catch (error) {
     // Falla cerrado: si Cloudflare no responde no se permite el envío.
+    console.error(
+      "[turnstile] error de red",
+      error instanceof Error ? error.message : error,
+    );
     return false;
   }
 }

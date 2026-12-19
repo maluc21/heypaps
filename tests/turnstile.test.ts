@@ -1,11 +1,16 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { verifyTurnstile } from "@/lib/turnstile";
 
 const originalSecret = process.env.TURNSTILE_SECRET_KEY;
 
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
   if (originalSecret === undefined) {
+
     delete process.env.TURNSTILE_SECRET_KEY;
   } else {
     process.env.TURNSTILE_SECRET_KEY = originalSecret;
