@@ -293,6 +293,26 @@ export async function regenerateStoreSlug(
   return { slug: String(data) };
 }
 
+/** Marca el QR del slug vigente como descargado/revisado. */
+export async function acknowledgeStoreQr(
+  storeId: string,
+): Promise<{ error?: string }> {
+  if (!UUID_RE.test(storeId)) {
+    return { error: "Tienda inválida." };
+  }
+
+  const supabase = await createServerClient();
+  const { error } = await supabase.rpc("acknowledge_store_qr", {
+    p_store_id: storeId,
+  });
+
+  if (error) {
+    return { error: error.message ?? "No se pudo actualizar el estado del código QR." };
+  }
+
+  return {};
+}
+
 /** Idioma principal del catálogo público (Ajustes > Catálogo). */
 export async function setStoreDefaultLanguage(
   storeId: string,

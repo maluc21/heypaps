@@ -25,6 +25,8 @@ export type CurrentStore = {
   default_product_mode?: string | null;
   default_language?: "es" | "en" | null;
   onboarding_completed?: boolean;
+  /** Slug con el que se descargó/confirmó el último QR; null si nunca se confirmó. */
+  qr_slug?: string | null;
   role: "owner" | "editor" | "viewer";
 };
 

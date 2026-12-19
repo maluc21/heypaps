@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -9,6 +8,9 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getSessionUser } from "@/lib/auth";
 import { getCurrentStore } from "@/lib/store-context";
 import { getPlanLimits } from "@/lib/cache";
+import { getEnv } from "@/lib/env";
+import { imageKitUrl } from "@/lib/imagekit";
+import { publicUrl } from "@/lib/public-url";
 import { Button } from "@/components/ui/button";
 import { CatalogLinkField } from "@/components/catalog-link-field";
 import { CatalogQrButton } from "@/components/catalog-qr-button";
@@ -128,14 +130,19 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
   const storageUsage = getUsagePercent(used, plan.max_storage_bytes);
   const isPublished = store.status === "published";
 
-  // Origen real de la petición: coincide con el link que copia el botón
-  // "Copiar link" (window.location.origin).
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("host") ?? "";
-  const proto =
-    requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim() ??
-    (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  const publicLink = `${proto}://${host}/cat/${store.slug}`;
+  // URL canónica de producción desde la variable pública, no del host de la
+  // petición: evita que un preview temporal o localhost se cuele en el QR.
+  const publicLink = publicUrl({
+    host: null,
+    appUrl: getEnv().NEXT_PUBLIC_APP_URL,
+    storeSlug: store.slug,
+  });
+  const logoUrl = store.logo_file_id
+    ? imageKitUrl(store.logo_file_id, 256)
+    : null;
+  const qrNeedsRefresh = Boolean(
+    store.qr_slug && store.qr_slug !== store.slug,
+  );
 
   return (
     <PanelShell>
@@ -255,8 +262,21 @@ export default async function PanelPage({ searchParams }: PanelPageProps) {
                   />
                   {t("share")}
                 </Button>
-                <div className="col-span-2 md:col-span-1">
-                  <CatalogQrButton url={publicLink} slug={store.slug} />
+                <div
+                  className={
+                    qrNeedsRefresh
+                      ? "col-span-2 md:col-span-3"
+                      : "col-span-2 md:col-span-1"
+                  }
+                >
+                  <CatalogQrButton
+                    url={publicLink}
+                    slug={store.slug}
+                    storeId={store.id}
+                    storeName={store.name}
+                    logoUrl={logoUrl}
+                    needsRefresh={qrNeedsRefresh}
+                  />
                 </div>
               </div>
             </CardContent>

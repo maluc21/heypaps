@@ -1002,7 +1002,7 @@ begin
       'invite_member','delete_store','create_category','update_category','delete_category',
       'create_tag','update_tag','delete_tag','set_product_category','set_product_tag',
       'upsert_variant','delete_variant','publish_store','unpublish_store','update_store',
-      'set_store_logo','regenerate_store_slug','record_storage_usage','remove_product_image',
+      'set_store_logo','regenerate_store_slug','acknowledge_store_qr','record_storage_usage','remove_product_image',
       'admin_list_stores','admin_set_store_status','admin_set_store_plan','admin_audit_log',
       'admin_grant_platform_role'])
     and has_function_privilege('anon', p.oid, 'EXECUTE');
