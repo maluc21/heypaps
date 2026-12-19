@@ -54,16 +54,18 @@ export default async function NewProductPage() {
 
   return (
     <PanelShell>
-      <NewProductForm
-        storeId={store.id}
-        currency={store.currency}
-        categories={categories ?? []}
-        tags={tags ?? []}
-        maxProducts={plan.max_products}
-        currentProducts={productCount ?? 0}
-        pricingMode={store.pricing_mode ?? "SHOW_ALL"}
-        defaultMode={toProductMode(store.default_product_mode)}
-      />
+      <div className="max-w-6xl mx-auto w-full space-y-4 px-4 pt-3 pb-24 sm:px-6 sm:pb-4 md:pt-6">
+        <NewProductForm
+          storeId={store.id}
+          currency={store.currency}
+          categories={categories ?? []}
+          tags={tags ?? []}
+          maxProducts={plan.max_products}
+          currentProducts={productCount ?? 0}
+          pricingMode={store.pricing_mode ?? "SHOW_ALL"}
+          defaultMode={toProductMode(store.default_product_mode)}
+        />
+      </div>
     </PanelShell>
   );
 }

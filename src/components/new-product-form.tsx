@@ -8,8 +8,10 @@
  */
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ArrowLeft, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +43,9 @@ type Props = {
   /** Modo marcado al abrir el formulario (preferencia de la tienda). */
   defaultMode?: ProductMode;
 };
+
+const NATIVE_SELECT_CLASS =
+  "h-11 w-full rounded-lg border border-input bg-white px-2.5 text-base text-foreground outline-none transition-colors focus-visible:border-border focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm lg:h-9";
 
 export function NewProductForm({
   storeId,
@@ -120,8 +125,17 @@ export function NewProductForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 p-3 pb-24 sm:p-4">
-      <h2 className="text-lg font-semibold">{t("title")}</h2>
+    <form onSubmit={submit} className="space-y-4">
+      <div className="space-y-1.5">
+        <Link
+          href="/products"
+          className="inline-flex min-h-8 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t("back")}
+        </Link>
+        <h2 className="text-lg font-semibold">{t("title")}</h2>
+      </div>
 
       {atLimit ? (
         <Card>
@@ -143,10 +157,17 @@ export function NewProductForm({
               value={mode}
               onChange={setMode}
               compact
+              copy={{
+                SIMPLE: {
+                  label: t("modeSimple"),
+                  description: t("modeSimpleDesc"),
+                },
+                COMPLETE: {
+                  label: t("modeComplete"),
+                  description: t("modeCompleteDesc"),
+                },
+              }}
             />
-            <p className="text-xs text-muted-foreground">
-              {isSimple ? t("simpleHelp") : t("completeHelp")}
-            </p>
           </div>
 
           <div className="space-y-2">
@@ -170,33 +191,37 @@ export function NewProductForm({
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="new-price">{t("priceLabel", { currency })}</Label>
-            <Input
-              id="new-price"
-              type="number"
-              step="any"
-              inputMode="decimal"
-              placeholder="450.50"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              required={pricingMode !== "REQUEST_ALL"}
-              disabled={pricingMode === "REQUEST_ALL"}
-              className={pricingMode === "REQUEST_ALL" ? "opacity-50 cursor-not-allowed bg-muted" : ""}
-            />
-            {pricingMode === "REQUEST_ALL" ? (
-              <p className="text-xs text-muted-foreground">{t("priceLocked")}</p>
-            ) : null}
-          </div>
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              isSimple ? "md:grid-cols-2" : "md:grid-cols-3"
+            }`}
+          >
+            <div className="space-y-2">
+              <Label htmlFor="new-price">{t("priceLabel", { currency })}</Label>
+              <Input
+                id="new-price"
+                type="number"
+                step="any"
+                inputMode="decimal"
+                placeholder="450.50"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                required={pricingMode !== "REQUEST_ALL"}
+                disabled={pricingMode === "REQUEST_ALL"}
+                className={pricingMode === "REQUEST_ALL" ? "opacity-50 cursor-not-allowed bg-muted" : ""}
+              />
+              {pricingMode === "REQUEST_ALL" ? (
+                <p className="text-xs text-muted-foreground">{t("priceLocked")}</p>
+              ) : null}
+            </div>
 
-          <div className={isSimple ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-3 sm:grid-cols-2"}>
             <div className="space-y-2">
               <Label htmlFor="new-category">{t("categoryLabel")}</Label>
               <select
                 id="new-category"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                className={NATIVE_SELECT_CLASS}
               >
                 <option value="">{t("noCategory")}</option>
                 {categories.map((c) => (
@@ -214,7 +239,7 @@ export function NewProductForm({
                 id="new-tag"
                 value={tagId}
                 onChange={(e) => setTagId(e.target.value)}
-                className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm"
+                className={NATIVE_SELECT_CLASS}
               >
                 <option value="">{t("noTag")}</option>
                 {tags.map((t) => (
@@ -250,16 +275,22 @@ export function NewProductForm({
           </InventoryModeOptions>
           )}
         </CardContent>
-        <CardFooter className="sticky bottom-0 z-30 gap-2 border-t bg-card pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:static">
+        <CardFooter className="sticky bottom-0 z-30 mt-2 flex flex-col-reverse gap-2.5 border-t border-border/60 bg-card px-(--card-spacing) pt-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end lg:static lg:pb-(--card-spacing)">
           <Button
             type="button"
             variant="outline"
-            className="flex-1"
+            className="w-full sm:w-auto sm:min-w-[140px]"
             onClick={() => guardedPush("/products")}
           >
+            <X className="size-4" aria-hidden="true" />
             {t("cancel")}
           </Button>
-          <Button type="submit" className="flex-1" disabled={saving || atLimit}>
+          <Button
+            type="submit"
+            className="w-full sm:w-auto sm:min-w-[140px] active:scale-[0.98] transition-transform"
+            disabled={saving || atLimit}
+          >
+            <Plus className="size-4" aria-hidden="true" />
             {saving ? t("creating") : t("create")}
           </Button>
         </CardFooter>

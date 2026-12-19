@@ -29,16 +29,24 @@ export function InventoryModeOptions({
   const switchId = `${idPrefix}-enabled`;
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-white p-3">
-      <div className="flex items-center gap-2">
+    <div className="w-full max-w-xl space-y-3 rounded-xl border border-border bg-white p-3">
+      <div className="flex items-start gap-3">
         <Switch
           id={switchId}
+          className="mt-0.5"
           checked={enabled}
           onCheckedChange={(checked) =>
             onChange(checked ? (enabled ? value : "global") : "none")
           }
         />
-        <Label htmlFor={switchId}>{enabled ? t("enabled") : t("disabled")}</Label>
+        <div className="min-w-0 space-y-1">
+          <Label htmlFor={switchId} className="block cursor-pointer">
+            {enabled ? t("enabled") : t("disabled")}
+          </Label>
+          <p className="text-xs leading-snug text-muted-foreground">
+            {enabled ? t("enabledHelp") : t("disabledHelp")}
+          </p>
+        </div>
       </div>
       {enabled ? (
         <div className="space-y-3">

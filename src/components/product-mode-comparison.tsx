@@ -23,18 +23,25 @@ const ROWS = [
   { key: "rows.baseAttributes", simple: false },
 ] as const;
 
+type ModeCardCopy = Partial<
+  Record<ProductMode, { label: string; description: string }>
+>;
+
 export function ProductModeCards({
   idPrefix,
   value,
   onChange,
   compact = false,
+  copy,
 }: {
   idPrefix: string;
   /** null = ningún modo elegido todavía (onboarding). */
   value: ProductMode | null;
   onChange: (mode: ProductMode) => void;
-  /** Sin descripción larga, para formularios donde el espacio importa. */
+  /** Variante compacta de formulario: descripciones cortas y tarjetas apiladas en móvil. */
   compact?: boolean;
+  /** Textos propios del formulario; por defecto usa los de products.modes. */
+  copy?: ModeCardCopy;
 }) {
   const t = useTranslations("products.modes");
   const modes: ProductMode[] = ["SIMPLE", "COMPLETE"];
@@ -42,11 +49,18 @@ export function ProductModeCards({
   return (
     <fieldset>
       <legend className="sr-only">{t("legend")}</legend>
-      <div className="grid grid-cols-2 gap-2">
+      <div
+        className={
+          compact ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : "grid grid-cols-2 gap-2"
+        }
+      >
         {modes.map((mode) => {
           const id = `${idPrefix}-${mode}`;
           const selected = value === mode;
           const modeKey = mode === "SIMPLE" ? "simple" : "complete";
+          const label = copy?.[mode]?.label ?? t(modeKey);
+          const description =
+            copy?.[mode]?.description ?? (compact ? null : t(`${modeKey}Desc`));
           return (
             <label key={mode} htmlFor={id} className="min-w-0 cursor-pointer">
               <input
@@ -57,16 +71,16 @@ export function ProductModeCards({
                 onChange={() => onChange(mode)}
                 className="peer sr-only"
               />
-              <span className="flex h-full items-start gap-2 rounded-xl border border-border bg-white p-3 transition-colors peer-checked:border-primary-600 peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
+              <span className="flex h-full items-start gap-2 rounded-xl border border-border bg-white p-3 transition-transform active:scale-[0.98] peer-checked:border-primary-600 peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold leading-tight">
-                    {t(modeKey)}
+                    {label}
                   </span>
-                  {compact ? null : (
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {t(`${modeKey}Desc`)}
+                  {description ? (
+                    <span className="mt-1 block text-xs leading-snug text-muted-foreground">
+                      {description}
                     </span>
-                  )}
+                  ) : null}
                 </span>
                 {selected ? (
                   <span
