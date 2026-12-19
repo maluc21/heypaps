@@ -93,7 +93,7 @@ export function PinCard({ pin, eager = false, highPriority = false }: Props) {
           className={
             pin.price.kind === "amount"
               ? "mt-0.5 text-sm font-semibold"
-              : "mt-0.5 text-xs text-muted-foreground"
+              : "mt-0.5 text-xs font-medium text-muted-foreground"
           }
         >
           {pin.price.text}
