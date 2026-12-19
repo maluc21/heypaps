@@ -8,10 +8,16 @@ import { preconnect } from "react-dom";
 import { userAgentFromString } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { AppLocale } from "@/i18n/config";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { CatalogFilterSheet } from "@/components/public/catalog-filter-sheet";
 import { CatalogHeaderActions } from "@/components/public/catalog-header-actions";
+import {
+  CatalogSearchBar,
+  CatalogSearchProvider,
+  CatalogSearchResults,
+  ClearSearchButton,
+} from "@/components/public/catalog-search";
 import { CatalogTracker } from "@/components/public/catalog-tracker";
 import { PinFeed } from "@/components/public/pin-feed";
 import { getCatalog } from "@/lib/catalog";
@@ -260,127 +266,105 @@ export default async function PublicCatalogPage({ params, searchParams }: PagePr
       </header>
 
       <main className="flex-1 space-y-4 pt-4">
-        <form
-          action={`/cat/${storeSlug}`}
-          role="search"
-          aria-label={tSearch("aria")}
-          className="relative"
-        >
-          <label className="sr-only" htmlFor="catalog-search">
-            {tSearch("label")}
-          </label>
-          {category ? <input type="hidden" name="c" value={category} /> : null}
-          {tag ? <input type="hidden" name="e" value={tag} /> : null}
-          <input
-            key={query}
-            id="catalog-search"
-            type="search"
-            name="q"
-            defaultValue={query}
-            maxLength={100}
-            placeholder={tSearch("placeholder")}
-            enterKeyHint="search"
-            className="h-12 w-full rounded-full bg-muted pl-4 pr-14 text-base text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          <button
-            type="submit"
-            aria-label={tSearch("submit")}
-            className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Search className="size-5" aria-hidden="true" />
-          </button>
-        </form>
+        <CatalogSearchProvider storeSlug={storeSlug} initialQuery={query}>
+          <CatalogSearchBar storeSlug={storeSlug} category={category} tag={tag} />
 
-        {query ? (
-          <div
-            className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
-            aria-live="polite"
-          >
-            <p>
-              {pagination.total === 1
-                ? tSearch("resultsOne", { count: pagination.total, query })
-                : tSearch("resultsOther", { count: pagination.total, query })}
-            </p>
-            <Link
-              href={catalogHref(storeSlug, { category, tag })}
-              className="shrink-0 font-medium text-primary-700 underline-offset-4 hover:underline"
+          {query ? (
+            <div
+              className="flex items-center justify-between gap-3 text-sm text-muted-foreground"
+              aria-live="polite"
             >
-              {tSearch("clear")}
-            </Link>
-          </div>
-        ) : null}
-
-        {hasFilters ? (
-          <div
-            className="flex flex-wrap items-center gap-2 text-sm"
-            aria-live="polite"
-          >
-            {activeCategory ? (
+              <p className="tabular-nums">
+                {pagination.total === 1
+                  ? tSearch("resultsOne", { count: pagination.total, query })
+                  : tSearch("resultsOther", { count: pagination.total, query })}
+              </p>
               <Link
-                href={catalogHref(storeSlug, { tag, query: query || null })}
-                prefetch={false}
-                aria-label={tFilters("removeCategory", { name: activeCategory.name })}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3.5 font-medium"
+                href={catalogHref(storeSlug, { category, tag })}
+                className="shrink-0 font-medium text-primary-700 underline-offset-4 hover:underline"
               >
-                {activeCategory.name}
-                <X className="size-3.5" aria-hidden="true" />
+                {tSearch("clear")}
               </Link>
-            ) : null}
-            {activeTag ? (
-              <Link
-                href={catalogHref(storeSlug, { category, query: query || null })}
-                prefetch={false}
-                aria-label={tFilters("removeTag", { name: activeTag.name })}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3.5 font-medium"
-              >
-                {activeTag.name}
-                <X className="size-3.5" aria-hidden="true" />
-              </Link>
-            ) : null}
-            <Link
-              href={catalogHref(storeSlug, { query: query || null })}
-              prefetch={false}
-              className="inline-flex min-h-11 items-center px-1 font-medium text-primary-700 underline-offset-4 hover:underline"
-            >
-              {tFilters("clear")}
-            </Link>
-          </div>
-        ) : null}
-
-        <noscript>
-          {categories.length > 0 || tags.length > 0 ? (
-            <NoScriptFilters
-              storeSlug={storeSlug}
-              categories={categories}
-              tags={tags}
-              filters={{ category, tag, query: query || null }}
-            />
+            </div>
           ) : null}
-        </noscript>
 
-        {pins.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            {query
-              ? tSearch("noResults", { query })
-              : hasFilters
-                ? tSearch("noFiltered", {
-                    filters: `${activeCategory ? tSearch("filterCategorySuffix", { name: activeCategory.name }) : ""}${
-                      activeTag ? tSearch("filterTagSuffix", { name: activeTag.name }) : ""
-                    }`,
-                  })
-                : tSearch("noProducts")}
-          </p>
-        ) : (
-          <PinFeed
-            key={`${locale}|${category ?? ""}|${tag ?? ""}|${query}|${page}`}
-            storeSlug={storeSlug}
-            filters={{ category, tag, query: query || null }}
-            initialPins={pins}
-            initialPage={page}
-            initialHasMore={hasMore}
-            initialColumns={initialColumns}
-          />
-        )}
+          {hasFilters ? (
+            <div
+              className="flex flex-wrap items-center gap-2 text-sm"
+              aria-live="polite"
+            >
+              {activeCategory ? (
+                <Link
+                  href={catalogHref(storeSlug, { tag, query: query || null })}
+                  prefetch={false}
+                  aria-label={tFilters("removeCategory", { name: activeCategory.name })}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3.5 font-medium"
+                >
+                  {activeCategory.name}
+                  <X className="size-3.5" aria-hidden="true" />
+                </Link>
+              ) : null}
+              {activeTag ? (
+                <Link
+                  href={catalogHref(storeSlug, { category, query: query || null })}
+                  prefetch={false}
+                  aria-label={tFilters("removeTag", { name: activeTag.name })}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3.5 font-medium"
+                >
+                  {activeTag.name}
+                  <X className="size-3.5" aria-hidden="true" />
+                </Link>
+              ) : null}
+              <Link
+                href={catalogHref(storeSlug, { query: query || null })}
+                prefetch={false}
+                className="inline-flex min-h-11 items-center px-1 font-medium text-primary-700 underline-offset-4 hover:underline"
+              >
+                {tFilters("clear")}
+              </Link>
+            </div>
+          ) : null}
+
+          <noscript>
+            {categories.length > 0 || tags.length > 0 ? (
+              <NoScriptFilters
+                storeSlug={storeSlug}
+                categories={categories}
+                tags={tags}
+                filters={{ category, tag, query: query || null }}
+              />
+            ) : null}
+          </noscript>
+
+          <CatalogSearchResults>
+            {pins.length === 0 ? (
+              <div className="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border p-8 text-center">
+                <p className="text-sm text-muted-foreground">
+                  {query
+                    ? tSearch("noResults", { query })
+                    : hasFilters
+                      ? tSearch("noFiltered", {
+                          filters: `${activeCategory ? tSearch("filterCategorySuffix", { name: activeCategory.name }) : ""}${
+                            activeTag ? tSearch("filterTagSuffix", { name: activeTag.name }) : ""
+                          }`,
+                        })
+                      : tSearch("noProducts")}
+                </p>
+                {query ? <ClearSearchButton /> : null}
+              </div>
+            ) : (
+              <PinFeed
+                key={`${locale}|${category ?? ""}|${tag ?? ""}|${query}|${page}`}
+                storeSlug={storeSlug}
+                filters={{ category, tag, query: query || null }}
+                initialPins={pins}
+                initialPage={page}
+                initialHasMore={hasMore}
+                initialColumns={initialColumns}
+              />
+            )}
+          </CatalogSearchResults>
+        </CatalogSearchProvider>
       </main>
 
       {store.plan_code !== "pro" ? (
